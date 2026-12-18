@@ -1,3 +1,5 @@
+import './settingsAutoHideScrollbar.css';
+
 import { EyeIcon, EyeSlashIcon, XCircleIcon as XCircleIconSolid } from '@heroicons/react/20/solid';
 import { ArrowPathIcon, ArrowTopRightOnSquareIcon, CheckCircleIcon, CloudArrowDownIcon, ExclamationCircleIcon, KeyIcon, MagnifyingGlassIcon, PlusIcon, ShieldCheckIcon, SignalIcon, XCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import React from 'react';
@@ -40,7 +42,6 @@ import {
   SettingsFormStatus,
 } from './settingsDirtyGuard';
 import { SettingsFormFooter, SettingsFormStatusBadge } from './SettingsFormFooter';
-import './settingsAutoHideScrollbar.css';
 import {
   SETTINGS_DESCRIPTION_TEXT,
   SETTINGS_ITEM_TITLE_TEXT,

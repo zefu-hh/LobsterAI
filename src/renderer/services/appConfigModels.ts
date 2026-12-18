@@ -1,4 +1,4 @@
-import { LobsterAIRequestCapability, ProviderAuthType, ProviderName, ProviderRegistry, type ModelThinkingConfig } from '../../shared/providers';
+import { LobsterAIRequestCapability, type ModelThinkingConfig,ProviderAuthType, ProviderName, ProviderRegistry } from '../../shared/providers';
 import { getProviderDisplayName } from '../config';
 import { store } from '../store';
 import { setAvailableModels, setDefaultSelectedModel } from '../store/slices/modelSlice';

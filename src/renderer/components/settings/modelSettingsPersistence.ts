@@ -1,4 +1,4 @@
-import { LobsterAIRequestCapability, ProviderName, type ModelThinkingConfig } from '@shared/providers';
+import { LobsterAIRequestCapability, type ModelThinkingConfig,ProviderName } from '@shared/providers';
 
 import { getProviderDisplayName } from '../../config';
 import {
