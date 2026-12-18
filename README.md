@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/logo.png" alt="LobsterAI logo" width="88" />
+<img src="public/logo-mark.png" alt="LobsterAI logo" width="88" />
 
 # LobsterAI
 
