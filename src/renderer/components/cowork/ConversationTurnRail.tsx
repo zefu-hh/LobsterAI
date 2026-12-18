@@ -168,12 +168,12 @@ const ConversationTurnRail: React.FC<ConversationTurnRailProps> = ({
           }}
           aria-label={i18nService.t('coworkRailPrevTurn')}
           title={i18nService.t('coworkRailPrevTurn')}
-          className={`shrink-0 flex items-center justify-center w-5 h-5 mb-2 -mr-[5px] rounded-full transition-all text-neutral-600 dark:text-neutral-400
+          className={`shrink-0 flex items-center justify-center w-5 h-5 mb-2 -mr-[5px] rounded-full transition-all text-secondary
             ${!isRailHovered
               ? 'opacity-0 pointer-events-none'
               : resolvedRailIndex <= 0
                 ? 'opacity-30 cursor-default'
-                : 'cursor-pointer hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-neutral-700/60'}`}
+                : 'cursor-pointer hover:text-foreground hover:bg-surface-raised/70'}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
@@ -223,8 +223,8 @@ const ConversationTurnRail: React.FC<ConversationTurnRailProps> = ({
                 <span
                   className={`block shrink-0 border-solid transition-[width,border-color] ${
                     isHighlighted
-                      ? 'border-neutral-800 dark:border-neutral-200'
-                      : 'border-neutral-300 dark:border-neutral-600'
+                      ? 'border-foreground'
+                      : 'border-secondary/40'
                   }`}
                   style={{
                     width: lineWidth,
@@ -251,12 +251,12 @@ const ConversationTurnRail: React.FC<ConversationTurnRailProps> = ({
           }}
           aria-label={i18nService.t('coworkRailNextTurn')}
           title={i18nService.t('coworkRailNextTurn')}
-          className={`shrink-0 flex items-center justify-center w-5 h-5 mt-2 -mr-[5px] rounded-full transition-all text-neutral-600 dark:text-neutral-400
+          className={`shrink-0 flex items-center justify-center w-5 h-5 mt-2 -mr-[5px] rounded-full transition-all text-secondary
             ${!isRailHovered
               ? 'opacity-0 pointer-events-none'
               : resolvedRailIndex >= totalCount - 1
                 ? 'opacity-30 cursor-default'
-                : 'cursor-pointer hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-neutral-700/60'}`}
+                : 'cursor-pointer hover:text-foreground hover:bg-surface-raised/70'}`}
         >
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
@@ -268,7 +268,7 @@ const ConversationTurnRail: React.FC<ConversationTurnRailProps> = ({
       {tooltipGeometry && tooltipContent && createPortal(
         <div
           role="tooltip"
-          className="fixed z-[100] pointer-events-none overflow-hidden rounded-xl border border-neutral-200/85 bg-neutral-50/95 px-3.5 py-2.5 text-[13px] leading-snug shadow-[0_4px_18px_rgba(15,23,42,0.12)] backdrop-blur-md dark:border-neutral-700/90 dark:bg-neutral-800/95 dark:shadow-[0_6px_22px_rgba(0,0,0,0.45)]"
+          className="fixed z-[100] pointer-events-none overflow-hidden rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[13px] leading-snug text-foreground shadow-popover"
           style={{
             top: tooltipGeometry.top,
             right: tooltipGeometry.right,
@@ -276,16 +276,16 @@ const ConversationTurnRail: React.FC<ConversationTurnRailProps> = ({
             transform: 'translateY(-50%)',
           }}
         >
-          <div className="line-clamp-2 break-words text-[13.5px] font-semibold leading-snug text-neutral-900 dark:text-neutral-100">
+          <div className="line-clamp-2 break-words text-[13.5px] font-semibold leading-snug text-foreground">
             {tooltipContent.title}
           </div>
           {tooltipContent.summary && (
-            <div className="mt-1.5 line-clamp-3 break-words text-[12.5px] leading-relaxed text-neutral-600 dark:text-neutral-300">
+            <div className="mt-1.5 line-clamp-3 break-words text-[12.5px] leading-relaxed text-secondary">
               {tooltipContent.summary}
             </div>
           )}
           {(tooltipContent.turnPosition || tooltipContent.timestampText) && (
-            <div className="mt-2 flex items-center justify-between gap-3 text-[12px] text-neutral-500 tabular-nums dark:text-neutral-400">
+            <div className="mt-2 flex items-center justify-between gap-3 text-[12px] text-secondary/80 tabular-nums">
               {tooltipContent.turnPosition && (
                 <span className="shrink-0">{tooltipContent.turnPosition}</span>
               )}
