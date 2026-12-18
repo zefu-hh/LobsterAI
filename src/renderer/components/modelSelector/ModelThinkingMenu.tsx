@@ -156,11 +156,13 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
       {(!supportsOff || thinkingEnabled) && enabledLevels.length > 0 && (
         <>
           <div className="mb-2 flex items-center justify-between gap-3 px-0.5">
-            <span className="text-[11px] font-medium leading-4 text-secondary">
-              {i18nService.t('modelThinkingStrength')}
-            </span>
-            <span className="text-[11px] font-semibold leading-4 text-primary">
-              {activeLevel ? getModelThinkingLevelLabel(activeLevel) : ''}
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="shrink-0 text-[12px] leading-4 text-secondary">
+                {i18nService.t('modelThinkingStrength')}
+              </span>
+              <span className="truncate text-[13px] font-semibold leading-5 text-foreground">
+                {activeLevel ? getModelThinkingLevelLabel(activeLevel) : ''}
+              </span>
             </span>
           </div>
           <div

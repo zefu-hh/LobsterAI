@@ -30,7 +30,7 @@ export default function ModelContextWindowControl({ model, sessionId, isSelected
   menuRef: RefObject<HTMLDivElement>;
   onOpen: (trigger: HTMLElement) => void;
   onSelectModel: () => void;
-  onInteract: () => void;
+  onInteract?: () => void;
 }) {
   const [state, setState] = useState<ModelContextWindowState | null>(null);
   const [draftIndex, setDraftIndex] = useState<number | null>(null);
@@ -124,12 +124,12 @@ export default function ModelContextWindowControl({ model, sessionId, isSelected
       </button>
       {isOpen && <div ref={menuRef} id={panelId} role="dialog" aria-label={i18nService.t('modelContextWindow')}
         style={menuStyle} className="rounded-xl border border-border bg-surface p-3 shadow-popover" aria-busy={saving}
-        onMouseEnter={onInteract} onFocus={onInteract}>
+        onMouseEnter={() => onInteract?.()} onFocus={() => onInteract?.()}>
         <div className="flex items-center justify-between gap-2 text-[12px] text-foreground">
           <span>{i18nService.t('modelContextWindow')}</span>
           <button type="button" disabled={blocked || state.override === null} title={i18nService.t('modelContextWindowReset')}
             aria-label={i18nService.t('modelContextWindowReset')}
-            onClick={() => { onInteract(); void select(null); }}
+            onClick={() => { onInteract?.(); void select(null); }}
             className="-mr-1 flex h-6 w-6 items-center justify-center rounded-md text-secondary hover:bg-surface-raised hover:text-foreground disabled:cursor-default disabled:opacity-35">
             <ArrowPathIcon className="h-3.5 w-3.5" />
           </button>
@@ -138,11 +138,11 @@ export default function ModelContextWindowControl({ model, sessionId, isSelected
         <div className={`relative mt-1 h-8 ${blocked ? 'opacity-50' : ''}`}>
           <input type="range" min={0} max={stops.length - 1} step={1} value={index} disabled={blocked}
             aria-label={i18nService.t('modelContextWindow')} aria-valuetext={valueLabel} aria-describedby={hintId}
-            onFocus={onInteract}
+            onFocus={() => onInteract?.()}
             onChange={event => {
               if (pointerSelecting.current || keyboardSelecting.current) setDraftIndex(Number(event.currentTarget.value));
             }}
-            onPointerDown={event => { pointerSelecting.current = true; onInteract(); event.currentTarget.setPointerCapture(event.pointerId); }}
+            onPointerDown={event => { pointerSelecting.current = true; onInteract?.(); event.currentTarget.setPointerCapture(event.pointerId); }}
             onPointerUp={event => {
               if (pointerSelecting.current) { pointerSelecting.current = false; commit(event.currentTarget.value); }
             }}

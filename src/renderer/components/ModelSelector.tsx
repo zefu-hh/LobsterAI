@@ -12,6 +12,7 @@ import {
   getModelThinkingLevels,
   ModelRuntimeProfile,
   type ModelThinkingConfig,
+  ModelThinkingLevel,
   type ModelThinkingLevel as ModelThinkingLevelType,
   ProviderName,
   supportsLobsterAIRequestOptionsV1,
@@ -40,15 +41,12 @@ import { getAccountConnectionState, getModelConnectionState } from './accountCon
 import Modal from './common/Modal';
 import { POPOVER_BOUNDARY_SELECTOR, resolvePopoverPlacement } from './cowork/popoverPlacement';
 import BalancedModelIcon from './icons/BalancedModelIcon';
-import BusyModelIcon from './icons/BusyModelIcon';
 import { CustomProviderIcon } from './icons/providers';
 import UltimateModelIcon from './icons/UltimateModelIcon';
 import VipDiamondLineIcon from './icons/VipDiamondLineIcon';
 import ModelAccessPromptPopover from './modelSelector/ModelAccessPromptPopover';
 import ModelContextWindowControl from './modelSelector/ModelContextWindowControl';
-import ModelThinkingMenu, {
-  getModelThinkingLevelLabel,
-} from './modelSelector/ModelThinkingMenu';
+import ModelThinkingMenu from './modelSelector/ModelThinkingMenu';
 import { useModelPurchaseOffer } from './modelSelector/useModelPurchaseOffer';
 import PurchaseOfferCountdown from './PurchaseOfferCountdown';
 import Tooltip, { TooltipPosition } from './ui/Tooltip';
@@ -104,9 +102,13 @@ const DROPDOWN_TRIGGER_GAP = 4; // matches mt-1/mb-1 and the +4 offset in portal
 const DROPDOWN_TABS_BLOCK_HEIGHT = 49; // group tabs block: p-2 + p-0.5 + py-1.5 + leading-4 + border-b
 const DROPDOWN_FOOTER_HEIGHT = 33; // current-model footer: py-2 + leading-4 + border-t
 const DROPDOWN_BORDER_HEIGHT = 2;
+// Bottom settings panel merged into the dropdown: thinking strength slider
+// (optionally with the thinking-mode switch) and the context-window row.
+const DROPDOWN_THINKING_PANEL_HEIGHT = 92;
+const DROPDOWN_THINKING_PANEL_WITH_SWITCH_HEIGHT = 124;
+const DROPDOWN_CONTEXT_WINDOW_ROW_HEIGHT = 40;
 const HOVER_CARD_WIDTH = 220;
 const HOVER_CARD_VIEWPORT_MARGIN = 8;
-const HOVER_CLOSE_DELAY = 180;
 const CONTEXT_WINDOW_MENU_WIDTH = HOVER_CARD_WIDTH;
 // Cascaded popovers sit flush against their anchor: no gap that makes the stack
 // look disconnected, and no overlap that makes the panels look stacked.
@@ -489,6 +491,19 @@ export function canConfigureModelThinking(
     && !isModelAgenticBlocked(model);
 }
 
+/**
+ * Capability tags shown on the right of each model row: vision (image input)
+ * and reasoning (preset models or models flagged as supporting thinking).
+ */
+export function getModelCapabilityFlags(
+  model: Pick<Model, 'presetId' | 'supportsImage' | 'supportsThinking'> | null | undefined,
+): { vision: boolean; thinking: boolean } {
+  return {
+    vision: model?.supportsImage === true,
+    thinking: !!model?.presetId || model?.supportsThinking === true,
+  };
+}
+
 export function supportsConfigurableModelThinkingProtocol(
   model: Pick<Model, 'isDshPluginModel' | 'presetId' | 'requestCapabilities' | 'thinkingConfig'> | null | undefined,
 ): boolean {
@@ -524,7 +539,7 @@ const modelCustomTagStyle = (color?: string): React.CSSProperties => {
   return { color: tagColor, backgroundColor: `${tagColor}1A` };
 };
 
-/** Whether hovering a row opens the detail card (which also shows the full name). */
+/** Whether a model has extra detail (name, capabilities, hints) beyond the row itself. */
 export function hasModelHoverDetails(
   model: Pick<
     Model,
@@ -616,16 +631,10 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   const selectedItemRef = React.useRef<HTMLButtonElement>(null);
   const moreModelsSectionRef = React.useRef<HTMLDivElement>(null);
   const revealMoreModelsOnExpandRef = React.useRef(false);
-  const [hoveredModel, setHoveredModel] = React.useState<Model | null>(null);
-  const [hoverCardStyle, setHoverCardStyle] = React.useState<React.CSSProperties>({});
-  const [hoverCardSide, setHoverCardSide] = React.useState<CascadeSide>(CascadeSide.Right);
   const [isContextWindowMenuOpen, setIsContextWindowMenuOpen] = React.useState(false);
   const [contextWindowMenuStyle, setContextWindowMenuStyle] = React.useState<React.CSSProperties>({});
   const [restrictedPrompt, setRestrictedPrompt] = React.useState<ModelAccessPromptKind | null>(null);
-  const hoverCardRef = React.useRef<HTMLDivElement>(null);
   const contextWindowMenuRef = React.useRef<HTMLDivElement>(null);
-  const hoverTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hoverCloseTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const controlled = onChange !== undefined;
   const thinkingSelectionEnabled = controlled && thinkingLevel !== undefined;
@@ -719,6 +728,28 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   const stableListMinHeight = shouldShowGroupTabs
     ? Math.min(largestGroupRowCount * MODEL_ITEM_HEIGHT + LIST_VERTICAL_PADDING, LIST_MAX_HEIGHT)
     : undefined;
+  // The merged bottom panel describes the model that is actually selected;
+  // resolve it from the live list so its thinking/context metadata is complete.
+  const footerModel = React.useMemo(
+    () => (selectedModel
+      ? availableModels.find(model => isSameModelIdentity(model, selectedModel)) ?? selectedModel
+      : null),
+    [availableModels, selectedModel],
+  );
+  const footerThinkingConfig = footerModel?.thinkingConfig;
+  const showThinkingPanel = thinkingSelectionEnabled
+    && Boolean(footerModel)
+    && Boolean(footerThinkingConfig)
+    && canConfigureModelThinking(footerModel);
+  const thinkingPanelSupportsOff = showThinkingPanel && footerThinkingConfig
+    ? getModelThinkingLevels(footerThinkingConfig).includes(ModelThinkingLevel.Off)
+    : false;
+  const showContextWindowRow = allowContextWindowSelection
+    && footerModel?.isServerModel === true
+    && !!footerModel.contextWindowOptions?.length;
+  const dropdownBottomPanelHeight = (showThinkingPanel
+    ? (thinkingPanelSupportsOff ? DROPDOWN_THINKING_PANEL_WITH_SWITCH_HEIGHT : DROPDOWN_THINKING_PANEL_HEIGHT)
+    : 0) + (showContextWindowRow ? DROPDOWN_CONTEXT_WINDOW_ROW_HEIGHT : 0);
   const showSelectedModelUnavailableFallback = serverModelLoadStatus !== ServerModelLoadStatus.Ready
     && shouldRenderSelectedModelUnavailableFallback(
       availableModels.length,
@@ -818,9 +849,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       const target = event.target as Node;
       const isInsideTrigger = containerRef.current?.contains(target);
       const isInsideDropdown = dropdownRef.current?.contains(target);
-      const isInsideHoverCard = hoverCardRef.current?.contains(target);
 
-      if (!isInsideTrigger && !isInsideDropdown && !isInsideHoverCard) {
+      if (!isInsideTrigger && !isInsideDropdown) {
         setIsOpen(false);
       }
     };
@@ -839,8 +869,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     if (!containerRef.current) return 'down';
     const rect = containerRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
-    return spaceBelow < DROPDOWN_MAX_HEIGHT && rect.top > spaceBelow ? 'up' : 'down';
-  }, [dropdownDirection]);
+    const estimatedHeight = DROPDOWN_MAX_HEIGHT + dropdownBottomPanelHeight;
+    return spaceBelow < estimatedHeight && rect.top > spaceBelow ? 'up' : 'down';
+  }, [dropdownDirection, dropdownBottomPanelHeight]);
 
   const resolveListMaxHeight = React.useCallback((direction: 'up' | 'down'): number => {
     const container = containerRef.current;
@@ -861,8 +892,12 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     const availableSpace = (direction === 'up'
       ? rect.top - topBoundary
       : bottomBoundary - rect.bottom) - DROPDOWN_TRIGGER_GAP - DROPDOWN_VIEWPORT_MARGIN;
-    return resolveDropdownListMaxHeight(availableSpace, shouldShowGroupTabs, showCurrentModelFooter);
-  }, [portal, shouldShowGroupTabs, showCurrentModelFooter]);
+    return resolveDropdownListMaxHeight(
+      availableSpace - dropdownBottomPanelHeight,
+      shouldShowGroupTabs,
+      showCurrentModelFooter,
+    );
+  }, [portal, shouldShowGroupTabs, showCurrentModelFooter, dropdownBottomPanelHeight]);
 
   const resolvePortalHorizontalBounds = React.useCallback(() => {
     const boundaryEl = containerRef.current?.closest<HTMLElement>(POPOVER_BOUNDARY_SELECTOR);
@@ -1041,11 +1076,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
 
   const presetUsesDefaultThinking = (model: Model): boolean => !!model.presetId && !model.thinkingConfig
     && !(isSelected(model) ? selectedModel?.presetThinkingLevel : model.presetThinkingLevel);
-  const thinkingLabelForModel = (model: Model): string | null => {
-    if (presetUsesDefaultThinking(model)) return i18nService.t('modelPresetThinkingDefault');
-    const level = resolveThinkingLevel(model) ?? model.thinkingConfig?.defaultLevel;
-    return level ? getModelThinkingLevelLabel(level) : null;
-  };
+
 
   const handleLoginRequired = () => {
     if (onLoginRequired) {
@@ -1062,13 +1093,11 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     if (model?.isServerModel && accountConnectionState) return;
     if (model?.busy) {
       setRestrictedPrompt(ModelAccessPromptKind.Busy);
-      setHoveredModel(null);
       setIsOpen(false);
       return;
     }
     if (isModelAgenticBlocked(model)) {
       setRestrictedPrompt(ModelAccessPromptKind.AgenticNotReady);
-      setHoveredModel(null);
       setIsOpen(false);
       return;
     }
@@ -1083,7 +1112,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       } else {
         handleLoginRequired();
       }
-      setHoveredModel(null);
       setIsOpen(false);
       return;
     }
@@ -1097,7 +1125,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       dispatch(setSelectedModel({ agentId: currentAgentId, model }));
     }
     setRestrictedPrompt(null);
-    setHoveredModel(null);
     setIsOpen(false);
   };
 
@@ -1122,7 +1149,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
 
   React.useEffect(() => {
     if (!isOpen) {
-      setHoveredModel(null);
       setIsContextWindowMenuOpen(false);
     }
   }, [isOpen]);
@@ -1136,21 +1162,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       setMoreModelsExpanded(true);
     }
   }, [isOpen, selectedModel?.moreModel, selectedModelGroup, visibleGroup]);
-
-  React.useLayoutEffect(() => {
-    if (!hoveredModel || !hoverCardRef.current) return;
-    const card = hoverCardRef.current;
-    const reposition = () => {
-      const cardRect = card.getBoundingClientRect();
-      const currentTop = typeof hoverCardStyle.top === 'number' ? hoverCardStyle.top : cardRect.top;
-      const nextTop = resolveHoverCardTop(currentTop, cardRect.height, window.innerHeight);
-      if (Math.abs(nextTop - currentTop) >= 0.5) setHoverCardStyle(style => ({ ...style, top: nextTop }));
-    };
-    reposition();
-    const observer = new ResizeObserver(reposition);
-    observer.observe(card);
-    return () => observer.disconnect();
-  }, [hoveredModel, hoverCardStyle.top]);
 
   React.useLayoutEffect(() => {
     if (!isContextWindowMenuOpen || !contextWindowMenuRef.current) return;
@@ -1173,11 +1184,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isOpen, isContextWindowMenuOpen]);
-
-  React.useEffect(() => () => {
-    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-    if (hoverCloseTimerRef.current) clearTimeout(hoverCloseTimerRef.current);
-  }, []);
 
   React.useEffect(() => {
     if (!showSelectedModelUnavailableFallback) {
@@ -1288,92 +1294,16 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     return isSameModelIdentity(model, selectedModel);
   };
 
-  const cancelHoverClose = () => {
-    if (hoverCloseTimerRef.current) {
-      clearTimeout(hoverCloseTimerRef.current);
-      hoverCloseTimerRef.current = null;
-    }
-  };
-
-  const handleModelHover = (
-    model: Model,
-    target: HTMLButtonElement,
-    delay = 200,
-  ) => {
-    cancelHoverClose();
-    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-    const itemRect = target.getBoundingClientRect();
-    hoverTimerRef.current = setTimeout(() => {
-      if (!hasModelHoverDetails(model)) {
-        setHoveredModel(null);
-        return;
-      }
-      const dropdownEl = dropdownRef.current;
-      if (!dropdownEl) return;
-      const dropdownRect = dropdownEl.getBoundingClientRect();
-      const inlineThinking = thinkingSelectionEnabled && canConfigureModelThinking(model)
-        && Boolean(model.thinkingConfig);
-      const cardWidth = inlineThinking ? 284 : HOVER_CARD_WIDTH;
-      const nestedMenuWidth = allowContextWindowSelection && model.isServerModel && model.contextWindowOptions?.length
-        ? CONTEXT_WINDOW_MENU_WIDTH : 0;
-      const { boundaryLeft, boundaryRight } = resolvePortalHorizontalBounds();
-      const viewportMargin = HOVER_CARD_VIEWPORT_MARGIN;
-      const minLeft = boundaryLeft + viewportMargin;
-      const maxCardLeft = Math.max(minLeft, boundaryRight - cardWidth - viewportMargin);
-      // The detail card always cascades to the right of the model list. When
-      // the dropdown sits against the right edge, slide the list left first so
-      // the card and its inline thinking slider still fit on that side.
-      const dropdownLeft = dropdownRect.left;
-      let dropdownRight = dropdownRect.right;
-      let cardLeft = dropdownRight;
-      const neededRight = cardWidth + nestedMenuWidth + viewportMargin;
-      if (boundaryRight - dropdownRight < neededRight) {
-        const deficit = neededRight - (boundaryRight - dropdownRight);
-        const shiftedLeft = Math.max(minLeft, dropdownLeft - deficit);
-        if (shiftedLeft < dropdownLeft) {
-          if (portal) {
-            setPortalStyle(style => ({ ...style, left: shiftedLeft }));
-          }
-          dropdownRight = shiftedLeft + dropdownRect.width;
-          cardLeft = dropdownRight;
-        }
-      }
-      setHoverCardSide(CascadeSide.Right);
-      setHoverCardStyle({
-        position: 'fixed',
-        left: Math.min(Math.max(cardLeft, minLeft), maxCardLeft),
-        top: itemRect.top,
-        zIndex: 10001,
-      });
-      setIsContextWindowMenuOpen(false);
-      setHoveredModel(model);
-    }, delay);
-  };
-
-  const handleModelHoverEnd = () => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    cancelHoverClose();
-    hoverCloseTimerRef.current = setTimeout(() => {
-      setHoveredModel(null);
-      setIsContextWindowMenuOpen(false);
-      hoverCloseTimerRef.current = null;
-    }, HOVER_CLOSE_DELAY);
-  };
-
   const openContextWindowMenu = (trigger: HTMLElement) => {
-    cancelHoverClose();
-    if (isContextWindowMenuOpen || !hoverCardRef.current) return;
-    const cardRect = hoverCardRef.current.getBoundingClientRect();
+    if (isContextWindowMenuOpen || !dropdownRef.current) return;
+    const dropdownRect = dropdownRef.current.getBoundingClientRect();
     const { boundaryRight } = resolvePortalHorizontalBounds();
     const { left } = resolveNestedCascadePlacement({
-      anchorLeft: cardRect.left,
-      anchorRight: cardRect.right,
+      anchorLeft: dropdownRect.left,
+      anchorRight: dropdownRect.right,
       width: CONTEXT_WINDOW_MENU_WIDTH,
       viewportWidth: boundaryRight,
-      preferredSide: hoverCardSide,
+      preferredSide: CascadeSide.Right,
     });
     setContextWindowMenuStyle({
       position: 'fixed',
@@ -1392,7 +1322,13 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     const busy = model.busy === true;
     const accountUnavailable = model.isServerModel === true && accountConnectionState !== null;
     const blocked = restricted || agenticBlocked || busy || accountUnavailable;
-    const hasThinkingProtocol = supportsConfigurableModelThinkingProtocol(model);
+    const capabilities = getModelCapabilityFlags(model);
+    const displayName = model.presetId ? modelPresetName(model.presetId) : model.name;
+    const visionLabel = i18nService.t('modelSelectorCapabilityVision');
+    const reasoningLabel = i18nService.t('modelSelectorCapabilityReasoning');
+    const rowTitle = [displayName, model.description, busy ? i18nService.t('modelBusyHint') : '']
+      .filter(Boolean)
+      .join('\n');
 
     // English badge labels are about twice as wide; keep their icons (with
     // tooltips) so the custom tag and the model name keep their room.
@@ -1405,9 +1341,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       ? `x${model.costMultiplier?.toFixed(2)}`
       : undefined;
 
-    // Names truncate; tags sit side by side in an auto-width column (capped so
-    // the name keeps room), with the server-configured custom tag last.
-    // Multiplier and status keep fixed columns so they stay aligned.
+    // Names truncate; capability icons and tags sit right of the name (tag
+    // column capped so the name keeps room); multiplier and status keep fixed
+    // columns so they stay aligned.
     return (
       <button
         ref={selected ? selectedItemRef : undefined}
@@ -1415,13 +1351,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         key={getModelIdentityKey(model)}
         disabled={accountUnavailable}
         onClick={() => handleModelSelect(model)}
-        onMouseEnter={(event) => handleModelHover(model, event.currentTarget)}
-        onMouseLeave={handleModelHoverEnd}
-        onFocus={(event) => handleModelHover(model, event.currentTarget, 0)}
-        onBlur={handleModelHoverEnd}
         aria-disabled={blocked}
-        aria-haspopup={thinkingSelectionEnabled && hasThinkingProtocol ? 'menu' : undefined}
-        className={`grid w-full grid-cols-[20px_minmax(0,1fr)_auto_40px_16px] items-center gap-x-1 rounded-lg px-2.5 py-2 text-left text-foreground transition-colors ${
+        className={`flex w-full items-center gap-x-1 rounded-lg px-2.5 py-2 text-left text-foreground transition-colors ${
           accountUnavailable
             ? 'cursor-not-allowed opacity-60'
             : busy
@@ -1436,13 +1367,29 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         <span className={`flex h-5 w-5 shrink-0 items-center justify-center text-secondary ${busy ? 'opacity-50 grayscale' : ''}`}>
           {renderProviderIcon(model)}
         </span>
-        <span
-          className={`min-w-0 truncate text-[13px] leading-5 ${selected ? 'font-medium' : 'font-normal'} ${busy ? 'text-secondary opacity-50' : ''}`}
-          title={hasModelHoverDetails(model) ? undefined : model.name}
-        >
-          {model.presetId ? modelPresetName(model.presetId) : model.name}
+        <span className="flex min-w-0 flex-1 items-center gap-x-1.5">
+          <span
+            className={`min-w-0 truncate text-[13px] leading-5 ${selected ? 'font-medium' : 'font-normal'} ${busy ? 'text-secondary opacity-50' : ''}`}
+            title={rowTitle}
+          >
+            {displayName}
+          </span>
+          {(capabilities.vision || capabilities.thinking) && (
+            <span className="flex shrink-0 items-center gap-x-1">
+              {capabilities.vision && (
+                <span className={`inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-md border border-border bg-background/60 px-1.5 text-[10px] font-medium leading-none text-secondary ${busy ? 'opacity-50' : ''}`}>
+                  {visionLabel}
+                </span>
+              )}
+              {capabilities.thinking && (
+                <span className={`inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-md border border-border bg-background/60 px-1.5 text-[10px] font-medium leading-none text-secondary ${busy ? 'opacity-50' : ''}`}>
+                  {reasoningLabel}
+                </span>
+              )}
+            </span>
+          )}
         </span>
-        <span className="flex min-w-0 max-w-[168px] items-center gap-1 overflow-hidden">
+        <span className="flex min-w-0 max-w-[168px] shrink-0 items-center gap-1 overflow-hidden">
           {model.presetId && restricted && model.restrictionHint && (
             <span className="max-w-full truncate text-[10px] text-secondary" title={model.restrictionHint}>{model.restrictionHint}</span>
           )}
@@ -1485,7 +1432,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
             </span>
           )}
         </span>
-        <span className={`min-w-0 truncate text-left text-[11px] leading-4 tabular-nums text-secondary ${busy ? 'opacity-50' : ''}`} title={costMultiplierLabel}>
+        <span className={`w-10 shrink-0 truncate text-left text-[11px] leading-4 tabular-nums text-secondary ${busy ? 'opacity-50' : ''}`} title={costMultiplierLabel}>
           {costMultiplierLabel}
         </span>
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">
@@ -1559,106 +1506,38 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     );
   };
 
-  const renderHoverCard = () => {
-    if (!hoveredModel) return null;
-    const hasThinkingProtocol = supportsConfigurableModelThinkingProtocol(hoveredModel);
-    const thinkingConfigurable = thinkingSelectionEnabled && canConfigureModelThinking(hoveredModel);
-    const showInlineThinking = thinkingConfigurable && Boolean(hoveredModel.thinkingConfig);
-    const showThinkingBadge = !!hoveredModel.presetId || hoveredModel.supportsThinking;
-    const card = (
-      <div
-        ref={hoverCardRef}
-        style={hoverCardStyle}
-        onMouseEnter={cancelHoverClose}
-        onMouseLeave={handleModelHoverEnd}
-        onFocus={cancelHoverClose}
-        onBlur={handleModelHoverEnd}
-        className={`${showInlineThinking ? 'w-[284px]' : 'w-[220px]'} rounded-xl border border-border bg-surface p-3 shadow-popover pointer-events-auto`}
-      >
-        <div className="text-[13px] font-semibold text-foreground leading-5">{hoveredModel.presetId ? modelPresetName(hoveredModel.presetId) : hoveredModel.name}</div>
-        {hoveredModel.busy && (
-          <div className="mt-2 border-t border-border pt-2">
-            <p className="flex items-start gap-1.5 text-[11px] leading-4 text-red-600 dark:text-red-400">
-              <BusyModelIcon className="h-4 w-4 shrink-0" />
-              <span>{i18nService.t('modelBusyHint')}</span>
-            </p>
-          </div>
+  const renderDropdownBottomPanel = () => {
+    if (!footerModel || (!showThinkingPanel && !showContextWindowRow)) return null;
+    return (
+      <div className="border-t border-border/60 px-3 py-3">
+        {showThinkingPanel && footerModel.thinkingConfig && (
+          <ModelThinkingMenu
+            config={footerModel.thinkingConfig}
+            selectedLevel={resolveThinkingLevel(footerModel) ?? footerModel.thinkingConfig.defaultLevel}
+            onSelect={(level) => handleThinkingLevelSelect(footerModel, level)}
+            onEscape={() => setIsOpen(false)}
+            embedded
+          />
         )}
-        {!hoveredModel.busy && hoveredModel.subscriptionPriority && (
-          <div className="mt-1 text-[11px] text-amber-700 dark:text-amber-300 leading-4">{i18nService.t('modelSubscriptionPriorityHint')}</div>
-        )}
-        {!hoveredModel.presetId && hoveredModel.customTag && (
-          <div className="mt-1 text-[11px] leading-4" style={{ color: modelCustomTagStyle(hoveredModel.customTag.color).color }}>
-            {resolveModelCustomTagHint(hoveredModel.customTag, i18nService.getLanguage())}
-          </div>
-        )}
-        {hoveredModel.presetId && hoveredModel.accessible === false && hoveredModel.restrictionHint && (
-          <div className="mt-1 text-[11px] text-secondary leading-4">{hoveredModel.restrictionHint}</div>
-        )}
-        {hoveredModel.description && (
-          <div className="mt-1 text-[11px] text-secondary leading-4">{hoveredModel.description}</div>
-        )}
-        {isModelAgenticBlocked(hoveredModel) && (
-          <div className="mt-2 rounded-lg bg-amber-500/10 px-2 py-1.5 text-[11px] leading-4 text-amber-700 dark:text-amber-300">
-            {i18nService.t('serverModelAgenticNotReady')}
-          </div>
-        )}
-        {hoveredModel.costMultiplier != null && hoveredModel.costMultiplier > 0 && (
-          <div className="mt-2 text-[11px] text-secondary">
-            ({i18nService.t('modelCostMultiplierLabel')} x{hoveredModel.costMultiplier.toFixed(2)})
-          </div>
-        )}
-        {(hoveredModel.supportsImage || showThinkingBadge) && (
-          <div className="mt-1.5 flex items-center gap-3 text-[11px] text-emerald-600 dark:text-emerald-400">
-            {hoveredModel.supportsImage && (
-              <span className="flex items-center gap-1">
-                <span>✓</span>
-                <span>{i18nService.t('modelSupportsImageInputBadge')}</span>
-              </span>
-            )}
-            {showThinkingBadge && (
-              <span className="flex items-center gap-1">
-                <span>✓</span>
-                <span>{i18nService.t('modelSupportsThinkingBadge')}</span>
-              </span>
-            )}
-          </div>
-        )}
-        {showInlineThinking && hoveredModel.thinkingConfig && (
-          <div
-            className="mt-2 border-t border-border pt-2.5"
-            onMouseEnter={cancelHoverClose}
-            onFocus={cancelHoverClose}
-          >
-            <ModelThinkingMenu
-              config={hoveredModel.thinkingConfig}
-              selectedLevel={presetUsesDefaultThinking(hoveredModel)
-                ? undefined
-                : resolveThinkingLevel(hoveredModel) ?? hoveredModel.thinkingConfig.defaultLevel}
-              onSelect={(level) => handleThinkingLevelSelect(hoveredModel, level)}
-              onEscape={() => setHoveredModel(null)}
-              embedded
+        {showContextWindowRow && (
+          <div className={showThinkingPanel ? 'mt-2.5 border-t border-border/60 pt-1' : undefined}>
+            <ModelContextWindowControl
+              key={`${getModelIdentityKey(footerModel)}:${auth.user?.id}:${auth.user?.accountMode}:${auth.quota?.enterpriseId}`}
+              model={footerModel}
+              sessionId={contextWindowSessionId}
+              isSelected
+              disabled={disabled || contextWindowDisabled || footerModel.accessible === false || footerModel.busy === true}
+              isOpen={isContextWindowMenuOpen}
+              menuStyle={contextWindowMenuStyle}
+              menuRef={contextWindowMenuRef}
+              onOpen={openContextWindowMenu}
+              onSelectModel={() => handleModelSelect(footerModel)}
             />
-          </div>
-        )}
-        {allowContextWindowSelection && hoveredModel.isServerModel && !!hoveredModel.contextWindowOptions?.length && (
-          <ModelContextWindowControl key={`${getModelIdentityKey(hoveredModel)}:${auth.user?.id}:${auth.user?.accountMode}:${auth.quota?.enterpriseId}`} model={hoveredModel}
-            sessionId={contextWindowSessionId} isSelected={isSelected(hoveredModel)}
-            disabled={disabled || contextWindowDisabled || hoveredModel.accessible === false || hoveredModel.busy === true}
-            isOpen={isContextWindowMenuOpen} menuStyle={contextWindowMenuStyle} menuRef={contextWindowMenuRef}
-            onOpen={openContextWindowMenu} onInteract={cancelHoverClose} onSelectModel={() => handleModelSelect(hoveredModel)} />
-        )}
-        {!thinkingSelectionEnabled && hasThinkingProtocol && hoveredModel.thinkingConfig && (
-          <div className="mt-1.5 flex items-center justify-between py-2 text-[12px] text-foreground">
-            <span>{i18nService.t('modelThinkingStrength')}</span>
-            <span className="font-medium">{thinkingLabelForModel(hoveredModel)}</span>
           </div>
         )}
       </div>
     );
-    return createPortal(card, document.body);
   };
-
   const renderGroupTabs = () => (
     <div className="border-b border-border/60 p-2">
       <div className="flex rounded-lg bg-surface-raised p-0.5" role="tablist" aria-label={i18nService.t('model')}>
@@ -1759,6 +1638,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         {renderMoreModelsSection()}
       </div>
       {renderCurrentModelFooter()}
+      {renderDropdownBottomPanel()}
     </div>
   ) : null;
 
@@ -1838,7 +1718,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       </Tooltip>
 
       {portal && dropdown ? createPortal(dropdown, document.body) : dropdown}
-      {renderHoverCard()}
       {renderRestrictedPrompt()}
     </div>
   );

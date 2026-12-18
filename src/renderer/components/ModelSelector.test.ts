@@ -2,10 +2,12 @@ import { LobsterAIRequestCapability } from '@shared/providers/lobsterAIRequestOp
 import { ModelThinkingLevel } from '@shared/providers/modelThinking';
 import { expect, test } from 'vitest';
 
+import { ModelPresetId } from '../../shared/modelPresets/constants';
 import {
   canConfigureModelThinking,
   CascadeSide,
   countVisibleModelSelectorRows,
+  getModelCapabilityFlags,
   hasModelHoverDetails,
   isModelAgenticBlocked,
   partitionModelSelectorModels,
@@ -86,6 +88,16 @@ test('opens the hover card only for models that have details to show', () => {
     runtimeProfile: 'moonshot-kimi-k3',
     agenticReady: false,
   })).toBe(true);
+});
+
+test('flags the vision and thinking capability icons shown on each model row', () => {
+  expect(getModelCapabilityFlags({ presetId: undefined, supportsImage: true, supportsThinking: false }))
+    .toEqual({ vision: true, thinking: false });
+  expect(getModelCapabilityFlags({ presetId: undefined, supportsImage: false, supportsThinking: true }))
+    .toEqual({ vision: false, thinking: true });
+  expect(getModelCapabilityFlags({ presetId: ModelPresetId.Balanced, supportsImage: true, supportsThinking: false }))
+    .toEqual({ vision: true, thinking: true });
+  expect(getModelCapabilityFlags(null)).toEqual({ vision: false, thinking: false });
 });
 
 test('picks the custom tag label by UI language', () => {
