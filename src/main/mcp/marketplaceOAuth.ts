@@ -86,7 +86,7 @@ export async function runMarketplaceLogin(options: LoginOptions): Promise<void> 
       redirect: 'error',
       signal: requestSignal,
     });
-    if (!response.ok) throw new Error('LobsterAI OAuth session: HTTP ' + response.status);
+    if (!response.ok) throw new Error('LuxAI OAuth session: HTTP ' + response.status);
     const result = await response.json();
     if (result?.code !== 0 || !result.data) throw new Error(result?.message || 'OAuth session unavailable');
     return result.data as T;
@@ -229,7 +229,7 @@ async function beginTdxLogin(options: LoginOptions, session: MarketplaceSession,
       signal,
     });
   } else {
-    throw new Error('通达信尚未配置 LobsterAI 客户端');
+    throw new Error('通达信尚未配置 LuxAI 客户端');
   }
   signal.throwIfAborted();
   const flow = options.oauthManager.beginPkceFlow({

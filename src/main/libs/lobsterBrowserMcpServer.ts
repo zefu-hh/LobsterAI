@@ -118,7 +118,7 @@ const toolDefinitions = [
     pageId: { type: 'number' },
     accountHint: { type: 'string' },
     reason: { type: 'string' },
-  }, 'Sign in through an isolated LobsterAI login view with a credential saved for the current website. The password is never returned to the Agent. This may ask the user for approval; after approval, continue the task without asking the user to type or paste the password.'],
+  }, 'Sign in through an isolated LuxAI login view with a credential saved for the current website. The password is never returned to the Agent. This may ask the user for approval; after approval, continue the task without asking the user to type or paste the password.'],
 ];
 const withoutCredentials = process.argv.includes('${BrowserCredentialMcpServer.WithoutCredentialsArgument}');
 const tools = toolDefinitions
@@ -126,7 +126,7 @@ const tools = toolDefinitions
   .filter(([name]) => !credentialOnly || name === '${BrowserCredentialLoginTool.Name}')
   .map(([name, properties, description]) => ({
   name,
-  description: description || 'Operate the LobsterAI managed browser.',
+  description: description || 'Operate the LuxAI managed browser.',
   inputSchema: { type: 'object', properties, additionalProperties: true },
   }));
 
@@ -148,7 +148,7 @@ async function callBridge(name, args, signal) {
       + ' bridge=' + formatBridgeEndpoint(bridgeUrl)
       + ' bridgeSecretConfigured=' + Boolean(bridgeSecret),
     );
-    return errorResult('LobsterAI browser bridge is not configured.');
+    return errorResult('LuxAI browser bridge is not configured.');
   }
   let response;
   try {
@@ -181,7 +181,7 @@ async function callBridge(name, args, signal) {
   if (!response.ok) {
     const message = payload && typeof payload.error === 'string'
       ? payload.error
-      : 'LobsterAI browser bridge returned HTTP ' + response.status + '.';
+      : 'LuxAI browser bridge returned HTTP ' + response.status + '.';
     writeDiagnostic(
       'bridge-http-error tool=' + JSON.stringify(name)
       + ' bridge=' + formatBridgeEndpoint(bridgeUrl)
@@ -203,7 +203,7 @@ async function callTool(name, args, signal) {
   const format = result?.structuredContent?.format === 'jpeg' ? 'jpeg' : 'png';
   const filePath = typeof args?.filePath === 'string' ? args.filePath : '';
   if (!imageBase64) {
-    return errorResult('LobsterAI browser screenshot data is missing.');
+    return errorResult('LuxAI browser screenshot data is missing.');
   }
   if (!filePath) {
     return { content: [{ type: 'image', data: imageBase64, mimeType: 'image/' + format }] };
@@ -239,7 +239,7 @@ async function handleRequest(message) {
   } else if (message.method === 'tools/call') {
     const name = message.params?.name;
     if (typeof name !== 'string' || !tools.some((tool) => tool.name === name)) {
-      result = errorResult('Unknown LobsterAI browser tool.');
+      result = errorResult('Unknown LuxAI browser tool.');
     } else {
       const controller = new AbortController();
       pendingCalls.set(message.id, controller);
@@ -357,10 +357,10 @@ const prepareLobsterBrowserMcpRuntime = (
   options: LobsterBrowserMcpLaunchOptions,
 ): PreparedLobsterBrowserMcpRuntime => {
   if (!options.electronNodeRuntimePath.trim()) {
-    throw new Error('LobsterAI browser MCP requires an Electron Node runtime path.');
+    throw new Error('LuxAI browser MCP requires an Electron Node runtime path.');
   }
   if (!options.bridgeUrl.trim() || !options.bridgeSecret) {
-    throw new Error('LobsterAI browser MCP requires an active browser bridge.');
+    throw new Error('LuxAI browser MCP requires an active browser bridge.');
   }
 
   const serverDir = path.join(baseDir, 'lobster-browser-mcp');

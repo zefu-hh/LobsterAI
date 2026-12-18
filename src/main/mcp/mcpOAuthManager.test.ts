@@ -230,7 +230,7 @@ describe('McpOAuthManager', () => {
       if (url === 'https://idp.corp.example/tenants/alpha/register' && init?.method === 'POST') {
         const regBody = JSON.parse(init.body ?? '{}') as Record<string, unknown>;
         expect(regBody).toMatchObject({
-          client_name: 'LobsterAI',
+          client_name: 'LuxAI',
           redirect_uris: ['http://127.0.0.1:4567/oauth/callback'],
           grant_types: ['authorization_code', 'refresh_token'],
           response_types: ['code'],

@@ -17,7 +17,7 @@ const registeredHandlers = vi.hoisted(() => new Map<string, (...args: unknown[])
 vi.mock('electron', () => ({
   app: {
     getAppPath: vi.fn(() => path.join(fixture.root, 'app')),
-    getName: vi.fn(() => 'LobsterAI'),
+    getName: vi.fn(() => 'LuxAI'),
     getPath: vi.fn((name: string) => (name === 'temp' ? fixture.temp : fixture.userData)),
     isPackaged: false,
   },

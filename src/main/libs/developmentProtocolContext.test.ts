@@ -9,7 +9,7 @@ import {
 } from './developmentProtocolContext';
 
 const profile = path.resolve('fixtures', 'expert profile');
-const entryPoint = path.resolve('fixtures', 'LobsterAI');
+const entryPoint = path.resolve('fixtures', 'LuxAI');
 
 describe('development protocol launch context', () => {
   test('ordinary source launches retain their existing environment and defaults without protocol arguments', () => {

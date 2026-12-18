@@ -19,6 +19,7 @@ import {
   supportsActiveFileInspection,
 } from '../../shared/desktopCompanion/contextActions';
 import { CompanionFileKind, companionFileKindFromName } from '../../shared/desktopCompanion/fileKinds';
+import { APP_NAME } from '../appConstants';
 import { t } from '../i18n';
 
 const MARKER = '@@LOBSTER_CTX ';
@@ -229,7 +230,7 @@ function defaultReadClipboard(): ClipboardProbeResult {
 }
 
 async function defaultSaveClipboardImage(pngBuffer: Buffer): Promise<string> {
-  const directory = path.join(app.getPath('temp'), 'lobsterai', 'attachments');
+  const directory = path.join(app.getPath('temp'), APP_NAME, 'attachments');
   await fsPromises.mkdir(directory, { recursive: true });
   const filePath = path.join(directory, `clipboard-${randomUUID()}.png`);
   await fsPromises.writeFile(filePath, pngBuffer, { mode: 0o600 });

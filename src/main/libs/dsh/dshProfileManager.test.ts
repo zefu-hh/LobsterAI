@@ -347,8 +347,8 @@ describe('writeDshCliShim', () => {
 
     const posixShim = writeDshCliShim({
       binDir,
-      electronPath: '/Applications/LobsterAI.app/Contents/MacOS/LobsterAI',
-      runtimeEntryPath: '/Applications/LobsterAI.app/Contents/Resources/dsh-launcher/launch.mjs',
+      electronPath: '/Applications/LuxAI.app/Contents/MacOS/LobsterAI',
+      runtimeEntryPath: '/Applications/LuxAI.app/Contents/Resources/dsh-launcher/launch.mjs',
       profileDir: path.join(root, 'dsh-profile'),
       dshHomeDir: path.join(root, 'dsh-home'),
       platform: 'darwin',
@@ -367,10 +367,10 @@ describe('writeDshCliShim', () => {
 
     const winShim = writeDshCliShim({
       binDir,
-      electronPath: 'C:\\Program Files\\LobsterAI\\LobsterAI.exe',
-      runtimeEntryPath: 'C:\\Users\\demo\\AppData\\Roaming\\LobsterAI\\dsh-home\\dsh-launcher\\launch.mjs',
-      profileDir: 'C:\\Users\\demo\\AppData\\Roaming\\LobsterAI\\dsh-profile',
-      dshHomeDir: 'C:\\Users\\demo\\AppData\\Roaming\\LobsterAI\\dsh-home',
+      electronPath: 'C:\\Program Files\\LuxAI\\LobsterAI.exe',
+      runtimeEntryPath: 'C:\\Users\\demo\\AppData\\Roaming\\LuxAI\\dsh-home\\dsh-launcher\\launch.mjs',
+      profileDir: 'C:\\Users\\demo\\AppData\\Roaming\\LuxAI\\dsh-profile',
+      dshHomeDir: 'C:\\Users\\demo\\AppData\\Roaming\\LuxAI\\dsh-home',
       platform: 'win32',
     });
     expect(path.basename(winShim)).toBe('dsh.cmd');
@@ -483,7 +483,7 @@ describe('writeDshCliShim', () => {
 
     const shim = writeDshCliShim({
       binDir,
-      electronPath: '/Applications/LobsterAI.app/Contents/MacOS/LobsterAI',
+      electronPath: '/Applications/LuxAI.app/Contents/MacOS/LobsterAI',
       runtimeEntryPath: '/runtime/lib/bin.js',
       launcherPath,
       profileDir: path.join(dshHomeDir, 'profiles', 'lobsterai'),

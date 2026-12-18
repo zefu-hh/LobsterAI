@@ -347,7 +347,7 @@ export class McpOAuthManager {
           params: {
             protocolVersion: '2025-03-26',
             capabilities: {},
-            clientInfo: { name: 'LobsterAI', version: '1.0.0' },
+            clientInfo: { name: 'LuxAI', version: '1.0.0' },
           },
         }),
         ...(signal ? { signal } : {}),
@@ -502,7 +502,7 @@ export class McpOAuthManager {
     signal?: AbortSignal;
   }): Promise<McpOAuthClientCredentials> {
     const payload: Record<string, unknown> = {
-      client_name: options.clientName ?? 'LobsterAI',
+      client_name: options.clientName ?? 'LuxAI',
       redirect_uris: [options.redirectUri],
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],

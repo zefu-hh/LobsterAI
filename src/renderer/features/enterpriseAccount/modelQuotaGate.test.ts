@@ -29,7 +29,7 @@ describe('usesLobsterAIServerQuota', () => {
 });
 
 describe('resolveBlockingEnterpriseQuotaReason', () => {
-  test('keeps the quota gate for LobsterAI server models', () => {
+  test('keeps the quota gate for LuxAI server models', () => {
     expect(resolveBlockingEnterpriseQuotaReason(quotaReason, {
       providerKey: ProviderName.LobsteraiServer,
       isServerModel: true,

@@ -3,10 +3,10 @@ import { normalizeSettingsTab, type SettingsTab, SettingsTabId } from '../compon
 import { MainView } from '../types/navigation';
 
 /**
- * In-app links that ads (and other server-configured entries) can use instead of a web URL:
- *   lobsterai://settings/<tab>  opens Settings on that tab
- *   lobsterai://view/<view>     switches the main view
- * They are handled in the renderer; the OS-level lobsterai:// protocol still only serves auth callbacks.
+ * In-app links that banners and other server-configured entries can use instead of a web URL:
+ *   luxai://settings/<tab>  opens Settings on that tab
+ *   luxai://view/<view>     switches the main view
+ * They are handled in the renderer; the OS-level luxai:// protocol still only serves auth callbacks.
  */
 export const RemoteControlDeepLink = 'remoteControl' as const;
 
@@ -72,7 +72,7 @@ export const describeAppDeepLinkTarget = (
   return translate(MAIN_VIEW_LABEL_KEYS[target.view]);
 };
 
-const DEEP_LINK_PATTERN =/^lobsterai:\/\/([a-z]+)\/([A-Za-z]+)\/?$/;
+const DEEP_LINK_PATTERN =/^luxai:\/\/([a-z]+)\/([A-Za-z]+)\/?$/;
 
 export const isDisabledRemoteLink = (url: string): boolean => {
   if (ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC) return false;
@@ -80,7 +80,7 @@ export const isDisabledRemoteLink = (url: string): boolean => {
   return match?.[1] === 'settings' && (match[2] === RemoteControlDeepLink || match[2] === SettingsTabId.RemoteDevices);
 };
 
-export const isAppDeepLink = (url: string): boolean => /^lobsterai:\/\//i.test(url.trim());
+export const isAppDeepLink = (url: string): boolean => /^luxai:\/\//i.test(url.trim());
 
 /** Returns null for web URLs and for in-app links this client version does not know. */
 export const parseAppDeepLink = (url: string): AppDeepLinkTarget | null => {
@@ -109,3 +109,4 @@ export const openAppDeepLink = (url: string): boolean => {
   window.dispatchEvent(new CustomEvent<AppDeepLinkTarget>(AppDeepLinkEvent.Navigate, { detail: target }));
   return true;
 };
+

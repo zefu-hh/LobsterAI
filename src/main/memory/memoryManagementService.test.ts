@@ -277,7 +277,7 @@ describe('memoryManagementService', () => {
   test('syncs edit and delete across MEMORY.md, FTS5, and SQLite user_memories/user_memory_sources', () => {
     const { memoryService, db } = setupEnv();
 
-    const originalText = 'User works on LobsterAI desktop';
+    const originalText = 'User works on LuxAI desktop';
     const created = createManagedMemoryEntry(memoryService, db, { text: originalText });
 
     db.prepare('INSERT INTO cowork_sessions VALUES (?, ?)').run('sess-1', '开发讨论');
@@ -302,20 +302,20 @@ describe('memoryManagementService', () => {
     );
 
     // Edit updates MEMORY.md, FTS5, AND preserves SQLite provenance
-    const updatedText = 'User maintains LobsterAI DSH engine';
+    const updatedText = 'User maintains LuxAI DSH engine';
     const updated = updateManagedMemoryEntry(memoryService, db, {
       id: created.id,
       text: updatedText,
     });
     expect(updated?.text).toBe(updatedText);
     expect(updated?.sourceLabel).toBe('开发讨论');
-    expect(memoryService.search(AgentId.Main, 'LobsterAI DSH engine')).toHaveLength(1);
-    expect(memoryService.search(AgentId.Main, 'LobsterAI desktop')).toHaveLength(0);
+    expect(memoryService.search(AgentId.Main, 'LuxAI DSH engine')).toHaveLength(1);
+    expect(memoryService.search(AgentId.Main, 'LuxAI desktop')).toHaveLength(0);
 
     // Delete removes from MEMORY.md + FTS5 AND marks SQLite row status='deleted' & source is_active=0
     expect(deleteManagedMemoryEntry(memoryService, db, { id: updated!.id })).toBe(true);
     expect(memoryService.listMemories(AgentId.Main)).toHaveLength(0);
-    expect(memoryService.search(AgentId.Main, 'LobsterAI DSH engine')).toHaveLength(0);
+    expect(memoryService.search(AgentId.Main, 'LuxAI DSH engine')).toHaveLength(0);
 
     const dbRow = db
       .prepare('SELECT status FROM user_memories WHERE id = ?')

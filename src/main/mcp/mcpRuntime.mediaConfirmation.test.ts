@@ -22,7 +22,7 @@ const mockWindows = vi.hoisted(() => ({ current: [] as Array<{ isDestroyed: () =
 vi.mock('electron', () => ({
   app: {
     getAppPath: vi.fn(() => process.cwd()),
-    getName: vi.fn(() => 'LobsterAI'),
+    getName: vi.fn(() => 'LuxAI'),
     getPath: vi.fn(() => ''),
     isPackaged: false,
   },

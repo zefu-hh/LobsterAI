@@ -10,7 +10,7 @@ import { KeyfromStoreKey } from '../../shared/keyfrom';
 import { MainLogReporter, type MainLogUrlContext } from './mainLogReporter';
 import { buildUninstallAnalyticsMetadata, startUninstallAnalytics } from './uninstallAnalytics';
 
-const executablePath = 'C:\\用户 数据\\LobsterAI\\LobsterAI.exe';
+const executablePath = 'C:\\用户 数据\\LuxAI\\LobsterAI.exe';
 const context: MainLogUrlContext = {
   appVersion: '2026.11.13',
   arch: 'x64',
@@ -83,7 +83,7 @@ describe('uninstall analytics snapshot', () => {
     expect(query.has('app_version')).toBe(false);
     expect(query.has('uts')).toBe(false);
     expect(query.has('eventId')).toBe(false);
-    expect(metadata).toContain(`${UninstallAnalyticsKey.InstallDirectory}=C:\\用户 数据\\LobsterAI\r\n`);
+    expect(metadata).toContain(`${UninstallAnalyticsKey.InstallDirectory}=C:\\用户 数据\\LuxAI\r\n`);
     expect(metadata).not.toContain(LogReporterEndpoint.YoudaoAnalyzer);
     expect(query.toString()).not.toContain('C%3A');
   });
@@ -99,8 +99,8 @@ describe('uninstall analytics snapshot', () => {
   test('rejects missing identities, invalid paths and oversized query data', () => {
     expect(buildUninstallAnalyticsMetadata(null, executablePath)).toBeNull();
     expect(buildUninstallAnalyticsMetadata({ ...context, installationId: '' }, executablePath)).toBeNull();
-    expect(buildUninstallAnalyticsMetadata(context, 'relative\\LobsterAI.exe')).toBeNull();
-    expect(buildUninstallAnalyticsMetadata(context, 'C:\\bad\npath\\LobsterAI.exe')).toBeNull();
+    expect(buildUninstallAnalyticsMetadata(context, 'relative\\LuxAI.exe')).toBeNull();
+    expect(buildUninstallAnalyticsMetadata(context, 'C:\\bad\npath\\LuxAI.exe')).toBeNull();
     expect(buildUninstallAnalyticsMetadata({ ...context, userId: 'x'.repeat(6_000) }, executablePath)).toBeNull();
   });
 

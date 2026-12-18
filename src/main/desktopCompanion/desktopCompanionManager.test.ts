@@ -101,8 +101,8 @@ vi.mock('electron', async () => {
   const workArea = { x: 0, y: 0, width: 1280, height: 900 };
   return {
     app: Object.assign(new EventEmitter(), {
-      getName: () => 'LobsterAI',
-      getPath: () => '/Applications/LobsterAI.app/Contents/MacOS/LobsterAI',
+      getName: () => 'LuxAI',
+      getPath: () => '/Applications/LuxAI.app/Contents/MacOS/LobsterAI',
     }),
     BrowserWindow: Window,
     ipcMain: Object.assign(new EventEmitter(), {
@@ -1272,7 +1272,7 @@ describe('desktop companion lifecycle', () => {
     expect(manager.getState().panelVisible).toBe(false);
   });
 
-  test('explains Screen Recording before capturing; 去开启 lists LobsterAI and guides the user in System Settings', async () => {
+  test('explains Screen Recording before capturing; 去开启 lists LuxAI and guides the user in System Settings', async () => {
     vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin');
     vi.mocked(systemPreferences.getMediaAccessStatus).mockReturnValueOnce('denied');
     const capture = vi.spyOn(CompanionScreenshotController.prototype, 'capture');
@@ -2584,7 +2584,7 @@ describe('stage: on-demand context and drops', () => {
     expect(openMain).not.toHaveBeenCalled();
   });
 
-  test('LobsterAI itself coming to the front keeps the context of the app the user came from', () => {
+  test('LuxAI itself coming to the front keeps the context of the app the user came from', () => {
     values.set(DesktopCompanionStoreKey.Preferences, { enabled: true });
     create();
     foreground.emit('change', 'com.microsoft.Excel');

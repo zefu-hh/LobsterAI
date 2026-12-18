@@ -201,7 +201,7 @@ beforeEach(() => {
   consumeRecentOpenClawTokenProxyQuotaError();
 });
 
-test('refreshes LobsterAI credentials for 401 but not 403', () => {
+test('refreshes LuxAI credentials for 401 but not 403', () => {
   expect(testUtils.shouldRefreshLobsterAIToken(401)).toBe(true);
   expect(testUtils.shouldRefreshLobsterAIToken(200)).toBe(false);
   expect(testUtils.shouldRefreshLobsterAIToken(403)).toBe(false);
@@ -268,7 +268,7 @@ function flushStreamEvents(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-test('extracts LobsterAI monthly quota error from proxy SSE packet', () => {
+test('extracts LuxAI monthly quota error from proxy SSE packet', () => {
   const packet = [
     'event: error',
     'data: {"type":"error","error":{"type":"proxy_error","message":"本月积分已用完","code":40202}}',
@@ -289,7 +289,7 @@ test('extracts enterprise quota error from unified non-stream response', () => {
   });
 });
 
-test('ignores generic HTTP 402 without LobsterAI quota code or message', () => {
+test('ignores generic HTTP 402 without LuxAI quota code or message', () => {
   const packet = [
     'event: error',
     'data: {"error":{"message":"Request failed with status 402"}}',
@@ -1175,7 +1175,7 @@ test('keeps the Chromium net error name when the upstream request fails before h
     new Error('net::ERR_HTTP2_PING_FAILED'),
   ))).toEqual({
     error: {
-      message: 'LobsterAI proxy upstream request failed: net::ERR_HTTP2_PING_FAILED',
+      message: 'LuxAI proxy upstream request failed: net::ERR_HTTP2_PING_FAILED',
       type: 'upstream_network_error',
       code: 'ERR_HTTP2_PING_FAILED',
     },

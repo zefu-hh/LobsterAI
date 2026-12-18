@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 vi.mock('electron', () => ({
   app: {
     getAppPath: () => process.cwd(),
-    getName: () => 'LobsterAI',
+    getName: () => 'LuxAI',
     getPath: () => process.cwd(),
     isPackaged: false,
   },
@@ -71,7 +71,7 @@ test('isRecoverableNodeRuntimeResolutionError detects Windows node shim ENOENT',
     resolverKind: McpLaunchResolverKind.Npx,
     sourceFingerprint: 'fingerprint',
     status: McpLaunchResolutionStatus.Failed,
-    error: 'spawn C:\\Users\\demo\\AppData\\Roaming\\LobsterAI\\cowork\\bin\\node ENOENT',
+    error: 'spawn C:\\Users\\demo\\AppData\\Roaming\\LuxAI\\cowork\\bin\\node ENOENT',
     updatedAt: Date.now(),
   })).toBe(true);
 
@@ -86,7 +86,7 @@ test('isRecoverableNodeRuntimeResolutionError detects Windows node shim ENOENT',
 });
 
 test('resolveMcpPackageInstallDir uses engine-independent <userData>/mcp-packages directory', () => {
-  const userData = path.join('/tmp', 'LobsterAI');
+  const userData = path.join('/tmp', 'LuxAI');
   const installDir = resolveMcpPackageInstallDir(userData, 'srv-1', '@modelcontextprotocol/server-filesystem');
 
   expect(installDir).toBe(

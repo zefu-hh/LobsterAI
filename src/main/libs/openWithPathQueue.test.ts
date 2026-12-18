@@ -111,7 +111,7 @@ describe('collectOpenWithArgv', () => {
 
   test('takes the paths Explorer passes to the packaged exe', () => {
     const entries = collectOpenWithArgv(
-      ['C:\\Program Files\\LobsterAI\\LobsterAI.exe', 'C:\\Users\\me\\Documents\\季度报告.docx'],
+      ['C:\\Program Files\\LuxAI\\LobsterAI.exe', 'C:\\Users\\me\\Documents\\季度报告.docx'],
       { cwd: 'C:\\Windows\\System32', isExistingPath },
     );
 
@@ -123,7 +123,7 @@ describe('collectOpenWithArgv', () => {
   test('skips flags, deep links and missing items', () => {
     const entries = collectOpenWithArgv(
       [
-        'C:\\Program Files\\LobsterAI\\LobsterAI.exe',
+        'C:\\Program Files\\LuxAI\\LobsterAI.exe',
         '--allow-file-access-from-files',
         '--auto-launched',
         'lobsterai://auth/callback?code=abc',
@@ -162,7 +162,7 @@ describe('collectOpenWithArgv', () => {
 
   test('resolves relative arguments against the launching directory', () => {
     const entries = collectOpenWithArgv(
-      ['C:\\Program Files\\LobsterAI\\LobsterAI.exe', 'notes.md'],
+      ['C:\\Program Files\\LuxAI\\LobsterAI.exe', 'notes.md'],
       { cwd: 'C:\\work', isExistingPath },
     );
 
@@ -171,8 +171,8 @@ describe('collectOpenWithArgv', () => {
 });
 
 describe('findBundledPathArg', () => {
-  const installDir = 'E:\\Software\\Lobster AI\\LobsterAI';
-  const exe = `${installDir}\\LobsterAI.exe`;
+  const installDir = 'E:\\Software\\Lobster AI\\LuxAI';
+  const exe = `${installDir}\\LuxAI.exe`;
   const resourcesPath = `${installDir}\\resources`;
   const knnChild = `${resourcesPath}\\cfmind\\dist\\extensions\\memory-core\\memory-search-knn.child.js`;
   const options = { cwd: `${resourcesPath}\\cfmind`, bundledRoots: [resourcesPath], pathApi: path.win32 };
@@ -225,7 +225,7 @@ describe('findBundledPathArg', () => {
   });
 
   test('handles POSIX command lines', () => {
-    const appResources = '/opt/LobsterAI/resources';
+    const appResources = '/opt/LuxAI/resources';
 
     expect(findBundledPathArg(
       ['/opt/LobsterAI/lobsterai', `${appResources}/cfmind/dist/extensions/memory-core/memory-search-knn.child.js`],

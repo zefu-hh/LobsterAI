@@ -553,6 +553,9 @@ const installEnv = {
   npm_config_cpu: target.arch,
   npm_config_platform: target.platform,
   npm_config_arch: target.arch,
+  // The runtime's own engines field pins an exact Node patch release; a
+  // slightly older local Node would otherwise abort the whole packaging step.
+  npm_config_engine_strict: 'false',
 };
 if (registry) installEnv.npm_config_registry = registry;
 if (crossLinuxLibc) installEnv.npm_config_libc = crossLinuxLibc;

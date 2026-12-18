@@ -101,7 +101,7 @@ export class OfficeEditing {
     catch { return failure('The requested document is unavailable.'); }
     if (id === OfficeEditorId.Word && this.wordPanel) {
       try { await this.wordPanel.prepare(); }
-      catch { return failure('The LobsterAI Word editor could not start. Try opening the document again.'); }
+      catch { return failure('The LuxAI Word editor could not start. Try opening the document again.'); }
     }
     const agent = this.agents.get(id);
     if (agent) {
@@ -113,7 +113,7 @@ export class OfficeEditing {
       } catch { return failure('The requested document is unavailable.'); }
     }
     const editorName = this.formats.find(format => format.spec.id === id)?.spec.editorName ?? 'Office';
-    return failure(`The LobsterAI ${editorName} editor is not ready yet.`);
+    return failure(`The LuxAI ${editorName} editor is not ready yet.`);
   }
 
   /** The MCP servers exposing the editors' tools, by server name; an editor without a bridge URL is left out. */

@@ -472,6 +472,6 @@ describe('navigateWebContents', () => {
     mock.emitter.emit('will-redirect', { preventDefault }, 'https://blocked.example/secret');
 
     expect(preventDefault).toHaveBeenCalledTimes(1);
-    await expect(navPromise).rejects.toThrow('Navigation was blocked by the LobsterAI browser access policy.');
+    await expect(navPromise).rejects.toThrow('Navigation was blocked by the LuxAI browser access policy.');
   });
 });

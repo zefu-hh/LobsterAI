@@ -156,7 +156,7 @@ describe('generateAgentDraft', () => {
         mode: AgentDraftMode.Polish,
         name: '主 Agent',
         goal: '主 Agent',
-        existingInstructions: '你的名字是 LobsterAI，回复专业直接',
+        existingInstructions: '你的名字是 LuxAI，回复专业直接',
         language: AgentDraftLanguage.Zh,
       },
       {

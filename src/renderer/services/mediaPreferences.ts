@@ -1,4 +1,5 @@
 import { UsageAnalytics, UsageStage } from '../../shared/analytics/usage';
+import { LOCAL_MEDIA_OWNER_KEY, LOCAL_PURE_BUILD } from '../../shared/localBuild';
 import {
   type MediaPreference,
   MediaPreferenceMode,
@@ -22,6 +23,7 @@ export interface MediaSelectionScope {
 const pendingVersions = new Map<string, number>();
 export const isMediaAccountScopeCurrent = (owner: string, generation: number): boolean => {
   const auth = store.getState().auth;
+  if (LOCAL_PURE_BUILD && owner === LOCAL_MEDIA_OWNER_KEY) return true;
   return auth.ownerAccountKey === owner && auth.accountGeneration === generation;
 };
 

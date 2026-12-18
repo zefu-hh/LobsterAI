@@ -4,7 +4,7 @@
 const params = new URLSearchParams(window.location.search);
 document.documentElement.lang = params.get('language');
 document.querySelector('#title').textContent = params.get('title');
-document.title = params.get('title') + ' · LobsterAI';
+document.title = params.get('title') + ' · LuxAI';
 document.querySelector('.message').textContent = params.get('hint');
 
 const action = document.querySelector('#action');

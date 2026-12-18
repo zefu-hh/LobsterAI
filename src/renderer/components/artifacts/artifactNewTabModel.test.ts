@@ -189,7 +189,7 @@ describe('Omni-Bar file filtering and deduplication', () => {
   });
 
   test('formats workspace folder display names across platforms', () => {
-    expect(getWorkspaceDisplayName('/Users/alice/Documents/LobsterAI/')).toBe('LobsterAI');
+    expect(getWorkspaceDisplayName('/Users/alice/Documents/LuxAI/')).toBe('LuxAI');
     expect(getWorkspaceDisplayName('C:\\Users\\alice\\Projects\\demo\\')).toBe('demo');
     expect(getWorkspaceDisplayName('')).toBe('');
   });

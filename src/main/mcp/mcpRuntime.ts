@@ -73,7 +73,7 @@ function remoteMcpHeaders(url: string | undefined, headers?: Record<string, stri
       delete result[name];
     }
   }
-  result['User-Agent'] = 'LobsterAI';
+  result['User-Agent'] = 'LuxAI';
   return result;
 }
 

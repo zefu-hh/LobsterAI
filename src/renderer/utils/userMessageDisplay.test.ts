@@ -5,7 +5,7 @@ import { parseUserMessageForDisplay } from './userMessageDisplay';
 // ─── Helpers ────────────────────────────────────────────────
 
 const WIN_INBOUND = String.raw`C:\Users\zhangsan\AppData\Roaming\LobsterAI\openclaw\state\media\inbound`;
-const MAC_INBOUND = '/Users/zhangsan/Library/Application Support/LobsterAI/openclaw/state/media/inbound';
+const MAC_INBOUND = '/Users/zhangsan/Library/Application Support/LuxAI/openclaw/state/media/inbound';
 
 const fileImg = (dir: string, name: string) => `${dir}${dir.includes('\\') ? '\\' : '/'}${name}`;
 
@@ -46,7 +46,7 @@ describe('passthrough (no transformation)', () => {
 
 // ─── LobsterAI goal mode ────────────────────────────────────
 
-describe('LobsterAI goal mode command display', () => {
+describe('LuxAI goal mode command display', () => {
   test('strips /goal start prefix from displayed user text', () => {
     const input = '/goal start 帮我做一个烘焙工作室的展示网页';
     expect(parseUserMessageForDisplay(input)).toBe('帮我做一个烘焙工作室的展示网页');
@@ -227,14 +227,14 @@ describe('Pattern B: 微信 (WeChat)', () => {
   });
 
   test('metadata image path with #, ?, and parentheses encodes safely for markdown', () => {
-    const imgPath = '/Users/demo/Library/Application Support/LobsterAI/shot (1)#a?b.png';
+    const imgPath = '/Users/demo/Library/Application Support/LuxAI/shot (1)#a?b.png';
 
     const result = parseUserMessageForDisplay('', {
       localMediaAttachments: [{ localPath: imgPath, mimeType: 'image/png' }],
     });
 
     expect(result).toBe(
-      '![](file:///Users/demo/Library/Application%20Support/LobsterAI/shot%20%281%29%23a%3Fb.png)',
+      '![](file:///Users/demo/Library/Application%20Support/LuxAI/shot%20%281%29%23a%3Fb.png)',
     );
   });
 });

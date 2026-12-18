@@ -54,7 +54,7 @@ const AppUpdateBlockingPanel: React.FC<AppUpdateBlockingPanelProps> = ({ updateS
         />
         <img
           src="logo.png"
-          alt="LobsterAI"
+          alt="LuxAI"
           width={80}
           height={80}
           className="relative h-20 w-20 select-none rounded-[22px] shadow-elevated ring-1 ring-foreground/10 dark:ring-white/15"

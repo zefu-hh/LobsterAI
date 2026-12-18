@@ -127,7 +127,7 @@ export class MainLogReporter {
     }
 
     if (!params.action.startsWith(LogReporterActionPrefix.LobsterAI)) {
-      console.warn('[MainLogReporter] skipped an event without the LobsterAI action prefix');
+      console.warn('[MainLogReporter] skipped an event without the LuxAI action prefix');
       return false;
     }
 

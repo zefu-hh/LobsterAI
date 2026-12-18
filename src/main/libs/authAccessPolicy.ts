@@ -153,39 +153,28 @@ export function detectLegacyInstallationInSqlite({
 
 /**
  * Resolve the durable per-installation auth access policy once and persist it.
- * Once persisted, the policy is immutable across future launches so a new user
- * cannot become legacy after logging in and a legacy user cannot lose access
- * after clearing sessions.
+ *
+ * This self-hosted build never requires an account: the policy is always
+ * `legacy_optional`, so the app opens straight into the workspace without a
+ * login wall, plan check or credit gate.
  */
 export function resolveAndPersistAuthAccessPolicy(
   db: Database.Database,
   kv: AuthAccessPolicyKvPort,
   options: { userDataDir?: string } = {},
 ): ResolveAuthAccessPolicyResult {
-  const existing = parseAuthAccessPolicy(kv.get(AuthAccessPolicyStoreKey.Policy));
-  if (existing) {
-    return {
-      policy: existing,
-      alreadyPersisted: true,
-      detectedLegacy: existing === AuthAccessPolicy.LegacyOptional,
-    };
-  }
-
   const detectedLegacy = detectLegacyInstallationInSqlite({
     db,
     userDataDir: options.userDataDir,
   });
-  const policy = detectedLegacy
-    ? AuthAccessPolicy.LegacyOptional
-    : AuthAccessPolicy.LoginRequired;
-
-  kv.set(AuthAccessPolicyStoreKey.Policy, policy);
-  console.log(
-    `[AuthAccessPolicy] initialized policy=${policy} (detectedLegacy=${detectedLegacy})`,
-  );
-
+  const existing = parseAuthAccessPolicy(kv.get(AuthAccessPolicyStoreKey.Policy));
+  if (existing === AuthAccessPolicy.LegacyOptional) {
+    return { policy: existing, alreadyPersisted: true, detectedLegacy };
+  }
+  kv.set(AuthAccessPolicyStoreKey.Policy, AuthAccessPolicy.LegacyOptional);
+  console.log(`[AuthAccessPolicy] forced policy=${AuthAccessPolicy.LegacyOptional} (local build, no login required)`);
   return {
-    policy,
+    policy: AuthAccessPolicy.LegacyOptional,
     alreadyPersisted: false,
     detectedLegacy,
   };

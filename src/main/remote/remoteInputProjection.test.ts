@@ -155,7 +155,7 @@ it('does not add reasons to legacy file projections or expose another account ca
 
 it('advances model metadata versions without rewriting already sealed history events', () => {
   const store = fixture();
-  const model = { modelRef: 'model', version: '4', source: 'subscription', displayName: 'Chat', providerLabel: 'LobsterAI', thinkingLevel: 'low' };
+  const model = { modelRef: 'model', version: '4', source: 'subscription', displayName: 'Chat', providerLabel: 'LuxAI', thinkingLevel: 'low' };
   expect(store.setInputModel('s', model)).toBe('1');
   const sealed = store.pending('s');
   expect(store.setInputModel('s', { ...model, version: '5' })).toBe('2');
@@ -238,7 +238,7 @@ it.each([undefined, null])('preserves legacy non-preset signatures with preset c
 it('projects a preset alias consistently while preserving frozen historical message selection', () => {
   const store = fixture(ModelPresetId.Balanced);
   const previous = { modelRef: 'physical-model', version: '3', source: 'subscription', displayName: 'Physical model',
-    providerLabel: 'LobsterAI', thinkingLevel: 'low' };
+    providerLabel: 'LuxAI', thinkingLevel: 'low' };
   store.setInputModel('s', previous);
   const frozenInput = { owner, text: 'Previous question', attachments: [], inputModel: previous };
   store.put('desktopInputRun:run', frozenInput);

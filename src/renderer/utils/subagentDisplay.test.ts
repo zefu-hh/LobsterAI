@@ -7,7 +7,7 @@ import {
 } from './subagentDisplay';
 
 const agents = [
-  { id: 'main', name: 'LobsterAI' },
+  { id: 'main', name: 'LuxAI' },
   { id: 'translator', name: '翻译专家' },
   { id: 'blog-publisher', name: '博客自动发布' },
 ];

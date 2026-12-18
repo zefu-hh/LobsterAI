@@ -1,4 +1,6 @@
 import type { ApiFormat, OpenAIApiMode, ProviderAuthType } from './constants';
+import type { LobsterAIRequestCapability } from './lobsterAIRequestOptions';
+import type { ModelThinkingConfig } from './modelThinking';
 
 /**
  * Capabilities the user set by hand in the model editor. Unlike the plain
@@ -23,6 +25,10 @@ export interface ProviderConfig {
     supportsImage?: boolean;
     supportsVideo?: boolean;
     supportsThinking?: boolean;
+    /** Optional per-model thinking levels and default used by the chat selector. */
+    thinkingConfig?: ModelThinkingConfig;
+    /** Request option capabilities required to carry the thinking level to the model. */
+    requestCapabilities?: LobsterAIRequestCapability[];
     contextWindow?: number;
     maxTokens?: number;
     customParams?: Record<string, unknown>;

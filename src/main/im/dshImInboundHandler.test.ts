@@ -1001,7 +1001,7 @@ describe('DshImInboundHandler', () => {
   test('forwards Weixin image-only attachments with persisted original localMediaAttachments and empty display text', async () => {
     const persistInboundImage = vi.fn(
       (sessionId: string, att: { name?: string }) =>
-        `/Users/demo/Library/Application Support/LobsterAI/cowork-image-originals/${sessionId}/${att.name ?? 'img.png'}`,
+        `/Users/demo/Library/Application Support/luxai/cowork-image-originals/${sessionId}/${att.name ?? 'img.png'}`,
     );
     const { handler, runtime, sendReply, pushMessage } = createFixture({ persistInboundImage });
 
@@ -1031,7 +1031,7 @@ describe('DshImInboundHandler', () => {
 
     await handler.enqueue(parsed!);
 
-    const expectedPath = '/Users/demo/Library/Application Support/LobsterAI/cowork-image-originals/cowork-session-1/weixin-image-1.png';
+    const expectedPath = '/Users/demo/Library/Application Support/luxai/cowork-image-originals/cowork-session-1/weixin-image-1.png';
     expect(persistInboundImage).toHaveBeenCalledWith(
       'cowork-session-1',
       expect.objectContaining({
@@ -1097,7 +1097,7 @@ describe('DshImInboundHandler', () => {
       replyContext: { contextToken: 'ctx-img-2' },
     });
 
-    const expectedPath2 = '/Users/demo/Library/Application Support/LobsterAI/cowork-image-originals/cowork-session-1/weixin-image-2.jpg';
+    const expectedPath2 = '/Users/demo/Library/Application Support/luxai/cowork-image-originals/cowork-session-1/weixin-image-2.jpg';
     expect(runtime.continueSession).toHaveBeenCalledWith(
       'cowork-session-1',
       '这张图里有什么？',
@@ -1623,3 +1623,4 @@ describe('DshImInboundHandler', () => {
     handler.dispose();
   });
 });
+

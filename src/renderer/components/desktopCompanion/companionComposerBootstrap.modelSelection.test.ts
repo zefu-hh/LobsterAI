@@ -56,7 +56,7 @@ const fastServerModel = {
   modelId: FAST_MODEL_ID,
   presetId: ModelPresetId.Balanced,
   modelName: '快速',
-  provider: 'LobsterAI',
+  provider: 'LuxAI',
   apiFormat: 'openai',
   accessible: true,
 };

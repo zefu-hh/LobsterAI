@@ -169,7 +169,7 @@ export function buildAgentDraftPrompt(
   if (mode === AgentDraftMode.Summary) {
     const system = isZh
       ? [
-          '你是 LobsterAI 的 Agent 简介提炼助手。',
+          '你是 LuxAI 的 Agent 简介提炼助手。',
           '根据提供的 Agent 名称、角色与规则、关联文件夹或技能信息，提炼一句清晰简短的能力简介，用于界面卡片展示与多 Agent 协作任务路由。',
           '输出要求：',
           '- 仅输出一句话纯文本（15~35 字），客观第三人称描述它擅长做什么（例如“将零散资料整理为结构化周报，先给结论再列细节”）。',
@@ -177,7 +177,7 @@ export function buildAgentDraftPrompt(
           '- 严格基于提供的信息，不要凭空捏造未提及的功能。',
         ].join('\n')
       : [
-          'You are the Agent Summary Assistant for LobsterAI.',
+          'You are the Agent Summary Assistant for LuxAI.',
           'Distill the provided agent name, role/rules, working folder, or skills into one crisp capability summary for UI cards and multi-agent task routing.',
           'Output rules:',
           '- Output ONLY one plain-text sentence (<= 100 chars) in third person describing what the agent does (e.g., "Turns rough notes into structured weekly reports, leading with conclusions").',
@@ -220,7 +220,7 @@ export function buildAgentDraftPrompt(
     const includeDescription = Boolean(request.includeDescription);
     const system = isZh
       ? [
-          '你是 LobsterAI 的 Agent 规则润色助手。',
+          '你是 LuxAI 的 Agent 规则润色助手。',
           existing
             ? '当前为“润色规则”模式：在严格保留用户原有核心意图、人设与关键约束的前提下，把「角色与规则」梳理得结构清晰、务实具体、可直接执行，去掉重复啰嗦和错别字。'
             : '当前为“生成规则”模式：根据 Agent 名称、目标和工作目录，直接生成清晰、实用、可直接生效的「角色与规则」。',
@@ -238,7 +238,7 @@ export function buildAgentDraftPrompt(
           '- 不要留待填占位符，不要凭空捏造用户未提及的限制。',
         ].join('\n')
       : [
-          'You are the Agent Rules Assistant for LobsterAI.',
+          'You are the Agent Rules Assistant for LuxAI.',
           existing
             ? 'Mode: Polish. Preserve the user\'s core intent, persona, and constraints while rewriting the role and rules to be clearer, better structured, concise, and directly actionable.'
             : 'Mode: Polish (generate from scratch). Produce clear, practical, ready-to-use role and rules from the agent name, goal, and workspace context.',
@@ -290,7 +290,7 @@ export function buildAgentDraftPrompt(
 
   const system = isZh
     ? [
-        '你是 LobsterAI 的 Agent 配置助手。你的职责是把用户的自然语言想法整理成清晰、实用、可直接生效的个人助理 Agent 设定。',
+        '你是 LuxAI 的 Agent 配置助手。你的职责是把用户的自然语言想法整理成清晰、实用、可直接生效的个人助理 Agent 设定。',
         '必须只输出一个合法 JSON 对象，不要包含任何解释、前后缀文字或多余说明。JSON 结构如下：',
         '{',
         '  "name": "简洁易记的 Agent 名称（若用户已提供名称则尽量保留）",',
@@ -303,7 +303,7 @@ export function buildAgentDraftPrompt(
         '当前为“新建 Agent”模式：即使用户只给了很短的描述或项目名，也要结合常见最佳实践生成可直接投入使用的设定。',
       ].join('\n')
     : [
-        'You are the Agent Configuration Assistant for LobsterAI. Convert a user\'s plain-language goal into a crisp, practical, ready-to-use agent configuration.',
+        'You are the Agent Configuration Assistant for LuxAI. Convert a user\'s plain-language goal into a crisp, practical, ready-to-use agent configuration.',
         'Output ONLY one valid JSON object with no surrounding prose. Schema:',
         '{',
         '  "name": "Concise memorable agent name (preserve user-provided name when given)",',

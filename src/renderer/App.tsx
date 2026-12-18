@@ -25,9 +25,10 @@ import {
   LibrarySourceFilter,
 } from '../shared/library/constants';
 import type { LibrarySessionRef } from '../shared/library/types';
+import { ENABLE_ACCOUNT_UI, ENABLE_APP_UPDATES, ENABLE_BILLING_UI, ENABLE_PROMO_UI } from '../shared/localBuild';
 import { isCliConnectorId } from '../shared/mcp/cliConnector';
 import { NetworkStatus } from '../shared/network/constants';
-import { ProviderName, ProviderRegistry } from '../shared/providers';
+import { LobsterAIRequestCapability, ProviderName, ProviderRegistry } from '../shared/providers';
 import { CoreSkillId } from '../shared/skills/constants';
 import { DEFAULT_SIDEBAR_TASK_FILTER, ScheduledVisibilityKey, type SidebarTaskFilter } from './components/agentSidebar/taskFilter';
 import { CoworkView } from './components/cowork';
@@ -1461,11 +1462,21 @@ const App: React.FC = () => {
     });
 
     if (config.providers) {
-      const allModels: { id: string; name: string; provider?: string; providerKey?: string; openClawProviderId?: string; supportsImage?: boolean }[] = [];
+      const allModels: {
+        id: string;
+        name: string;
+        provider?: string;
+        providerKey?: string;
+        openClawProviderId?: string;
+        supportsImage?: boolean;
+        supportsThinking?: boolean;
+        thinkingConfig?: import('../shared/providers').ModelThinkingConfig;
+        requestCapabilities?: import('../shared/providers').LobsterAIRequestCapability[];
+      }[] = [];
       Object.entries(config.providers).forEach(([providerName, providerConfig]) => {
         if (providerConfig.enabled && providerConfig.models) {
           const openClawProviderId = ProviderRegistry.getOpenClawProviderIdForConfig(providerName, providerConfig);
-          providerConfig.models.forEach((model: { id: string; name: string; supportsImage?: boolean }) => {
+          providerConfig.models.forEach((model) => {
             allModels.push({
               id: model.id,
               name: model.name,
@@ -1473,6 +1484,13 @@ const App: React.FC = () => {
               providerKey: providerName,
               openClawProviderId,
               supportsImage: model.supportsImage ?? false,
+              supportsThinking: model.supportsThinking === true,
+              ...(model.thinkingConfig ? { thinkingConfig: model.thinkingConfig } : {}),
+              ...(model.requestCapabilities
+                ? { requestCapabilities: model.requestCapabilities }
+                : model.thinkingConfig
+                  ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
+                  : {}),
             });
           });
         }
@@ -1965,8 +1983,8 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!isInitialized) return;
 
-    // Enterprise mode: completely skip update detection
-    if (enterpriseConfig?.disableUpdate) return;
+    // Independent build / enterprise mode: skip upstream update detection entirely.
+    if (!ENABLE_APP_UPDATES || enterpriseConfig?.disableUpdate) return;
 
     let cancelled = false;
     let lastCheckTime = 0;
@@ -2280,12 +2298,12 @@ const App: React.FC = () => {
             <AppUpdateInteractionOverlay>
               <AppUpdateBlockingPanel updateState={appUpdateState} />
             </AppUpdateInteractionOverlay>
-          ) : (
+          ) : ENABLE_ACCOUNT_UI ? (
             <FirstRunLoginIntroduction
               forced
               gateReason={authGate.reason}
             />
-          )}
+          ) : null}
         </div>
         {showUpdateModal && updateInfo && (
           <AppUpdateModal
@@ -2330,15 +2348,19 @@ const App: React.FC = () => {
         <OwnershipHost onOpenTask={handleOpenOwnershipTask} />
         <LegacyHistorySyncModal onOpenTask={handleOpenLegacyTask} />
       </>}
-      <LaunchAdModal
-        enabled={privacyAgreed === true && !isOverlayActive}
-        onBlockingChange={setIsLaunchAdBlocking}
-      />
-      <StartupCreditCampaign
-        enabled={privacyAgreed === true && !isEnterpriseAccount}
-        deferred={isLaunchAdBlocking}
-      />
-      <DailyCheckInCelebrationHost />
+      {ENABLE_PROMO_UI && (
+        <LaunchAdModal
+          enabled={privacyAgreed === true && !isOverlayActive}
+          onBlockingChange={setIsLaunchAdBlocking}
+        />
+      )}
+      {ENABLE_BILLING_UI && (
+        <StartupCreditCampaign
+          enabled={privacyAgreed === true && !isEnterpriseAccount}
+          deferred={isLaunchAdBlocking}
+        />
+      )}
+      {ENABLE_PROMO_UI && <DailyCheckInCelebrationHost />}
       {windowsStandaloneTitleBar}
       <div
         className="relative flex flex-1 min-h-0 overflow-hidden"
@@ -2459,7 +2481,7 @@ const App: React.FC = () => {
             <AppUpdateBlockingPanel updateState={appUpdateState} />
           </AppUpdateInteractionOverlay>
         )}
-        {shouldShowNewUserOnboarding && (
+        {shouldShowNewUserOnboarding && ENABLE_ACCOUNT_UI && (
           <FirstRunLoginIntroduction onContinueAsGuest={handleFirstRunGuest} />
         )}
       </div>

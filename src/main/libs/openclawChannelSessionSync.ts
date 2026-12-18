@@ -456,7 +456,7 @@ export class OpenClawChannelSessionSync {
   resolveOrCreateSession(sessionKey: string): string | null {
     // 1. Skip LobsterAI-originated sessions
     if (isManagedSessionKey(sessionKey)) {
-      console.log('[ChannelSessionSync] skipped: LobsterAI-originated session');
+      console.log('[ChannelSessionSync] skipped: LuxAI-originated session');
       return null;
     }
 

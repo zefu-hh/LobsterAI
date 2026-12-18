@@ -41,7 +41,7 @@ function fixture(initialThinking = 'high', aliasThinking: LocalRemoteModel['thin
   const locals: LocalRemoteModel[] = [
     { identity: 'physical', runtimeRef: 'provider/model', source: 'custom', displayName: 'Physical model', providerLabel: 'Custom', available: true,
       image: true, toolCalling: true, thinking: { options: ['low', 'high'], default: 'high' }, configuration: {} },
-    { identity: 'preset', runtimeRef: 'lobsterai-server/yd-fast', source: 'subscription', displayName: '快速', providerLabel: 'LobsterAI', available: true,
+    { identity: 'preset', runtimeRef: 'lobsterai-server/yd-fast', source: 'subscription', displayName: '快速', providerLabel: 'LuxAI', available: true,
       image: true, toolCalling: true, thinking: aliasThinking, configuration: {} },
   ];
   const models = new RemoteModelCatalog(remote, () => locals, () => target);

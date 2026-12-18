@@ -12,13 +12,13 @@ import {
 } from './dshPluginModelCatalog';
 
 describe('dshPluginModelCatalog', () => {
-  test('extracts third-party plugin models while excluding LobsterAI synced and built-in providers', () => {
+  test('extracts third-party plugin models while excluding LuxAI synced and built-in providers', () => {
     const snapshot = extractDshPluginModels(
       {
         groups: [
           {
             id: 'lobsterai-server',
-            name: 'LobsterAI',
+            name: 'LuxAI',
             models: [{ id: 'yd-fast', name: 'Fast' }],
           },
           {

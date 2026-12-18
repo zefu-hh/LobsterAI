@@ -311,7 +311,7 @@ test('skips sending when usage analytics is disabled', async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test('rejects an event without the LobsterAI action prefix before sending', async () => {
+test('rejects an event without the LuxAI action prefix before sending', async () => {
   const fetchMock = vi.fn();
   vi.stubGlobal('window', {
     electron: {

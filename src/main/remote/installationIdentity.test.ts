@@ -18,7 +18,7 @@ function fixture() {
   directories.push(directory);
   const profile = path.join(directory, 'profile');
   fs.mkdirSync(profile);
-  const identityDirectory = path.join(directory, 'LobsterAI-remote-identity', createHash('sha256').update(fs.realpathSync(profile)).digest('hex'));
+  const identityDirectory = path.join(directory, 'LuxAI-remote-identity', createHash('sha256').update(fs.realpathSync(profile)).digest('hex'));
   const filename = path.join(identityDirectory, 'identity.bin');
   const cipher: IdentityCipher = {
     isEncryptionAvailable: vi.fn(() => true),

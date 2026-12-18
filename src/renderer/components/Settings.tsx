@@ -15,6 +15,7 @@ import {
 import { CoworkTempDirKind } from '../../shared/cowork/constants';
 import { DEFAULT_DESKTOP_COMPANION_PREFERENCES } from '../../shared/desktopCompanion/constants';
 import { ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../../shared/featureFlags';
+import { ENABLE_APP_UPDATES, LOCAL_PURE_BUILD } from '../../shared/localBuild';
 import {
   normalizeNotificationSettings,
   TaskCompletionNotificationMode,
@@ -23,9 +24,15 @@ import { OpenClawEnginePhase } from '../../shared/openclawEngine/constants';
 import {
   applyModelRuntimeProfileDefaults,
   buildModelCapabilityOverrides,
+  buildModelThinkingConfig,
+  CUSTOM_MODEL_THINKING_LEVEL_CHOICES,
+  DEFAULT_CUSTOM_MODEL_THINKING_LEVELS,
+  LobsterAIRequestCapability,
   migrateKimiK3LegacyCustomParams,
   ModelRuntimeProfile,
   ModelRuntimeProfileSource,
+  type ModelThinkingConfig,
+  ModelThinkingLevel,
   OpenClawApi,
   ProviderAuthType,
   ProviderName,
@@ -1354,6 +1361,12 @@ const Settings: React.FC<SettingsProps> = ({
   const [newModelId, setNewModelId] = useState('');
   const [newModelSupportsImage, setNewModelSupportsImage] = useState(false);
   const [newModelSupportsThinking, setNewModelSupportsThinking] = useState(false);
+  const [newModelThinkingLevels, setNewModelThinkingLevels] = useState<ModelThinkingLevel[]>(
+    () => [...DEFAULT_CUSTOM_MODEL_THINKING_LEVELS],
+  );
+  const [newModelDefaultThinkingLevel, setNewModelDefaultThinkingLevel] = useState<ModelThinkingLevel>(
+    ModelThinkingLevel.Medium,
+  );
   const [newModelContextWindow, setNewModelContextWindow] = useState<string>('');
   const [newModelMaxTokens, setNewModelMaxTokens] = useState<string>('');
   const [newModelCustomParams, setNewModelCustomParams] = useState<string>('');
@@ -1368,7 +1381,8 @@ const Settings: React.FC<SettingsProps> = ({
   const [testModeUnlocked, setTestModeUnlocked] = useState(false);
   const [updateCheckStatus, setUpdateCheckStatus] = useState<'idle' | 'checking' | 'upToDate' | 'error' | 'downloading' | 'ready'>('idle');
   const [appUpdateState, setAppUpdateState] = useState<AppUpdateRuntimeState | null>(null);
-  const showOpenSourceEntries = enterpriseConfig?.ui?.[OPEN_SOURCE_ENTERPRISE_UI_KEY] !== 'hide';
+  const showOpenSourceEntries = !LOCAL_PURE_BUILD
+    && enterpriseConfig?.ui?.[OPEN_SOURCE_ENTERPRISE_UI_KEY] !== 'hide';
 
   useEffect(() => {
     window.electron.appInfo.getVersion().then(setAppVersion);
@@ -1433,7 +1447,7 @@ const Settings: React.FC<SettingsProps> = ({
   const authUser = useSelector((state: RootState) => state.auth.user);
 
   const handleCheckUpdate = useCallback(async () => {
-    if (updateCheckStatus === 'checking' || !appVersion) return;
+    if (!ENABLE_APP_UPDATES || updateCheckStatus === 'checking' || !appVersion) return;
     setUpdateCheckStatus('checking');
     try {
       const result = await window.electron.appUpdate.checkNow({ manual: true, userId: authUser?.yid });
@@ -3468,6 +3482,8 @@ const Settings: React.FC<SettingsProps> = ({
     setNewModelId(prefill);
     setNewModelSupportsImage(false);
     setNewModelSupportsThinking(false);
+    setNewModelThinkingLevels([...DEFAULT_CUSTOM_MODEL_THINKING_LEVELS]);
+    setNewModelDefaultThinkingLevel(ModelThinkingLevel.Medium);
     setNewModelContextWindow('');
     setNewModelMaxTokens('');
     setNewModelCustomParams('');
@@ -3482,6 +3498,7 @@ const Settings: React.FC<SettingsProps> = ({
     contextWindow?: number,
     customParams?: Record<string, unknown>,
     maxTokens?: number,
+    thinkingConfig?: ModelThinkingConfig | null,
   ) => {
     const providerConfig = providers[activeProvider];
     const effectiveApiFormat = getEffectiveApiFormat(
@@ -3511,6 +3528,19 @@ const Settings: React.FC<SettingsProps> = ({
     setNewModelId(modelId);
     setNewModelSupportsImage(!!supportsImage);
     setNewModelSupportsThinking(!!supportsThinking);
+    const configuredThinkingLevels = (thinkingConfig?.options ?? [])
+      .map(option => option.level)
+      .filter((level): level is ModelThinkingLevel => CUSTOM_MODEL_THINKING_LEVEL_CHOICES.includes(level));
+    setNewModelThinkingLevels(
+      configuredThinkingLevels.length > 0
+        ? configuredThinkingLevels
+        : [...DEFAULT_CUSTOM_MODEL_THINKING_LEVELS],
+    );
+    setNewModelDefaultThinkingLevel(
+      thinkingConfig?.defaultLevel && configuredThinkingLevels.includes(thinkingConfig.defaultLevel)
+        ? thinkingConfig.defaultLevel
+        : configuredThinkingLevels[0] ?? ModelThinkingLevel.Medium,
+    );
     setNewModelContextWindow(contextWindow !== undefined ? String(contextWindow) : '');
     setNewModelMaxTokens(effectiveMaxTokens !== undefined ? String(effectiveMaxTokens) : '');
     setNewModelCustomParams(
@@ -3668,11 +3698,25 @@ const Settings: React.FC<SettingsProps> = ({
       supportsImage: capabilityOverrides?.image,
       supportsThinking: capabilityOverrides?.thinking,
     });
+    const thinkingLevels = newModelSupportsThinking
+      ? (newModelThinkingLevels.length > 0
+        ? newModelThinkingLevels
+        : [...DEFAULT_CUSTOM_MODEL_THINKING_LEVELS])
+      : [];
+    const thinkingConfig = newModelSupportsThinking
+      ? buildModelThinkingConfig(thinkingLevels, newModelDefaultThinkingLevel)
+      : undefined;
     const nextModel = {
       id: modelId,
       name: modelName,
       supportsImage: resolvedProfileMetadata.supportsImage ?? false,
       ...(resolvedProfileMetadata.supportsThinking ? { supportsThinking: true } : {}),
+      ...(thinkingConfig
+        ? {
+          thinkingConfig,
+          requestCapabilities: [LobsterAIRequestCapability.OptionsV1],
+        }
+        : {}),
       ...(resolvedProfileMetadata.contextWindow !== undefined
         ? { contextWindow: resolvedProfileMetadata.contextWindow }
         : {}),
@@ -5161,7 +5205,7 @@ const Settings: React.FC<SettingsProps> = ({
             {/* Logo & App Name */}
             <img
               src="logo.png"
-              alt="LobsterAI"
+              alt="LuxAI"
               className="w-16 h-16 mb-3 cursor-pointer select-none"
               onClick={(e) => {
                 if (!e.altKey || !e.shiftKey) return;
@@ -5173,7 +5217,7 @@ const Settings: React.FC<SettingsProps> = ({
                 }
               }}
             />
-            <h3 className="text-lg font-semibold text-foreground">LobsterAI</h3>
+            <h3 className="text-lg font-semibold text-foreground">LuxAI</h3>
             <span className="text-xs text-secondary mt-1">v{appVersion}</span>
 
             {/* Info Card */}
@@ -5182,7 +5226,7 @@ const Settings: React.FC<SettingsProps> = ({
                 <span className={`shrink-0 ${SETTINGS_ITEM_TITLE_TEXT} text-foreground`}>{i18nService.t('aboutVersion')}</span>
                 <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
                   <span className={`${SETTINGS_DESCRIPTION_TEXT} text-secondary`}>{appVersion}</span>
-                  {!enterpriseConfig?.disableUpdate && (
+                  {ENABLE_APP_UPDATES && !enterpriseConfig?.disableUpdate && (
                   <button
                     type="button"
                     disabled={updateCheckStatus === 'checking' || updateCheckStatus === 'downloading'}
@@ -5195,9 +5239,14 @@ const Settings: React.FC<SettingsProps> = ({
                     {updateButtonLabel}
                   </button>
                   )}
-                  {enterpriseConfig?.disableUpdate && (
+                  {ENABLE_APP_UPDATES && enterpriseConfig?.disableUpdate && (
                   <span className="text-xs text-claude-textSecondary dark:text-claude-darkTextSecondary">
                     {i18nService.t('settings.enterprise.managed')}
+                  </span>
+                  )}
+                  {!ENABLE_APP_UPDATES && (
+                  <span className="text-xs text-claude-textSecondary dark:text-claude-darkTextSecondary">
+                    {i18nService.t('aboutIndependentBuild')}
                   </span>
                   )}
                 </div>
@@ -5262,7 +5311,7 @@ const Settings: React.FC<SettingsProps> = ({
                 {i18nService.t('copyrightHolder')}
               </p>
               <p className="mt-1 text-center text-xs text-secondary">
-                Copyright &copy; {new Date().getFullYear()} NetEase Youdao. All Rights Reserved.
+                Copyright &copy; {new Date().getFullYear()} LuxAI. All Rights Reserved.
               </p>
             </div>
           </div>
@@ -5466,6 +5515,10 @@ const Settings: React.FC<SettingsProps> = ({
             setNewModelSupportsImage={setNewModelSupportsImage}
             newModelSupportsThinking={newModelSupportsThinking}
             setNewModelSupportsThinking={setNewModelSupportsThinking}
+            newModelThinkingLevels={newModelThinkingLevels}
+            setNewModelThinkingLevels={setNewModelThinkingLevels}
+            newModelDefaultThinkingLevel={newModelDefaultThinkingLevel}
+            setNewModelDefaultThinkingLevel={setNewModelDefaultThinkingLevel}
             newModelContextWindow={newModelContextWindow}
             setNewModelContextWindow={setNewModelContextWindow}
             newModelMaxTokens={newModelMaxTokens}

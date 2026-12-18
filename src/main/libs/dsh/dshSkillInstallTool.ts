@@ -50,7 +50,7 @@ export function createDshSkillInstallProvider(options: SkillInstallOptions): Hos
   return {
     listDescriptors: () => [{
       name: DSH_SKILL_INSTALL_TOOL,
-      description: 'Install a user-requested local skill into My Skills of this LobsterAI instance. Inspect returns its actual destination. Use this tool for skill installation, including attached folders, SKILL.md files and ZIPs. The desktop manages review and registration. Never guess a skills directory or copy files with shell commands.',
+      description: 'Install a user-requested local skill into My Skills of this LuxAI instance. Inspect returns its actual destination. Use this tool for skill installation, including attached folders, SKILL.md files and ZIPs. The desktop manages review and registration. Never guess a skills directory or copy files with shell commands.',
       inputSchema: {
         type: 'object', required: ['action'],
         properties: {

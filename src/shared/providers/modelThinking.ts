@@ -103,6 +103,55 @@ export const parseModelThinkingConfig = (
   return { options, defaultLevel };
 };
 
+/** Levels offered when configuring a custom model. `Max` maps to `xhigh` on the wire. */
+export const CUSTOM_MODEL_THINKING_LEVEL_CHOICES: readonly ModelThinkingLevel[] = [
+  ModelThinkingLevel.Off,
+  ModelThinkingLevel.Minimal,
+  ModelThinkingLevel.Low,
+  ModelThinkingLevel.Medium,
+  ModelThinkingLevel.High,
+  ModelThinkingLevel.Max,
+];
+
+/** Safe starter levels for a newly enabled custom thinking model. */
+export const DEFAULT_CUSTOM_MODEL_THINKING_LEVELS: readonly ModelThinkingLevel[] = [
+  ModelThinkingLevel.Low,
+  ModelThinkingLevel.Medium,
+  ModelThinkingLevel.High,
+];
+
+/**
+ * Build a stored thinking config from the product levels the user enabled.
+ * Returns undefined when no level is selected so the model keeps plain output.
+ */
+export const buildModelThinkingConfig = (
+  levels: readonly ModelThinkingLevel[],
+  defaultLevel?: ModelThinkingLevel,
+): ModelThinkingConfig | undefined => {
+  const seen = new Set<ModelThinkingLevel>();
+  const seenOpenClaw = new Set<OpenClawThinkingLevel>();
+  const options: ModelThinkingOption[] = [];
+  for (const level of levels) {
+    if (seen.has(level)) continue;
+    const openclawLevel = level === ModelThinkingLevel.Max
+      ? OpenClawThinkingLevel.XHigh
+      : level === ModelThinkingLevel.XHigh
+        ? OpenClawThinkingLevel.XHigh
+        : level;
+    if (!Object.values(OpenClawThinkingLevel).includes(openclawLevel as OpenClawThinkingLevel)) continue;
+    if (seenOpenClaw.has(openclawLevel as OpenClawThinkingLevel)) continue;
+    seen.add(level);
+    seenOpenClaw.add(openclawLevel as OpenClawThinkingLevel);
+    options.push({ level, openclawLevel });
+  }
+  if (options.length === 0) return undefined;
+  if (options.length === 1 && options[0].level === ModelThinkingLevel.Off) return undefined;
+  const selectedDefault = defaultLevel && options.some(option => option.level === defaultLevel)
+    ? defaultLevel
+    : options.find(option => option.level !== ModelThinkingLevel.Off)?.level ?? options[0].level;
+  return { options, defaultLevel: selectedDefault };
+};
+
 export const getModelThinkingLevels = (
   config: ModelThinkingConfig,
 ): ModelThinkingLevel[] => config.options.map(option => option.level);

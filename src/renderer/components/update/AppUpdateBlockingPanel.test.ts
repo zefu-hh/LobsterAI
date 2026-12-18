@@ -48,7 +48,7 @@ describe('AppUpdateBlockingPanel', () => {
 
     expect(html).toContain('data-app-update-install-scene="true"');
     expect(html).toContain('正在升级到 2026.7.16');
-    expect(html).toContain('LobsterAI 会短暂退出，完成后自动重新打开');
+    expect(html).toContain('LuxAI 会短暂退出，完成后自动重新打开');
     expect(html).toContain('已验证安装包完整性');
     expect(html).toContain('正在替换应用文件…');
     expect(html).toContain('完成后自动重启');
@@ -75,7 +75,7 @@ describe('AppUpdateBlockingPanel', () => {
     );
 
     expect(html).toContain('应用文件替换完成');
-    expect(html).toContain('正在自动重启 LobsterAI…');
+    expect(html).toContain('正在自动重启 LuxAI…');
   });
 
   test('shows verification as active between confirming and the installer taking over', () => {

@@ -37,7 +37,7 @@ function fixture(filename = ':memory:') {
     CREATE TABLE cowork_messages(id TEXT PRIMARY KEY,session_id TEXT,type TEXT,content TEXT,metadata TEXT,created_at INTEGER,sequence INTEGER);
     CREATE TABLE user_memories(id TEXT PRIMARY KEY,status TEXT,is_explicit INTEGER,updated_at INTEGER);
     CREATE TABLE user_memory_sources(memory_id TEXT,session_id TEXT,is_active INTEGER);
-    INSERT INTO agents(id,name,is_default) VALUES('main','LobsterAI',1);
+    INSERT INTO agents(id,name,is_default) VALUES('main','LuxAI',1);
     INSERT INTO agents(id,name) VALUES('legacy','Shared legacy');
   `);
   const store = new CoworkStore(db);
@@ -82,7 +82,7 @@ test('external updates cannot damage an owned Agent or hide it after reopening o
   const external = new Database(filename);
   databases.push(external);
   expect(() => external.prepare('UPDATE agents SET name=?,identity=? WHERE id=?').run('Changed', 'Changed identity', agent.id))
-    .toThrow('Use LobsterAI Agent settings');
+    .toThrow('Use LuxAI Agent settings');
   expect(store.getVisibleAgent(agent.id, ownerA)).toEqual(agent);
   expect(ownership.get(agent.id)).toEqual(before);
   expect(new AgentOwnerStore(db).canView(agent.id, ownerA)).toBe(true);
@@ -330,7 +330,7 @@ test('migrating an older 8-column agent_ownership table adds cloud_sync_enabled 
     CREATE TRIGGER agent_ownership_insert AFTER INSERT ON agents BEGIN
       INSERT INTO agent_ownership VALUES(NEW.id,'quarantined',NULL,NULL,1,1,1,NULL);
     END;
-    INSERT INTO agents(id,name) VALUES('main','LobsterAI'),('legacy','Legacy'),('owned-old','Owned Old');
+    INSERT INTO agents(id,name) VALUES('main','LuxAI'),('legacy','Legacy'),('owned-old','Owned Old');
     DELETE FROM agent_ownership;
     INSERT INTO agent_ownership VALUES('main','default',NULL,NULL,1,1,1,NULL);
     INSERT INTO agent_ownership VALUES('legacy','anonymous',NULL,NULL,1,1,1,NULL);

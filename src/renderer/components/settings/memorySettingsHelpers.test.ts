@@ -27,7 +27,7 @@ describe('memorySettingsHelpers', () => {
     const options = buildMemoryAgentOptions(
       [
         makeAgent({ id: 'coder', name: 'Code Expert' }),
-        makeAgent({ id: AgentId.Main, name: 'LobsterAI' }),
+        makeAgent({ id: AgentId.Main, name: 'LuxAI' }),
         makeAgent({ id: 'writer', name: 'Writer', source: AgentSource.Preset, presetId: 'writer' }),
       ],
       'Main Assistant',
@@ -42,7 +42,7 @@ describe('memorySettingsHelpers', () => {
   test('resolveInitialMemoryAgentId falls back to main when requested id is absent', () => {
     const options = buildMemoryAgentOptions(
       [
-        makeAgent({ id: AgentId.Main, name: 'LobsterAI' }),
+        makeAgent({ id: AgentId.Main, name: 'LuxAI' }),
         makeAgent({ id: 'coder', name: 'Code Expert' }),
       ],
       'Main Assistant',

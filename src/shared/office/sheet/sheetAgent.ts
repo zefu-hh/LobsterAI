@@ -49,7 +49,7 @@ export const SHEET_AGENT_TOOL_DEFINITIONS = [
   {
     name: SheetAgentTool.Read,
     description: [
-      'Open a local .xlsx in LobsterAI\'s Excel editor (right-side panel) and read cells.',
+      'Open a local .xlsx in LuxAI\'s Excel editor (right-side panel) and read cells.',
       'Returns the workbook revision, every sheet with its used range, and the non-empty cells of the requested range keyed by address',
       '(a plain value, or {value, formula, text} when the cell has a formula or its displayed text differs), merged ranges and the user\'s current selection.',
       'Use this before excel_edit. Prefer these tools over rewriting the .xlsx file when the user wants to change an existing workbook:',
@@ -70,7 +70,7 @@ export const SHEET_AGENT_TOOL_DEFINITIONS = [
   {
     name: SheetAgentTool.Edit,
     description: [
-      'Apply edits to a .xlsx open in LobsterAI\'s Excel editor. Edits apply in order as one undoable step; if any edit is invalid, none is applied.',
+      'Apply edits to a .xlsx open in LuxAI\'s Excel editor. Edits apply in order as one undoable step; if any edit is invalid, none is applied.',
       'Changes appear live, formulas recalculate, and the file saves automatically.',
       'Pass expectedRevision from excel_read; if the user changed the workbook since, the call is refused and you must read again.',
       'Every edit may name a "sheet" (default: the active sheet). Edit types:',

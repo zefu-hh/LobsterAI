@@ -1,7 +1,7 @@
 // Observational metadata only. This marker is neither a credential nor proof
 // against a client deliberately impersonating the bundled runtime.
 export const DSH_INSTANCE_HEADER = 'x-lobsterai-dsh-instance';
-export const DSH_OBSERVER_READY_PREFIX = '[LobsterAI DSH Observer] ready ';
+export const DSH_OBSERVER_READY_PREFIX = '[LuxAI DSH Observer] ready ';
 export const DSH_ANALYTICS_SCHEMA_VERSION = 1;
 
 export const DshTelemetryStage = {

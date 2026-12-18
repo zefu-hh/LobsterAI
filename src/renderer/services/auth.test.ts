@@ -45,8 +45,8 @@ describe('pricing catalog model mapping', () => {
       {
         modelId: 'qwen3.7-plus',
         modelName: 'Qwen3.7-Plus',
-        provider: 'LobsterAI',
-        providerLabel: 'LobsterAI Plan',
+        provider: 'LuxAI',
+        providerLabel: 'LuxAI Plan',
         description: 'Strong multimodal model',
         supportsImage: true,
         supportsThinking: true,
@@ -67,7 +67,7 @@ describe('pricing catalog model mapping', () => {
     expect(model).toMatchObject({
       id: 'qwen3.7-plus',
       name: 'Qwen3.7-Plus',
-      provider: 'LobsterAI Plan',
+      provider: 'LuxAI Plan',
       providerKey: ProviderName.LobsteraiServer,
       isServerModel: true,
       accessible: false,
@@ -174,7 +174,7 @@ describe('authenticated server model mapping', () => {
     const [model] = mapAvailableServerModelsToModels([{
       modelId: 'deepseek-v4-flash',
       modelName: 'DeepSeek V4 Flash',
-      provider: 'LobsterAI',
+      provider: 'LuxAI',
       apiFormat: 'openai',
       supportsThinking: true,
       thinkingConfig: {
@@ -195,7 +195,7 @@ describe('authenticated server model mapping', () => {
     const [model] = mapAvailableServerModelsToModels([{
       modelId: 'capability-test',
       modelName: 'Capability Test',
-      provider: 'LobsterAI',
+      provider: 'LuxAI',
       apiFormat: 'openai',
       requestCapabilities: [
         LobsterAIRequestCapability.OptionsV1,
@@ -209,15 +209,15 @@ describe('authenticated server model mapping', () => {
   test('maps the server custom tag and drops malformed parts', () => {
     const [tagged, malformed, untagged] = mapAvailableServerModelsToModels([
       {
-        modelId: 'tagged', modelName: 'Tagged', provider: 'LobsterAI', apiFormat: 'openai',
+        modelId: 'tagged', modelName: 'Tagged', provider: 'LuxAI', apiFormat: 'openai',
         customTag: { text: ' 限时5折 ', textEn: ' 50% off ', iconUrl: 'https://cdn.example/tag.png', color: '#EF4444' },
       },
       {
-        modelId: 'malformed', modelName: 'Malformed', provider: 'LobsterAI', apiFormat: 'openai',
+        modelId: 'malformed', modelName: 'Malformed', provider: 'LuxAI', apiFormat: 'openai',
         customTag: { text: '新品', iconUrl: 'javascript:alert(1)', color: 'red' },
       },
       {
-        modelId: 'untagged', modelName: 'Untagged', provider: 'LobsterAI', apiFormat: 'openai',
+        modelId: 'untagged', modelName: 'Untagged', provider: 'LuxAI', apiFormat: 'openai',
         customTag: { text: '  ' },
       },
     ]);
@@ -588,7 +588,7 @@ describe('quota checks', () => {
       models: [{
         modelId: 'qwen3.7-plus',
         modelName: 'Qwen3.7 Plus',
-        provider: 'LobsterAI',
+        provider: 'LuxAI',
         apiFormat: 'openai',
         accessible: true,
       }],
@@ -797,7 +797,7 @@ describe('server model loading', () => {
   const serverModel = {
     modelId: 'qwen3.7-plus',
     modelName: 'Qwen3.7 Plus',
-    provider: 'LobsterAI',
+    provider: 'LuxAI',
     apiFormat: 'openai',
     accessible: true,
   };
@@ -1630,7 +1630,7 @@ describe('auth state restoration', () => {
       {
         modelId: 'deepseek-v4',
         modelName: 'DeepSeek V4',
-        provider: 'LobsterAI',
+        provider: 'LuxAI',
         apiFormat: 'openai',
         accessible: true,
       },
@@ -1753,7 +1753,7 @@ describe('auth state restoration', () => {
         modelId: modelPresetModelId(ModelPresetId.Balanced),
         presetId: ModelPresetId.Balanced,
         modelName: '快速',
-        provider: 'LobsterAI',
+        provider: 'LuxAI',
         apiFormat: 'openai',
         accessible: true,
       }],

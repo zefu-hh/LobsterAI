@@ -37,7 +37,7 @@ describe('selection action ranking', () => {
 
 describe('translation direction', () => {
   test('Chinese goes to English and everything else to Chinese', () => {
-    expect(isMostlyChinese('LobsterAI 是一个桌面助手')).toBe(true);
+    expect(isMostlyChinese('LuxAI 是一个桌面助手')).toBe(true);
     expect(companionTranslationTarget('桌面助手')).toBe('en');
     expect(companionTranslationTarget('desktop helper')).toBe('zh');
     expect(companionTranslationTarget('デスクトップ')).toBe('zh');

@@ -604,7 +604,7 @@ describe('CoworkTurnUsageService', () => {
     expect(harness.message.metadata?.turnUsage).toMatchObject({ status: CoworkTurnUsageStatus.Failed });
   });
 
-  test('skips turns that made no LobsterAI model requests', async () => {
+  test('skips turns that made no LuxAI model requests', async () => {
     const harness = createHarness();
     harness.stats = null;
 

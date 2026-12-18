@@ -866,7 +866,7 @@ describe('runLegacyOpenClawMigration', () => {
 
       const legacyWs = path.join(upgradeUserData, 'openclaw', 'state', 'workspace-main');
       fs.mkdirSync(legacyWs, { recursive: true });
-      fs.writeFileSync(path.join(legacyWs, 'SOUL.md'), 'LobsterAI user persona\n', 'utf8');
+      fs.writeFileSync(path.join(legacyWs, 'SOUL.md'), 'LuxAI user persona\n', 'utf8');
       fs.mkdirSync(path.join(upgradeUserData, 'dsh-runtime'), { recursive: true });
       fs.writeFileSync(path.join(upgradeUserData, 'dsh-runtime', 'stale.bin'), 'stale-cache', 'utf8');
 

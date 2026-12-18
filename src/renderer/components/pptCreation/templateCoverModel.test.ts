@@ -199,7 +199,7 @@ describe('templateCoverModel', () => {
 describe('PptTemplateCoverArt', () => {
   test('renders distinct card, compact, and pill SVG covers without blur-2xl', () => {
     const single = renderToStaticMarkup(
-      React.createElement(PptTemplateCoverArt, { seed: '关于我-LobsterAI助手', pages: 1, size: TemplateCoverSize.Card }),
+      React.createElement(PptTemplateCoverArt, { seed: '关于我-LuxAI助手', pages: 1, size: TemplateCoverSize.Card }),
     );
     const deck = renderToStaticMarkup(
       React.createElement(PptTemplateCoverArt, { seed: 'water-cycle-draft', pages: 8, size: TemplateCoverSize.Card }),

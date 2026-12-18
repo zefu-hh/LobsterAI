@@ -11,7 +11,7 @@ const clientId = 'mail-upgrade-client';
 let userData: string;
 
 vi.mock('electron', () => ({
-  app: { getAppPath: () => process.cwd(), getName: () => 'LobsterAI', getPath: () => userData, isPackaged: false },
+  app: { getAppPath: () => process.cwd(), getName: () => 'LuxAI', getPath: () => userData, isPackaged: false },
   BrowserWindow: { getAllWindows: () => [] },
 }));
 vi.mock('./mcpStore', () => ({

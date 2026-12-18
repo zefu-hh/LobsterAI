@@ -65,6 +65,7 @@ import {
 } from '../../../shared/cowork/steer';
 import { DEFAULT_DSH_AGENT_PRESET_ID } from '../../../shared/dshEngine/hostConstants';
 import { hasImageEditModel } from '../../../shared/imageEditing/availability';
+import { LOCAL_MEDIA_OWNER_KEY, LOCAL_PURE_BUILD } from '../../../shared/localBuild';
 import { MediaPreferenceMode } from '../../../shared/media/defaultPolicy';
 import { modelPresetModelId } from '../../../shared/modelPresets/constants';
 import { buildPptOutlineSystemPrompt, shouldUsePptOutlinePrompt } from '../../../shared/pptCreation/outline';
@@ -668,6 +669,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const { isLoggedIn } = auth;
     const authQuota = useSelector((state: RootState) => state.auth.quota);
     const authOwnerAccountKey = useSelector((state: RootState) => state.auth.ownerAccountKey);
+    const mediaOwnerAccountKey = LOCAL_PURE_BUILD ? LOCAL_MEDIA_OWNER_KEY : authOwnerAccountKey;
     const authAccountGeneration = useSelector((state: RootState) => state.auth.accountGeneration);
     const asrQuota = useSelector((state: RootState) => state.asrQuota);
     const [value, setValue] = useState(draftPrompt);
@@ -1278,10 +1280,10 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   const customMediaModelBadge = useMemo(() => (
     resolveCustomMediaModelBadge(
       queuedMediaSelection,
-      authOwnerAccountKey === mediaModelsOwnerAccountKey ? cachedMediaModels : undefined,
+      mediaOwnerAccountKey === mediaModelsOwnerAccountKey ? cachedMediaModels : undefined,
     )
-  ), [authOwnerAccountKey, cachedMediaModels, mediaModelsOwnerAccountKey, queuedMediaSelection]);
-  const hasCustomMediaModelPill = !narrow && !remoteManaged && Boolean(customMediaModelBadge);
+  ), [cachedMediaModels, mediaModelsOwnerAccountKey, mediaOwnerAccountKey, queuedMediaSelection]);
+  const hasCustomMediaModelPill = !LOCAL_PURE_BUILD && !narrow && !remoteManaged && Boolean(customMediaModelBadge);
   const largeToolbarCompactThreshold = hasCustomMediaModelPill
     ? LARGE_TOOLBAR_COMPACT_WITH_MEDIA_PILL_WIDTH
     : LARGE_TOOLBAR_COMPACT_WIDTH;
@@ -2801,10 +2803,10 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   }, [disabled, foldedTool, showAddMenu, voiceInputLocksEditing]);
 
   const handleResetCustomMediaModels = useCallback(async () => {
-    if (disabled || voiceInputLocksEditing || !authOwnerAccountKey || !customMediaModelBadge) return;
+    if (disabled || voiceInputLocksEditing || !mediaOwnerAccountKey || !customMediaModelBadge) return;
     const scope = {
       draftKey,
-      ownerAccountKey: authOwnerAccountKey,
+      ownerAccountKey: mediaOwnerAccountKey,
       accountGeneration: authAccountGeneration,
     };
     await Promise.all(
@@ -2814,11 +2816,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     );
   }, [
     authAccountGeneration,
-    authOwnerAccountKey,
     customMediaModelBadge,
     disabled,
     dispatch,
     draftKey,
+    mediaOwnerAccountKey,
     voiceInputLocksEditing,
   ]);
 
@@ -3201,7 +3203,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   const largeToolbarGapClass = useLargeToolbarCompactLayout ? 'gap-1.5' : narrow ? 'gap-2' : 'gap-3';
   const largeToolbarControlGapClass = useLargeToolbarCompactLayout || narrow ? 'gap-1' : 'gap-2';
   const largeModelTriggerMaxWidthClassName = useLargeToolbarCompactLayout
-    ? 'max-w-[150px]'
+    ? 'max-w-[240px]'
     : narrow ? 'max-w-[200px]' : undefined;
 
   // Sync when config is updated elsewhere (e.g. Settings panel)
@@ -3343,7 +3345,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
         alignDropdownToTriggerEnd={useHomeContextLayout || showReadOnlyContext}
         portal={showReadOnlyContext}
         triggerMaxWidthClassName={largeModelTriggerMaxWidthClassName}
-        hideCustomProviderName={useLargeToolbarCompactLayout}
+        hideCustomProviderName={false}
         disabled={modelSelectorDisabled}
         thinkingLevel={effectiveThinkingLevel ?? null}
         value={selectedModelUnavailable && unavailableModelRef
@@ -3585,7 +3587,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       {largeInputActions}
     </div>
   );
-  const customMediaModelPill = !narrow && !remoteManaged && customMediaModelBadge ? (
+  const customMediaModelPill = !LOCAL_PURE_BUILD && !narrow && !remoteManaged && customMediaModelBadge ? (
     <div
       ref={mediaOverridePillRef}
       data-custom-media-pill="true"

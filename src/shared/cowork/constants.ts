@@ -166,6 +166,8 @@ export const CoworkIpcChannel = {
   GetMediaModels: 'media:getModels',
   GetMediaPreferences: 'media:getPreferences',
   SetMediaPreference: 'media:setPreference',
+  GetLocalMediaModels: 'media:getLocalModels',
+  SaveLocalMediaModels: 'media:saveLocalModels',
   MediaStatusPollUpdate: 'cowork:media:statusPollUpdate',
   ForkSession: 'cowork:session:fork',
   ContinueLegacySession: 'cowork:session:continueLegacy',

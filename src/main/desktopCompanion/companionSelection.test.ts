@@ -526,7 +526,7 @@ describe('selection toolbar', () => {
     });
   });
 
-  test('ignores LobsterAI, password managers and apps the user excluded', () => {
+  test('ignores LuxAI, password managers and apps the user excluded', () => {
     preferences = { ...preferences, selectionExcludedApps: ['com.google.Chrome'] };
     create();
     for (const app of ['com.lobsterai.app', 'com.1password.1password', 'com.google.Chrome']) select('secret', app);

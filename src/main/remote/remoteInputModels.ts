@@ -27,7 +27,7 @@ export function listRemoteInputModels(server: { token: string | null; baseURL: s
     const thinking = available && supportsLobsterAIRequestOptionsV1(model.requestCapabilities) ? model.thinkingConfig : undefined;
     items.push({ identity: JSON.stringify([OpenClawProviderId.LobsteraiServer, model.modelId]), modelId: model.modelId,
       runtimeRef: `${OpenClawProviderId.LobsteraiServer}/${model.modelId}`, source: 'subscription',
-      displayName: model.modelName || model.modelId, providerLabel: 'LobsterAI', available,
+      displayName: model.modelName || model.modelId, providerLabel: 'LuxAI', available,
       unavailableReason: !permitted ? RemoteModelUnavailableReason.PermissionDenied
         : !gate.allowed ? RemoteModelUnavailableReason.Unsupported : null,
       image: model.supportsImage === true, toolCalling: model.supportsToolCalling === true,

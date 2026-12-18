@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('electron', async () => {
   const { EventEmitter: Emitter } = await import('node:events');
-  mocks.app = Object.assign(new Emitter(), { getName: () => 'LobsterAI', getPath: () => '/Applications/LobsterAI.app/Contents/MacOS/LobsterAI' });
+  mocks.app = Object.assign(new Emitter(), { getName: () => 'LuxAI', getPath: () => '/Applications/LuxAI.app/Contents/MacOS/LobsterAI' });
   const workArea = { x: 0, y: 0, width: 1440, height: 900 };
   return {
     app: mocks.app,
@@ -73,7 +73,7 @@ class GuideWindow extends EventEmitter {
 }
 
 const guideApp: CompanionGuideApp = {
-  name: 'LobsterAI', path: '/Applications/LobsterAI.app', icon: 'data:image/png;base64,AA==',
+  name: 'LuxAI', path: '/Applications/LuxAI.app', icon: 'data:image/png;base64,AA==',
   dragIcon: { isEmpty: () => false } as unknown as CompanionGuideApp['dragIcon'],
 };
 
@@ -133,7 +133,7 @@ afterEach(() => {
 
 describe('companionAppBundlePath', () => {
   test('finds the app bundle around the main executable', () => {
-    expect(companionAppBundlePath('/Applications/LobsterAI.app/Contents/MacOS/LobsterAI')).toBe('/Applications/LobsterAI.app');
+    expect(companionAppBundlePath('/Applications/LuxAI.app/Contents/MacOS/LobsterAI')).toBe('/Applications/LuxAI.app');
     expect(companionAppBundlePath('/repo/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron'))
       .toBe('/repo/node_modules/electron/dist/Electron.app');
   });
@@ -190,7 +190,7 @@ describe('CompanionPermissionGuideController', () => {
     expect(unsubscribeTerminated).toHaveBeenCalledOnce();
   });
 
-  test('hides behind other apps, stays for LobsterAI itself, and returns with System Settings', async () => {
+  test('hides behind other apps, stays for LuxAI itself, and returns with System Settings', async () => {
     guide.open(CompanionPermission.Accessibility);
     guide.onForegroundChange(MAC_SYSTEM_SETTINGS_APP_ID);
     await flush();
@@ -230,7 +230,7 @@ describe('CompanionPermissionGuideController', () => {
     expect(onGranted).toHaveBeenCalledWith(CompanionPermission.Accessibility);
   });
 
-  test('ends when the user comes back to another LobsterAI window, but not for its own window', async () => {
+  test('ends when the user comes back to another LuxAI window, but not for its own window', async () => {
     guide.open(CompanionPermission.Accessibility);
     guide.onForegroundChange(MAC_SYSTEM_SETTINGS_APP_ID);
     await flush();
@@ -244,7 +244,7 @@ describe('CompanionPermissionGuideController', () => {
     expect(windows[0].destroyed).toBe(true);
   });
 
-  test('ends when LobsterAI is reported in front after another of its windows took focus', async () => {
+  test('ends when LuxAI is reported in front after another of its windows took focus', async () => {
     guide.open(CompanionPermission.Accessibility);
     guide.onForegroundChange(MAC_SYSTEM_SETTINGS_APP_ID);
     await flush();
@@ -257,7 +257,7 @@ describe('CompanionPermissionGuideController', () => {
     expect(guide.active).toBe(false);
   });
 
-  test('switching apps after pressing the card only hides it, though macOS hands focus to another LobsterAI window', async () => {
+  test('switching apps after pressing the card only hides it, though macOS hands focus to another LuxAI window', async () => {
     guide.open(CompanionPermission.Accessibility);
     guide.onForegroundChange(MAC_SYSTEM_SETTINGS_APP_ID);
     await flush();
@@ -288,7 +288,7 @@ describe('CompanionPermissionGuideController', () => {
     const info = mocks.handlers.get(CompanionPermissionGuideIpc.Info)!;
     await expect(info(guideEvent())).resolves.toEqual({
       permission: CompanionPermission.Accessibility, stage: CompanionPermissionGuideStage.Guide, paneKey: 'desktopCompanionPaneAccessibility',
-      appName: 'LobsterAI', appIcon: guideApp.icon, relaunchRequired: false,
+      appName: 'LuxAI', appIcon: guideApp.icon, relaunchRequired: false,
     });
     const other = { sender: { id: 7, mainFrame: {} }, senderFrame: {} };
     expect(() => info(other)).toThrow();

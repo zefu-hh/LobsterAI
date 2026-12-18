@@ -1,7 +1,7 @@
 {
-  "appId": "com.lobsterai.app",
-  "productName": "LobsterAI",
-  "executableName": "LobsterAI",
+  "appId": "com.luxai.app",
+  "productName": "LuxAI",
+  "executableName": "LuxAI",
   "directories": {
     "output": "release"
   },
@@ -14,7 +14,10 @@
     {
       "from": "dist",
       "to": "dist",
-      "filter": ["**/*", "!**/*.map"]
+      "filter": [
+        "**/*",
+        "!**/*.map"
+      ]
     },
     {
       "from": "dist-electron",
@@ -87,12 +90,18 @@
     {
       "from": "resources/word-licenses",
       "to": "licenses/word",
-      "filter": ["NOTICE.txt", "manifest.json"]
+      "filter": [
+        "NOTICE.txt",
+        "manifest.json"
+      ]
     },
     {
       "from": "resources/sheet-licenses",
       "to": "licenses/sheet",
-      "filter": ["NOTICE.txt", "manifest.json"]
+      "filter": [
+        "NOTICE.txt",
+        "manifest.json"
+      ]
     },
     {
       "from": ".keyfrom-build",
@@ -133,8 +142,10 @@
   ],
   "protocols": [
     {
-      "name": "LobsterAI",
-      "schemes": ["lobsterai"]
+      "name": "LuxAI",
+      "schemes": [
+        "luxai"
+      ]
     }
   ],
   "mac": {
@@ -150,31 +161,38 @@
     "entitlementsInherit": "build/entitlements.mac.plist",
     "extendInfo": {
       "CFBundleIconName": "icon",
-      "NSMicrophoneUsageDescription": "LobsterAI 需要访问您的麦克风来录制语音输入并进行语音识别。",
-      "NSCalendarsUsageDescription": "LobsterAI 需要访问您的日历来帮助您查看和管理日程安排，例如查找事件、创建会议等。",
-      "NSRemindersUsageDescription": "LobsterAI 需要访问您的提醒事项来帮助您管理待办事项。",
-      "NSAppleEventsUsageDescription": "LobsterAI 需要使用 Apple Events 来控制 Calendar 应用执行自动化操作。",
-      "NSDesktopFolderUsageDescription": "LobsterAI 需要访问您的桌面文件夹以读取您添加或处理的本地文件。",
-      "NSDocumentsFolderUsageDescription": "LobsterAI 需要访问您的文稿文件夹以读取您添加或处理的本地文件。",
-      "NSDownloadsFolderUsageDescription": "LobsterAI 需要访问您的下载文件夹以读取您添加或处理的本地文件。",
+      "NSMicrophoneUsageDescription": "LuxAI 需要访问您的麦克风来录制语音输入并进行语音识别。",
+      "NSCalendarsUsageDescription": "LuxAI 需要访问您的日历来帮助您查看和管理日程安排，例如查找事件、创建会议等。",
+      "NSRemindersUsageDescription": "LuxAI 需要访问您的提醒事项来帮助您管理待办事项。",
+      "NSAppleEventsUsageDescription": "LuxAI 需要使用 Apple Events 来控制 Calendar 应用执行自动化操作。",
+      "NSDesktopFolderUsageDescription": "LuxAI 需要访问您的桌面文件夹以读取您添加或处理的本地文件。",
+      "NSDocumentsFolderUsageDescription": "LuxAI 需要访问您的文稿文件夹以读取您添加或处理的本地文件。",
+      "NSDownloadsFolderUsageDescription": "LuxAI 需要访问您的下载文件夹以读取您添加或处理的本地文件。",
       "CFBundleDocumentTypes": [
         {
           "CFBundleTypeName": "Document",
           "CFBundleTypeRole": "Viewer",
           "LSHandlerRank": "Alternate",
-          "LSItemContentTypes": ["public.content", "public.archive"]
+          "LSItemContentTypes": [
+            "public.content",
+            "public.archive"
+          ]
         },
         {
           "CFBundleTypeName": "Folder",
           "CFBundleTypeRole": "Viewer",
           "LSHandlerRank": "Alternate",
-          "LSItemContentTypes": ["public.folder"]
+          "LSItemContentTypes": [
+            "public.folder"
+          ]
         },
         {
           "CFBundleTypeName": "File",
           "CFBundleTypeRole": "Viewer",
           "LSHandlerRank": "Alternate",
-          "LSItemContentTypes": ["public.data"]
+          "LSItemContentTypes": [
+            "public.data"
+          ]
         }
       ]
     },
@@ -242,7 +260,11 @@
     ],
     "icon": "build/icons/win/icon.ico",
     "requestedExecutionLevel": "asInvoker",
-    "electronLanguages": ["en-US", "zh-CN", "zh-TW"],
+    "electronLanguages": [
+      "en-US",
+      "zh-CN",
+      "zh-TW"
+    ],
     "extraResources": [
       {
         "from": "resources/connector-cli/windows-hide.cjs",

@@ -382,14 +382,14 @@ describe('separate automation history', () => {
       'C:\\work\\file.txt',
       'file:///Users/alice/private.txt',
       'path: /Users/alice/secret.md and ~/notes.md',
-      'see [repo](https://github.com/netease-youdao/LobsterAI?tab=readme) and http://news.example.com/a',
+      'see [repo](https://github.com/netease-youdao/LuxAI?tab=readme) and http://news.example.com/a',
       'signed https://s3.example.com/r.pdf?X-Amz-Signature=sig123',
       'token https://files.example.com/doc?token=tok456',
       'cred https://user:pass@example.com/private',
       'local http://127.0.0.1:5175/api and http://localhost:8080/x and http://192.168.1.2/y',
       '<think>internal',
     ].join('\n'));
-    expect(scrubbed).toContain('https://github.com/netease-youdao/LobsterAI?tab=readme');
+    expect(scrubbed).toContain('https://github.com/netease-youdao/LuxAI?tab=readme');
     expect(scrubbed).toContain('http://news.example.com/a');
     expect(scrubbed).not.toMatch(/xxx|work|alice|notes\.md|sig123|tok456|pass@|127\.0\.0\.1|localhost|192\.168\.1\.2|internal/u);
   });

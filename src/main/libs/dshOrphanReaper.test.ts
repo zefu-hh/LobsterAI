@@ -15,9 +15,9 @@ import {
 } from './dshOrphanReaper';
 import { buildDshWebArgs } from './dshRuntime';
 
-const EXEC = '/Applications/LobsterAI.app/Contents/MacOS/LobsterAI';
+const EXEC = '/Applications/LuxAI.app/Contents/MacOS/LobsterAI';
 const DEV_EXEC = '/repo/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron';
-const INSTALLED_ENTRY = '/Users/me/Library/Application Support/LobsterAI/dsh-runtime/0.2.2-rc.5/lib/bin.js';
+const INSTALLED_ENTRY = '/Users/me/Library/Application Support/LuxAI/dsh-runtime/0.2.2-rc.5/lib/bin.js';
 
 function dshCommand(executablePath: string, entry: string, port: number): string {
   return [executablePath, '--expose-internals', ...buildDshWebArgs(entry, port)].join(' ');
@@ -37,18 +37,18 @@ describe('parseProcessTable', () => {
 });
 
 describe('isDshWebCommand', () => {
-  const LAUNCHER_ENTRY = '/Users/me/Library/Application Support/LobsterAI/dsh-profile/dsh-launcher/launch.mjs';
+  const LAUNCHER_ENTRY = '/Users/me/Library/Application Support/LuxAI/dsh-profile/dsh-launcher/launch.mjs';
 
   test('matches the spawned runtime, through bin.js, profile boot, or a generated launcher', () => {
     expect(isDshWebCommand(dshCommand(EXEC, INSTALLED_ENTRY, 57437), EXEC)).toBe(true);
     expect(isDshWebCommand(`${EXEC} --expose-internals ${INSTALLED_ENTRY} --profile lobsterai --no-open`, EXEC)).toBe(true);
     expect(
       isDshWebCommand(
-        `${EXEC} --expose-internals /Users/me/Library/Application Support/LobsterAI/dsh-profile/dsh-launcher/launch.mjs --profile lobsterai --no-open --host 127.0.0.1 --port 0`,
+        `${EXEC} --expose-internals /Users/me/Library/Application Support/luxai/dsh-profile/dsh-launcher/launch.mjs --profile lobsterai --no-open --host 127.0.0.1 --port 0`,
         EXEC,
       ),
     ).toBe(true);
-    expect(isDshWebCommand(dshCommand(EXEC, '/Users/me/Library/Application Support/LobsterAI/dsh-launcher/launch.mjs', 1), EXEC)).toBe(true);
+    expect(isDshWebCommand(dshCommand(EXEC, '/Users/me/Library/Application Support/LuxAI/dsh-launcher/launch.mjs', 1), EXEC)).toBe(true);
     expect(
       isDshWebCommand(
         `${EXEC} --expose-internals ${LAUNCHER_ENTRY} --profile lobsterai --no-open --host 127.0.0.1 --port 0`,
@@ -70,7 +70,7 @@ describe('isDshWebCommand', () => {
     ).toBe(false);
     expect(
       isDshWebCommand(
-        `${EXEC} --expose-internals /Users/me/Library/Application Support/LobsterAI/dsh-profile/dsh-launcher/launch.mjs plugin --profile lobsterai add foo`,
+        `${EXEC} --expose-internals /Users/me/Library/Application Support/luxai/dsh-profile/dsh-launcher/launch.mjs plugin --profile lobsterai add foo`,
         EXEC,
       ),
     ).toBe(false);
@@ -82,7 +82,7 @@ describe('findOrphanedDshRuntimes', () => {
   const owned: ProcessTableRow = { pid: 501, ppid: 500, command: dshCommand(EXEC, INSTALLED_ENTRY, 4000) };
   const orphan: ProcessTableRow = { pid: 600, ppid: 1, command: dshCommand(EXEC, INSTALLED_ENTRY, 4001) };
 
-  test('keeps a runtime whose LobsterAI main process is alive', () => {
+  test('keeps a runtime whose LuxAI main process is alive', () => {
     expect(findOrphanedDshRuntimes([main, owned], EXEC)).toEqual([]);
   });
 
@@ -99,7 +99,7 @@ describe('findOrphanedDshRuntimes', () => {
     expect(findOrphanedDshRuntimes([main, owned, orphan], EXEC)).toEqual([orphan]);
   });
 
-  test('reclaims a runtime adopted by a non-LobsterAI subreaper', () => {
+  test('reclaims a runtime adopted by a non-LuxAI subreaper', () => {
     const subreaper: ProcessTableRow = { pid: 42, ppid: 1, command: '/usr/lib/systemd/systemd --user' };
     const adopted: ProcessTableRow = { ...orphan, ppid: 42 };
     expect(findOrphanedDshRuntimes([subreaper, adopted], EXEC)).toEqual([adopted]);

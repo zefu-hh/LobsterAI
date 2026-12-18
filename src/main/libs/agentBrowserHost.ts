@@ -659,7 +659,7 @@ export class AgentBrowserHost {
     }
     this.clearCredentialLoginStatus();
     const selected = this.getSelectedPage();
-    if (!selected) throw new Error('No LobsterAI browser page is open.');
+    if (!selected) throw new Error('No LuxAI browser page is open.');
     const contents = liveWebContents(selected.view);
     if (contents) contents.reload();
     else this.ensurePageAwake(selected);
@@ -669,7 +669,7 @@ export class AgentBrowserHost {
   stop(): AgentBrowserHostState {
     this.assertCredentialLoginInactive();
     const selected = this.getSelectedPage();
-    if (!selected) throw new Error('No LobsterAI browser page is open.');
+    if (!selected) throw new Error('No LuxAI browser page is open.');
     liveWebContents(selected.view)?.stop();
     return this.getState();
   }
@@ -781,7 +781,7 @@ export class AgentBrowserHost {
   async handleToolRequest(request: BrowserToolRequest, sourceSessionId?: string): Promise<BrowserToolResponse> {
     const config = normalizeBrowserWebAccessConfig(this.deps.getBrowserConfig());
     if (config.displayMode !== BrowserDisplayMode.InApp) {
-      return errorResult('The LobsterAI in-app browser mode is not enabled.');
+      return errorResult('The LuxAI in-app browser mode is not enabled.');
     }
     if (this.credentialLogin.isActive && request.tool !== BrowserMcpTool.LoginWithSavedCredential) {
       return errorResult('A secure saved-credential sign-in is in progress. Wait for it to finish.');
@@ -929,7 +929,7 @@ export class AgentBrowserHost {
         this.pressKey(await this.resolveLivePage(args.pageId), readString(args.key));
         return textResult('Key pressed.');
       case BrowserMcpTool.ResizePage:
-        return textResult('The in-app browser size is controlled by the LobsterAI panel.');
+        return textResult('The in-app browser size is controlled by the LuxAI panel.');
       case BrowserMcpTool.HandleDialog:
         await this.handleDialog(await this.resolveLivePage(args.pageId), readString(args.action), readString(args.promptText));
         return textResult('Dialog handled.');
@@ -969,7 +969,7 @@ export class AgentBrowserHost {
         };
       }
       default:
-        throw new Error(`Unsupported LobsterAI browser tool: ${tool}`);
+        throw new Error(`Unsupported LuxAI browser tool: ${tool}`);
     }
   }
 
@@ -1124,7 +1124,7 @@ export class AgentBrowserHost {
     const preventBlockedNavigation = (event: Electron.Event, targetUrl: string) => {
       if (!this.isAllowedUrl(targetUrl)) {
         event.preventDefault();
-        this.lastError = 'Navigation was blocked by the LobsterAI browser access policy.';
+        this.lastError = 'Navigation was blocked by the LuxAI browser access policy.';
         emit();
       }
     };
@@ -1202,7 +1202,7 @@ export class AgentBrowserHost {
     type: string = AgentBrowserNavigation.Url,
   ): Promise<void> {
     if (!this.isAllowedUrl(url)) {
-      throw new Error('Navigation was blocked by the LobsterAI browser access policy.');
+      throw new Error('Navigation was blocked by the LuxAI browser access policy.');
     }
     this.clearCredentialLoginStatus();
     this.lastError = undefined;
@@ -1783,7 +1783,7 @@ export class AgentBrowserHost {
     options?: { skipRestoreLoad?: boolean },
   ): Promise<LiveBrowserPage> {
     const pageId = readPageId(value) ?? this.selectedPageId;
-    if (!pageId) throw new Error('No LobsterAI browser page is open.');
+    if (!pageId) throw new Error('No LuxAI browser page is open.');
     const page = this.requireExistingPage(pageId);
     const livePage = this.ensurePageAwake(page, options);
     if (livePage.restorePromise) {
@@ -1868,7 +1868,7 @@ export class AgentBrowserHost {
 
   private requireSelectedPage(): LiveBrowserPage {
     const page = this.getSelectedPage();
-    if (!page) throw new Error('No LobsterAI browser page is open.');
+    if (!page) throw new Error('No LuxAI browser page is open.');
     return this.ensurePageAwake(page);
   }
 

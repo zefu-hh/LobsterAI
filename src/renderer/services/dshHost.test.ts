@@ -411,11 +411,11 @@ describe('dshHostService plugin operations', () => {
     const listAgentPresets = vi.fn(async () => ({
       ok: true,
       presets: [
-        { id: 'lobsterai', name: 'LobsterAI', isDefault: true },
+        { id: 'lobsterai', name: 'LuxAI', isDefault: true },
         { id: 'pi', name: 'Pi', isDefault: false },
       ],
       usablePresets: [
-        { id: 'lobsterai', name: 'LobsterAI', isDefault: true },
+        { id: 'lobsterai', name: 'LuxAI', isDefault: true },
         { id: 'pi', name: 'Pi', isDefault: false },
       ],
       hasThirdPartyPresets: true,

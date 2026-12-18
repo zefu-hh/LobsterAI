@@ -21,7 +21,7 @@ beforeEach(() => {
     CREATE TRIGGER agent_owned_update_guard BEFORE UPDATE ON agents
     WHEN COALESCE((SELECT trusted FROM agent_write_context WHERE id=1),0)!=1
       AND EXISTS(SELECT 1 FROM agent_ownership WHERE agent_id=OLD.id AND owner_kind='owned')
-    BEGIN SELECT RAISE(ABORT,'Use LobsterAI Agent settings to update an owned Agent'); END;
+    BEGIN SELECT RAISE(ABORT,'Use LuxAI Agent settings to update an owned Agent'); END;
     CREATE TRIGGER agent_ownership_update AFTER UPDATE ON agents BEGIN
       UPDATE agent_ownership SET version=version+1 WHERE agent_id=NEW.id;
     END;
@@ -46,7 +46,7 @@ test('backfills owned agents without changing an explicit mode or touching empty
   ]);
   expect(db.prepare('SELECT trusted FROM agent_write_context').pluck().get()).toBe(0);
   expect(() => db.exec("UPDATE agents SET subagent_allow_agent_ids='[]' WHERE id='selected'"))
-    .toThrow('Use LobsterAI Agent settings to update an owned Agent');
+    .toThrow('Use LuxAI Agent settings to update an owned Agent');
 });
 
 test.each([0, 1])('reconciles a legacy selection and restores the previous write context (%i)', trusted => {

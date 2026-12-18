@@ -277,7 +277,7 @@ it.each([
     const f = fixture(create);
     f.manifest.runtimeRef = runtimeRef;
     f.resolveModel.mockReturnValue({ item: { modelRef: 'new-model', version: '1', source: 'subscription',
-      displayName: 'Preset', providerLabel: 'LobsterAI', thinking: { options: ['low', 'high'], default: 'low' } } });
+      displayName: 'Preset', providerLabel: 'LuxAI', thinking: { options: ['low', 'high'], default: 'low' } } });
     await expect(f.service.execute(f.entry, () => true)).resolves.toEqual({ outcome: 'started' });
     expect(f.remote.get('inputRun:run')).toMatchObject({ modelPresetId: presetId });
     f.store.updateSession('local', { modelPresetId: null, modelOverride: 'provider/later' });

@@ -198,7 +198,7 @@ export function registerDataMigrationHandlers(deps: DataMigrationIpcDeps): void 
         return {
           success: false,
           errorCode: isDataMigrationError(error) ? error.code : undefined,
-          error: error instanceof Error ? error.message : 'Failed to back up LobsterAI data',
+          error: error instanceof Error ? error.message : 'Failed to back up LuxAI data',
         };
       }
     },
@@ -339,11 +339,11 @@ export function registerDataMigrationHandlers(deps: DataMigrationIpcDeps): void 
           scheduledRestart: rendererReleased,
           rollbackPath: restoreResult.rollbackPath,
           errorCode: restoreResult.errorCode,
-          error: success ? undefined : restoreResult.error || 'Failed to import LobsterAI data backup',
+          error: success ? undefined : restoreResult.error || 'Failed to import LuxAI data backup',
         };
       } catch (error) {
         deps.setRestoreLifecycleFlags({ cleanupInProgress: false });
-        const message = error instanceof Error ? error.message : 'Failed to import LobsterAI data backup';
+        const message = error instanceof Error ? error.message : 'Failed to import LuxAI data backup';
         const errorCode = isDataMigrationError(error) ? error.code : DataMigrationErrorCode.RestoreFailed;
         console.error('[DataMigration] restore failed:', error);
         if (rendererReleased) {

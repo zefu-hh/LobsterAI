@@ -22,7 +22,7 @@
   ${IfNot} ${isUpdated}
     IfFileExists "$INSTDIR\${APP_EXECUTABLE_FILENAME}" 0 LobsterUninstallAnalyticsPrepared
     SetShellVarContext current
-    StrCpy $lobsterUninstallAnalyticsPath "$APPDATA\LobsterAI\${LOBSTER_UNINSTALL_ANALYTICS_FILE}"
+    StrCpy $lobsterUninstallAnalyticsPath "$APPDATA\LuxAI\${LOBSTER_UNINSTALL_ANALYTICS_FILE}"
     ReadINIStr $0 "$lobsterUninstallAnalyticsPath" "${LOBSTER_UNINSTALL_ANALYTICS_SECTION}" "schema_version"
     StrCmp $0 "${LOBSTER_UNINSTALL_ANALYTICS_SCHEMA}" 0 LobsterUninstallAnalyticsRestoreContext
     ReadINIStr $0 "$lobsterUninstallAnalyticsPath" "${LOBSTER_UNINSTALL_ANALYTICS_SECTION}" "install_directory"

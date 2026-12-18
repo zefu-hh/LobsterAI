@@ -347,7 +347,7 @@ export function startOpenAICodexLogin(): Promise<CodexOAuthTokens> {
       res.end(
         renderCallbackHtml(
           true,
-          'You can now close this tab and return to LobsterAI.',
+          'You can now close this tab and return to LuxAI.',
         ),
       );
 

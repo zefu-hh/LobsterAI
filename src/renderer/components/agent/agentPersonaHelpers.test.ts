@@ -29,8 +29,8 @@ describe('deriveUnifiedInstructions', () => {
   });
 
   test('uses identity source when only IDENTITY.md is populated (e.g. main agent)', () => {
-    expect(deriveUnifiedInstructions({ identity: 'I am LobsterAI.', systemPrompt: '   ' })).toEqual({
-      text: 'I am LobsterAI.',
+    expect(deriveUnifiedInstructions({ identity: 'I am LuxAI.', systemPrompt: '   ' })).toEqual({
+      text: 'I am LuxAI.',
       source: UnifiedInstructionSource.Identity,
     });
   });
@@ -182,11 +182,11 @@ describe('conversational setup prompt builders', () => {
     expect(zh).toContain('lobster_agent_rules');
 
     const en = buildFolderScanSetupPrompt({
-      agentName: 'LobsterAI',
+      agentName: 'LuxAI',
       workingDirectory: '/repo/lobsterai',
       language: 'en',
     });
-    expect(en).toContain('LobsterAI');
+    expect(en).toContain('LuxAI');
     expect(en).toContain('/repo/lobsterai');
     expect(en).toContain('lobster_agent_rules');
     expect(en).toContain('AGENTS.md');

@@ -2,6 +2,8 @@ import { EyeIcon, EyeSlashIcon, XCircleIcon as XCircleIconSolid } from '@heroico
 import { ArrowPathIcon, ArrowTopRightOnSquareIcon, CheckCircleIcon, CloudArrowDownIcon, ExclamationCircleIcon, KeyIcon, MagnifyingGlassIcon, PlusIcon, ShieldCheckIcon, SignalIcon, XCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import React from 'react';
 
+import { LOCAL_PURE_BUILD } from '../../../shared/localBuild';
+import type { LocalMediaModelsConfig } from '../../../shared/media/localModels';
 import {
   ProviderAuthType,
   ProviderName,
@@ -16,6 +18,7 @@ import EditIcon from '../icons/EditIcon';
 import { GitHubCopilotIcon } from '../icons/providers';
 import TrashIcon from '../icons/TrashIcon';
 import ThemedSelect from '../ui/ThemedSelect';
+import LocalMediaModelsSection from './LocalMediaModelsSection';
 import {
   ApiFormatOption,
   CUSTOM_PROVIDER_KEYS,
@@ -37,6 +40,7 @@ import {
   SettingsFormStatus,
 } from './settingsDirtyGuard';
 import { SettingsFormFooter, SettingsFormStatusBadge } from './SettingsFormFooter';
+import './settingsAutoHideScrollbar.css';
 import {
   SETTINGS_DESCRIPTION_TEXT,
   SETTINGS_ITEM_TITLE_TEXT,
@@ -154,6 +158,7 @@ export interface ModelSettingsSectionProps {
     contextWindow?: number,
     customParams?: Record<string, unknown>,
     maxTokens?: number,
+    thinkingConfig?: import('../../../shared/providers').ModelThinkingConfig | null,
   ) => void;
   handleDeleteModel: (modelId: string) => void;
   connectionFormStatus?: SettingsFormStatus;
@@ -269,6 +274,55 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
   const copilotSignedIn = copilotAuthStatus === 'authenticated'
     || copilotProvider?.authType === ProviderAuthType.OAuth;
 
+  const rightPanelRef = React.useRef<HTMLDivElement>(null);
+  const rightPanelScrollTimerRef = React.useRef<number | null>(null);
+  const handleRightPanelScroll = React.useCallback(() => {
+    const panel = rightPanelRef.current;
+    if (!panel) return;
+    panel.setAttribute('data-scrolling', 'true');
+    if (rightPanelScrollTimerRef.current !== null) {
+      window.clearTimeout(rightPanelScrollTimerRef.current);
+    }
+    rightPanelScrollTimerRef.current = window.setTimeout(() => {
+      rightPanelRef.current?.removeAttribute('data-scrolling');
+      rightPanelScrollTimerRef.current = null;
+    }, 700);
+  }, []);
+  React.useEffect(() => () => {
+    if (rightPanelScrollTimerRef.current !== null) {
+      window.clearTimeout(rightPanelScrollTimerRef.current);
+    }
+  }, []);
+
+  const [localMediaConfig, setLocalMediaConfig] = React.useState<LocalMediaModelsConfig | null>(null);
+  React.useEffect(() => {
+    if (!LOCAL_PURE_BUILD) return undefined;
+    let cancelled = false;
+    void window.electron?.media?.getLocalModels?.()
+      .then((result) => {
+        if (!cancelled && result?.success && result.config) setLocalMediaConfig(result.config);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+  const hasEnabledVisualModels = Boolean(
+    localMediaConfig
+    && localMediaConfig.enabled !== false
+    && localMediaConfig.models.some(model => model.enabled && model.modelId.trim()),
+  );
+  const toggleVolcengineVisualModels = React.useCallback(async (nextEnabled: boolean) => {
+    if (!localMediaConfig) return;
+    try {
+      const result = await window.electron?.media?.saveLocalModels?.({
+        ...localMediaConfig,
+        enabled: nextEnabled,
+      });
+      if (result?.success && result.config) setLocalMediaConfig(result.config);
+    } catch {
+      // Keep the previous master-switch state when persistence fails.
+    }
+  }, [localMediaConfig]);
+
   const modelDiscoveryAvailability = resolveProviderDiscoveryAvailability(
     activeProvider,
     providers[activeProvider],
@@ -306,8 +360,15 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
     ? providerEntries.filter(({ providerKey, displayLabel }) =>
       displayLabel.toLowerCase().includes(providerFilterText) || providerKey.toLowerCase().includes(providerFilterText))
     : providerEntries;
-  const enabledProviderCount = providerEntries.filter(({ providerKey, config }) =>
-    config.enabled && hasProviderAuthConfigured(providerKey, config)).length;
+  const enabledProviderCount = providerEntries.filter(({ providerKey, config }) => (
+    LOCAL_PURE_BUILD && providerKey === 'volcengine'
+      ? hasEnabledVisualModels
+      : config.enabled && hasProviderAuthConfigured(providerKey, config)
+  )).length;
+
+  const activeProviderStatusOn = LOCAL_PURE_BUILD && activeProvider === 'volcengine'
+    ? hasEnabledVisualModels
+    : providers[activeProvider].enabled && hasProviderAuthConfigured(activeProvider, providers[activeProvider]);
 
   const getProviderAuthRequirementHint = (providerKey: ProviderType, config: ProviderConfig): string => {
     const requiresLogin = providerKey === ProviderName.Copilot
@@ -407,9 +468,14 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
               <div className="flex-1 space-y-1.5 overflow-y-auto pb-1">
               {filteredProviderEntries.map(({ providerKey, config, isCustom, displayLabel }) => {
                 const provider = providerKey as string;
-                const hasValidAuth = hasProviderAuthConfigured(providerKey, config);
-                const effectiveEnabled = config.enabled && hasValidAuth;
-                const canToggleProvider = effectiveEnabled || hasValidAuth;
+                const isVisionMasterProvider = LOCAL_PURE_BUILD && providerKey === 'volcengine';
+                const hasValidAuth = isVisionMasterProvider ? true : hasProviderAuthConfigured(providerKey, config);
+                const effectiveEnabled = isVisionMasterProvider
+                  ? hasEnabledVisualModels
+                  : config.enabled && hasValidAuth;
+                const canToggleProvider = isVisionMasterProvider
+                  ? Boolean(localMediaConfig)
+                  : effectiveEnabled || hasValidAuth;
                 const attentionNonce = authAttention && authAttention.provider === providerKey && !canToggleProvider
                   ? authAttention.nonce
                   : null;
@@ -460,7 +526,9 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
                       )}
                       <div
                         key={attentionNonce === null ? undefined : `provider-toggle-attention-${attentionNonce}`}
-                        title={!canToggleProvider ? getProviderAuthRequirementHint(providerKey, config) : undefined}
+                        title={!canToggleProvider && !isVisionMasterProvider
+                          ? getProviderAuthRequirementHint(providerKey, config)
+                          : undefined}
                         className={`w-7 h-4 rounded-full flex items-center transition-colors ${
                           effectiveEnabled ? 'bg-primary' : 'bg-gray-400 dark:bg-gray-600'
                         } ${
@@ -468,6 +536,11 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
                         } ${attentionNonce === null ? '' : 'animate-shake'}`}
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (isVisionMasterProvider) {
+                            if (!localMediaConfig) return;
+                            void toggleVolcengineVisualModels(!effectiveEnabled);
+                            return;
+                          }
                           if (!canToggleProvider) {
                             requestProviderAuthAttention(providerKey);
                             return;
@@ -504,7 +577,11 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
             </div>
 
             {/* Provider Settings - Right Side */}
-            <div className="w-3/5 pl-4 pr-2 space-y-4 overflow-y-auto [scrollbar-gutter:stable]">
+            <div
+              ref={rightPanelRef}
+              onScroll={handleRightPanelScroll}
+              className="settings-auto-hide-scrollbar w-3/5 pl-4 pr-2 space-y-4 overflow-y-auto"
+            >
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div className="flex items-center gap-1.5">
                   <h3 className={`${SETTINGS_SECTION_TITLE_TEXT} font-semibold text-foreground`}>
@@ -529,12 +606,12 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
                   <SettingsFormStatusBadge status={connectionFormStatus} />
                   <div
                     className={`px-2 py-0.5 rounded-lg text-xs font-medium ${
-                      providers[activeProvider].enabled && hasProviderAuthConfigured(activeProvider, providers[activeProvider])
+                      activeProviderStatusOn
                         ? 'bg-green-500/20 text-green-600 dark:text-green-400'
                         : 'bg-surface-raised text-secondary'
                     }`}
                   >
-                    {providers[activeProvider].enabled && hasProviderAuthConfigured(activeProvider, providers[activeProvider])
+                    {activeProviderStatusOn
                       ? i18nService.t('providerStatusOn')
                       : i18nService.t('providerStatusOff')}
                   </div>
@@ -1855,6 +1932,7 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
                                     model.contextWindow,
                                     model.customParams,
                                     model.maxTokens,
+                                    model.thinkingConfig,
                                   )}
                                   className="p-0.5 text-secondary hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                                 >
@@ -1913,6 +1991,14 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
                   );
                 })()}
               </div>
+              {activeProvider === 'volcengine' && (
+                <div className="border-t border-border pt-4">
+                  <LocalMediaModelsSection
+                    key={localMediaConfig?.enabled === false ? 'vision-master-off' : 'vision-master-on'}
+                    onConfigChange={setLocalMediaConfig}
+                  />
+                </div>
+              )}
             </div>
           </div>
         {isTestResultModalOpen && testResult && (

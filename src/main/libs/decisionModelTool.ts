@@ -61,7 +61,7 @@ export async function handleDecisionToolRequest(
     return {
       content: toolText({
         status: 'unavailable',
-        reason: 'The decision model is turned off or not configured in LobsterAI.',
+        reason: 'The decision model is turned off or not configured in LuxAI.',
         guidance: DISABLED_GUIDANCE,
       }),
       isError: true,

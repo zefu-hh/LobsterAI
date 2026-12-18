@@ -14,7 +14,7 @@
  */
 import { app, type BrowserWindow, dialog, type MessageBoxOptions } from 'electron';
 
-import { APP_NAME } from '../appConstants';
+import { APP_DISPLAY_NAME } from '../appConstants';
 import { t } from '../i18n';
 import { showAppQuitDialog } from './appQuitDialog';
 
@@ -152,7 +152,7 @@ export async function showAppQuitConfirmation(
   }
   const showPrompt = async (unsafeMarkdownEdits: boolean): Promise<boolean> => {
     const options = buildAppQuitConfirmationOptions({
-      appName: APP_NAME,
+      appName: APP_DISPLAY_NAME,
       translate: t,
       hasUnsafeMarkdownEdits: unsafeMarkdownEdits,
     });
@@ -186,3 +186,4 @@ export function quitAppWithoutConfirmation(reason: string): void {
   appQuitConfirmationGate.armBypass();
   app.quit();
 }
+

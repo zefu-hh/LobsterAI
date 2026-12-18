@@ -1,161 +1,53 @@
-import {
-  AuthAccessPolicy,
-  AuthGateReason,
-  AuthSessionStatus,
-} from '@shared/auth/constants';
+import { AuthAccessPolicy, AuthSessionStatus } from '@shared/auth/constants';
 import { describe, expect, test } from 'vitest';
 
-import {
-  RendererAuthGateMode,
-  resolveRendererAuthGateState,
-} from './authGate';
+import { RendererAuthGateMode, resolveRendererAuthGateState } from './authGate';
+
+const baseInput = {
+  authIsLoading: false,
+  authIsLoggedIn: false,
+  authHasUser: false,
+  authSessionStatus: AuthSessionStatus.Unauthenticated,
+  enterpriseLoginHidden: false,
+  privacyAgreed: true,
+  isNewUserOnboardingDismissed: true,
+  isUpdateInteractionBlocked: false,
+};
 
 describe('resolveRendererAuthGateState', () => {
   test('stays in loading state until accessState is loaded', () => {
-    expect(resolveRendererAuthGateState({
-      accessState: null,
-      authIsLoading: false,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Unauthenticated,
-      enterpriseLoginHidden: false,
-      privacyAgreed: false,
-      isNewUserOnboardingDismissed: false,
-      isUpdateInteractionBlocked: false,
-    })).toEqual({
+    expect(resolveRendererAuthGateState({ ...baseInput, accessState: null })).toEqual({
       isLoginRequired: false,
       mode: RendererAuthGateMode.Loading,
       reason: null,
     });
   });
 
-  test('waits in loading state while auth hydration is pending for login_required users', () => {
+  test.each([
+    ['login_required and blocked', AuthAccessPolicy.LoginRequired, true],
+    ['login_required and unblocked', AuthAccessPolicy.LoginRequired, false],
+    ['legacy_optional', AuthAccessPolicy.LegacyOptional, false],
+  ])('opens the workspace for %s without a login wall', (_label, policy, blocked) => {
     expect(resolveRendererAuthGateState({
-      accessState: {
-        policy: AuthAccessPolicy.LoginRequired,
-        loginRequired: true,
-        blocked: false,
-        reason: null,
-      },
+      ...baseInput,
+      accessState: { policy, loginRequired: policy === AuthAccessPolicy.LoginRequired, blocked, reason: null },
+    })).toEqual({
+      isLoginRequired: false,
+      mode: RendererAuthGateMode.Open,
+      reason: null,
+    });
+  });
+
+  test('opens even while auth hydration is pending', () => {
+    expect(resolveRendererAuthGateState({
+      ...baseInput,
       authIsLoading: true,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Unauthenticated,
-      enterpriseLoginHidden: false,
-      privacyAgreed: true,
-      isNewUserOnboardingDismissed: false,
-      isUpdateInteractionBlocked: false,
-    })).toEqual({
-      isLoginRequired: true,
-      mode: RendererAuthGateMode.Loading,
-      reason: null,
-    });
-  });
-
-  test('blocks unauthenticated login_required users on first run, logout, and session expiry', () => {
-    expect(resolveRendererAuthGateState({
-      accessState: {
-        policy: AuthAccessPolicy.LoginRequired,
-        loginRequired: true,
-        blocked: true,
-        reason: AuthGateReason.FirstRun,
-      },
-      authIsLoading: false,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Unauthenticated,
-      enterpriseLoginHidden: false,
-      privacyAgreed: false,
-      isNewUserOnboardingDismissed: false,
-      isUpdateInteractionBlocked: false,
-    })).toEqual({
-      isLoginRequired: true,
-      mode: RendererAuthGateMode.ForcedLogin,
-      reason: AuthGateReason.FirstRun,
-    });
-
-    expect(resolveRendererAuthGateState({
-      accessState: {
-        policy: AuthAccessPolicy.LoginRequired,
-        loginRequired: true,
-        blocked: true,
-        reason: AuthGateReason.LoggedOut,
-      },
-      authIsLoading: false,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Unauthenticated,
-      enterpriseLoginHidden: false,
-      privacyAgreed: true,
-      isNewUserOnboardingDismissed: true,
-      isUpdateInteractionBlocked: false,
-    })).toEqual({
-      isLoginRequired: true,
-      mode: RendererAuthGateMode.ForcedLogin,
-      reason: AuthGateReason.LoggedOut,
-    });
-
-    expect(resolveRendererAuthGateState({
-      accessState: {
-        policy: AuthAccessPolicy.LoginRequired,
-        loginRequired: true,
-        blocked: true,
-        reason: AuthGateReason.SessionExpired,
-      },
-      authIsLoading: false,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Expired,
-      enterpriseLoginHidden: false,
-      privacyAgreed: true,
-      isNewUserOnboardingDismissed: true,
-      isUpdateInteractionBlocked: false,
-    })).toEqual({
-      isLoginRequired: true,
-      mode: RendererAuthGateMode.ForcedLogin,
-      reason: AuthGateReason.SessionExpired,
-    });
-  });
-
-  test('never locks out login_required users during offline TemporarilyUnavailable with credentials', () => {
-    expect(resolveRendererAuthGateState({
       accessState: {
         policy: AuthAccessPolicy.LoginRequired,
         loginRequired: true,
         blocked: false,
         reason: null,
       },
-      authIsLoading: false,
-      authIsLoggedIn: true,
-      authHasUser: true,
-      authSessionStatus: AuthSessionStatus.TemporarilyUnavailable,
-      enterpriseLoginHidden: false,
-      privacyAgreed: true,
-      isNewUserOnboardingDismissed: true,
-      isUpdateInteractionBlocked: false,
-    })).toEqual({
-      isLoginRequired: true,
-      mode: RendererAuthGateMode.Open,
-      reason: null,
-    });
-  });
-
-  test('exempts enterprise packages that hide login', () => {
-    expect(resolveRendererAuthGateState({
-      accessState: {
-        policy: AuthAccessPolicy.LoginRequired,
-        loginRequired: false,
-        blocked: false,
-        reason: null,
-      },
-      authIsLoading: false,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Unauthenticated,
-      enterpriseLoginHidden: true,
-      privacyAgreed: true,
-      isNewUserOnboardingDismissed: false,
-      isUpdateInteractionBlocked: false,
     })).toEqual({
       isLoginRequired: false,
       mode: RendererAuthGateMode.Open,
@@ -163,47 +55,21 @@ describe('resolveRendererAuthGateState', () => {
     });
   });
 
-  test('preserves legacy_optional behavior for existing installations', () => {
+  test('never shows the first-run login intro for a fresh install', () => {
     expect(resolveRendererAuthGateState({
+      ...baseInput,
+      privacyAgreed: false,
+      isNewUserOnboardingDismissed: false,
       accessState: {
         policy: AuthAccessPolicy.LegacyOptional,
         loginRequired: false,
         blocked: false,
         reason: null,
       },
-      authIsLoading: false,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Unauthenticated,
-      enterpriseLoginHidden: false,
-      privacyAgreed: true,
-      isNewUserOnboardingDismissed: false,
-      isUpdateInteractionBlocked: false,
     })).toEqual({
       isLoginRequired: false,
       mode: RendererAuthGateMode.Open,
       reason: null,
-    });
-
-    expect(resolveRendererAuthGateState({
-      accessState: {
-        policy: AuthAccessPolicy.LegacyOptional,
-        loginRequired: false,
-        blocked: false,
-        reason: null,
-      },
-      authIsLoading: false,
-      authIsLoggedIn: false,
-      authHasUser: false,
-      authSessionStatus: AuthSessionStatus.Unauthenticated,
-      enterpriseLoginHidden: false,
-      privacyAgreed: false,
-      isNewUserOnboardingDismissed: false,
-      isUpdateInteractionBlocked: false,
-    })).toEqual({
-      isLoginRequired: false,
-      mode: RendererAuthGateMode.LegacyFirstRun,
-      reason: AuthGateReason.FirstRun,
     });
   });
 });

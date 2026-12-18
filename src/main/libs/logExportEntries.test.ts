@@ -64,7 +64,7 @@ describe('buildLogExportEntries', () => {
     const mainLogPath = path.join(userDataDir, 'logs', 'main-2026-11-24.log');
     const coworkLogPath = path.join(userDataDir, 'logs', 'cowork.log');
     const dshLogPath = path.join(userDataDir, DSH_PROFILE_DIR_NAME, 'dsh.log');
-    const installTimingPath = path.join(appDataDir, 'LobsterAI', 'install-timing.log');
+    const installTimingPath = path.join(appDataDir, 'LuxAI', 'install-timing.log');
 
     for (const filePath of [mainLogPath, coworkLogPath, dshLogPath, installTimingPath]) {
       fs.mkdirSync(path.dirname(filePath), { recursive: true });

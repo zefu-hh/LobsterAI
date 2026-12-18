@@ -71,7 +71,7 @@ afterEach(() => {
 describe('postRestoreSanitizer', () => {
   test('clears transient keys, undecryptable cross-machine safeStorage secrets, resets missing default cwd, and detects missing 3rd-party plugins', () => {
     const dir = makeTempDir();
-    const targetUserData = path.join(dir, 'target', 'LobsterAI');
+    const targetUserData = path.join(dir, 'target', 'LuxAI');
     const defaultCwd = path.join(dir, 'default-project');
     fs.mkdirSync(defaultCwd, { recursive: true });
     const dbPath = path.join(targetUserData, 'lobsterai.sqlite');
@@ -154,7 +154,7 @@ describe('postRestoreSanitizer', () => {
     const notices = sanitizeRestoredStateSync({
       dbPath,
       userDataPath: targetUserData,
-      sourceUserDataPath: '/Users/alice/Library/Application Support/LobsterAI',
+      sourceUserDataPath: '/Users/alice/Library/Application Support/LuxAI',
       sourcePlatform: 'darwin',
       defaultWorkingDirectory: defaultCwd,
       safeStorage: targetSafeStorage,
@@ -199,7 +199,7 @@ describe('postRestoreSanitizer', () => {
 
   test('preserves decryptable safeStorage secrets and installed plugins on same-machine restore', () => {
     const dir = makeTempDir();
-    const userData = path.join(dir, 'LobsterAI');
+    const userData = path.join(dir, 'luxai');
     const dbPath = path.join(userData, 'lobsterai.sqlite');
     const db = createTestDb(dbPath);
     try {
@@ -324,7 +324,7 @@ describe('postRestoreSanitizer', () => {
 
   test('drops legacy dsh_config on restore and skips ~/.dsh cleanup on cross-machine restores', () => {
     const dir = makeTempDir();
-    const targetUserData = path.join(dir, 'target', 'LobsterAI');
+    const targetUserData = path.join(dir, 'target', 'LuxAI');
     const dbPath = path.join(targetUserData, 'lobsterai.sqlite');
 
     const db = createTestDb(dbPath);
@@ -338,7 +338,7 @@ describe('postRestoreSanitizer', () => {
     sanitizeRestoredStateSync({
       dbPath,
       userDataPath: targetUserData,
-      sourceUserDataPath: '/Users/source-machine/Library/Application Support/LobsterAI',
+      sourceUserDataPath: '/Users/source-machine/Library/Application Support/LuxAI',
       sourcePlatform: process.platform,
     });
 

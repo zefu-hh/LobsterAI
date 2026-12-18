@@ -38,8 +38,8 @@ const MEDIA_MIME_BY_EXTENSION: Record<string, string> = {
 const REFERENCE_FAILURE_PATTERN = /参考素材|参考图|无法读取|reference|too large|过大|size limit/i;
 
 export const MEDIA_REFERENCE_AGENT_GUIDANCE =
-  'Note for assistant: LobsterAI already normalizes reference images automatically before submission. '
-  + 'Do not run shell commands or scripts to inspect, copy, or recompress files in LobsterAI\'s private image-editing directory. '
+  'Note for assistant: LuxAI already normalizes reference images automatically before submission. '
+  + 'Do not run shell commands or scripts to inspect, copy, or recompress files in LuxAI\'s private image-editing directory. '
   + 'Report the error clearly to the user and let them retry from the editor or choose another source image.';
 
 export const MEDIA_IMAGE_EDIT_ALREADY_FAILED_MESSAGE =

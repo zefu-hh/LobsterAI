@@ -27,42 +27,42 @@ afterEach(() => {
 describe('rewriteUserDataPathString', () => {
   test('rewrites managed userData subdirs strictly rooted at sourceUserDataPath', () => {
     const options = {
-      sourceUserDataPath: '/Users/alice/Library/Application Support/LobsterAI',
+      sourceUserDataPath: '/Users/alice/Library/Application Support/LuxAI',
       targetUserDataPath: '/tmp/independent-user-data',
       targetPathStyle: 'posix' as const,
     };
 
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/Library/Application Support/LobsterAI/cowork-image-originals/s1/pic.png',
+        '/Users/alice/Library/Application Support/LuxAI/cowork-image-originals/s1/pic.png',
         options,
       ),
     ).toBe('/tmp/independent-user-data/cowork-image-originals/s1/pic.png');
 
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/Library/Application Support/LobsterAI/generated-images/s1/out.png',
+        '/Users/alice/Library/Application Support/LuxAI/generated-images/s1/out.png',
         options,
       ),
     ).toBe('/tmp/independent-user-data/generated-images/s1/out.png');
 
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/Library/Application Support/LobsterAI/generated-videos/s1/clip.mp4',
+        '/Users/alice/Library/Application Support/LuxAI/generated-videos/s1/clip.mp4',
         options,
       ),
     ).toBe('/tmp/independent-user-data/generated-videos/s1/clip.mp4');
 
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/Library/Application Support/LobsterAI/workspaces/main/MEMORY.md',
+        '/Users/alice/Library/Application Support/LuxAI/workspaces/main/MEMORY.md',
         options,
       ),
     ).toBe('/tmp/independent-user-data/workspaces/main/MEMORY.md');
 
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/Library/Application Support/LobsterAI/SKILLs/demo/SKILL.md',
+        '/Users/alice/Library/Application Support/LuxAI/SKILLs/demo/SKILL.md',
         options,
       ),
     ).toBe('/tmp/independent-user-data/SKILLs/demo/SKILL.md');
@@ -70,17 +70,17 @@ describe('rewriteUserDataPathString', () => {
 
   test('rewrites file:// URLs with spaces and preserves non-file URLs', () => {
     const options = {
-      sourceUserDataPath: '/Users/alice/Library/Application Support/LobsterAI',
-      targetUserDataPath: '/Users/bob/Library/Application Support/LobsterAI',
+      sourceUserDataPath: '/Users/alice/Library/Application Support/LuxAI',
+      targetUserDataPath: '/Users/bob/Library/Application Support/LuxAI',
       targetPathStyle: 'posix' as const,
     };
 
     expect(
       rewriteUserDataPathString(
-        'file:///Users/alice/Library/Application%20Support/LobsterAI/generated-images/s1/my%20pic.png',
+        'file:///Users/alice/Library/Application%20Support/LuxAI/generated-images/s1/my%20pic.png',
         options,
       ),
-    ).toBe('file:///Users/bob/Library/Application%20Support/LobsterAI/generated-images/s1/my%20pic.png');
+    ).toBe('file:///Users/bob/Library/Application%20Support/LuxAI/generated-images/s1/my%20pic.png');
 
     expect(rewriteUserDataPathString('https://example.com/generated-images/a.png', options))
       .toBe('https://example.com/generated-images/a.png');
@@ -92,7 +92,7 @@ describe('rewriteUserDataPathString', () => {
 
   test('never rewrites user project cwd paths, sibling prefixes, or traversal paths', () => {
     const options = {
-      sourceUserDataPath: '/Users/alice/Library/Application Support/LobsterAI',
+      sourceUserDataPath: '/Users/alice/Library/Application Support/LuxAI',
       targetUserDataPath: '/tmp/independent-user-data',
       targetPathStyle: 'posix' as const,
     };
@@ -106,48 +106,48 @@ describe('rewriteUserDataPathString', () => {
     // Sibling prefix must not match on substring boundary
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/Library/Application Support/LobsterAI-dev/cowork-image-originals/s1/pic.png',
+        '/Users/alice/Library/Application Support/LuxAI-dev/cowork-image-originals/s1/pic.png',
         options,
       ),
-    ).toBe('/Users/alice/Library/Application Support/LobsterAI-dev/cowork-image-originals/s1/pic.png');
+    ).toBe('/Users/alice/Library/Application Support/LuxAI-dev/cowork-image-originals/s1/pic.png');
 
     // Traversal segments rejected
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/Library/Application Support/LobsterAI/cowork-image-originals/../secret.txt',
+        '/Users/alice/Library/Application Support/LuxAI/cowork-image-originals/../secret.txt',
         options,
       ),
-    ).toBe('/Users/alice/Library/Application Support/LobsterAI/cowork-image-originals/../secret.txt');
+    ).toBe('/Users/alice/Library/Application Support/LuxAI/cowork-image-originals/../secret.txt');
   });
 
   test('handles Windows-to-POSIX and POSIX-to-Windows cross-platform rewrites', () => {
     expect(
       rewriteUserDataPathString(
-        'C:\\Users\\alice\\AppData\\Roaming\\LobsterAI\\cowork-image-originals\\s1\\img.png',
+        'C:\\Users\\alice\\AppData\\Roaming\\LuxAI\\cowork-image-originals\\s1\\img.png',
         {
-          sourceUserDataPath: 'C:\\Users\\alice\\AppData\\Roaming\\LobsterAI',
-          targetUserDataPath: '/Users/bob/LobsterAI',
+          sourceUserDataPath: 'C:\\Users\\alice\\AppData\\Roaming\\LuxAI',
+          targetUserDataPath: '/Users/bob/LuxAI',
           targetPathStyle: 'posix',
         },
       ),
-    ).toBe('/Users/bob/LobsterAI/cowork-image-originals/s1/img.png');
+    ).toBe('/Users/bob/LuxAI/cowork-image-originals/s1/img.png');
 
     expect(
       rewriteUserDataPathString(
-        'file:///C:/Users/alice/AppData/Roaming/LobsterAI/generated-videos/s1/v.mp4',
+        'file:///C:/Users/alice/AppData/Roaming/LuxAI/generated-videos/s1/v.mp4',
         {
-          sourceUserDataPath: 'C:\\Users\\alice\\AppData\\Roaming\\LobsterAI',
-          targetUserDataPath: '/Users/bob/LobsterAI',
+          sourceUserDataPath: 'C:\\Users\\alice\\AppData\\Roaming\\LuxAI',
+          targetUserDataPath: '/Users/bob/LuxAI',
           targetPathStyle: 'posix',
         },
       ),
-    ).toBe('file:///Users/bob/LobsterAI/generated-videos/s1/v.mp4');
+    ).toBe('file:///Users/bob/LuxAI/generated-videos/s1/v.mp4');
 
     expect(
       rewriteUserDataPathString(
-        '/Users/alice/LobsterAI/generated-images/s1/pic.png',
+        '/Users/alice/LuxAI/generated-images/s1/pic.png',
         {
-          sourceUserDataPath: '/Users/alice/LobsterAI',
+          sourceUserDataPath: '/Users/alice/LuxAI',
           targetUserDataPath: 'D:\\LobsterData\\Profile',
           targetPathStyle: 'win32',
         },

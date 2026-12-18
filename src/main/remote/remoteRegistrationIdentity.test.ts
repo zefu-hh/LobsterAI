@@ -26,7 +26,7 @@ test('persists only transport rotation, preserves the security identity, and iso
   expect(restarted.get({ ...owner, scopeKey: 'enterprise' }, route)).toEqual(original);
   expect(restarted.get({ ...owner, userId: 'other' }, route)).toEqual(original);
   expect(restarted.get(owner, 'https://other.example')).toEqual(original);
-  const parent = path.join(directory, 'LobsterAI-remote-identity');
+  const parent = path.join(directory, 'LuxAI-remote-identity');
   const credentials = path.join(parent, readdirSync(parent)[0], 'registrations');
   const filename = path.join(credentials, readdirSync(credentials)[0]);
   const before = readFileSync(filename);

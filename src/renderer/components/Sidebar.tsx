@@ -1,6 +1,7 @@
 import { ExclamationTriangleIcon, PuzzlePieceIcon } from '@heroicons/react/24/outline';
 import { AgentId } from '@shared/agent';
 import { ENABLE_EXPERT_PLAZA_UI, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '@shared/featureFlags';
+import { ENABLE_ACCOUNT_UI, ENABLE_BILLING_UI, ENABLE_PROMO_UI } from '@shared/localBuild';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
@@ -283,7 +284,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const previousBodyCursorRef = useRef('');
   const agentScrollContainerRef = useRef<HTMLDivElement>(null);
   const purchaseGuide = useSidebarPurchaseGuide();
-  const canShowPurchaseGuide = !isCollapsed && !isBatchMode && !hideLogin;
+  const canShowPurchaseGuide = ENABLE_BILLING_UI && !isCollapsed && !isBatchMode && !hideLogin;
   const paymentGuideVisible = canShowPurchaseGuide && purchaseGuide.candidate !== null;
   const paymentGuideOwnsSlot = canShowPurchaseGuide && (paymentGuideVisible || purchaseGuide.loading);
   const isWindows = window.electron.platform === 'win32';
@@ -295,7 +296,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const settingsShortcutHint = useShortcutHint(ShortcutAction.Settings);
   // macOS hides the traffic lights in full screen; take their slot instead of leaving a gap.
   const alignHeaderStart = isMac && isWindowFullscreen;
-  const showLoginPromo = !hideLogin && !isAuthLoading && !isLoggedIn && !accountConnectionState;
+  const showLoginPromo = ENABLE_ACCOUNT_UI && !hideLogin && !isAuthLoading && !isLoggedIn && !accountConnectionState;
   const shouldShowLoginPromoTip = showLoginPromo && showLoginPromoTip;
   const batchSelectableKeySet = useMemo(
     () => new Set(batchSelectableItems.map((item) => item.key)),
@@ -1071,7 +1072,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             onBatchSelectableItemsChange={handleBatchSelectableItemsChange}
           />
         </div>
-        {!isBatchMode && (
+        {ENABLE_PROMO_UI && !isBatchMode && (
           <SidebarExperienceSlot
             hidden={hideAdBanner || paymentGuideOwnsSlot}
             onVisibleChange={setIsSidebarBannerVisible}
@@ -1152,7 +1153,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       ) : (
         <div className="border-t border-border px-2.5 py-2">
           <div className="flex items-center justify-between gap-2">
-            {!hideLogin && (
+            {ENABLE_ACCOUNT_UI && !hideLogin && (
               <div className="min-w-0 shrink-0">
                 <LoginButton
                   onActivate={closeRemote}
@@ -1163,29 +1164,11 @@ const Sidebar: React.FC<SidebarProps> = ({
                 />
               </div>
             )}
-            <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
-              {ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC && (
-                <SidebarRemoteControlButton
-                  ref={remoteControlButton}
-                  isOpen={remoteOpen}
-                  showNewBadge={showRemoteControlDot}
-                  title={i18nService.t(remoteControlTooltipKeys.titleKey)}
-                  guideHint={remoteControlTooltipKeys.hintKey
-                    ? i18nService.t(remoteControlTooltipKeys.hintKey)
-                    : undefined}
-                  className={sidebarBottomIconButtonClassName}
-                  onClick={() => {
-                    if (!hideLogin) {
-                      dismissRemoteControlNewBadge();
-                    }
-                    onRemoteControlOpenChange(!remoteOpen);
-                  }}
-                />
-              )}
+            <div className="flex shrink-0 items-center justify-start gap-1">
               <Tooltip
                 className="shrink-0"
                 position={TooltipPosition.Top}
-                align={TooltipAlign.End}
+                align={TooltipAlign.Start}
                 bubbleClassName={SIDEBAR_HEADER_TOOLTIP_BUBBLE_CLASS_NAME}
                 content={(
                   <span className="inline-flex items-center gap-1.5">
@@ -1205,6 +1188,24 @@ const Sidebar: React.FC<SidebarProps> = ({
                   <Cog6ToothIcon className="h-[17px] w-[17px] shrink-0" />
                 </button>
               </Tooltip>
+              {ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC && (
+                <SidebarRemoteControlButton
+                  ref={remoteControlButton}
+                  isOpen={remoteOpen}
+                  showNewBadge={showRemoteControlDot}
+                  title={i18nService.t(remoteControlTooltipKeys.titleKey)}
+                  guideHint={remoteControlTooltipKeys.hintKey
+                    ? i18nService.t(remoteControlTooltipKeys.hintKey)
+                    : undefined}
+                  className={sidebarBottomIconButtonClassName}
+                  onClick={() => {
+                    if (!hideLogin) {
+                      dismissRemoteControlNewBadge();
+                    }
+                    onRemoteControlOpenChange(!remoteOpen);
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>

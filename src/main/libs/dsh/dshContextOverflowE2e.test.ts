@@ -222,7 +222,7 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: context overflow & Lobs
     providers: [
       {
         id: 'lobsterai-server',
-        displayName: 'LobsterAI Plan',
+        displayName: 'LuxAI Plan',
         api: 'openai-completions',
         // Both fixture routes terminate at our test gateway, which keys its responders by session.
         planProxyOrigin: origin,

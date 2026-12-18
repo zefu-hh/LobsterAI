@@ -594,12 +594,12 @@ describe('projectMemoryScope helpers', () => {
 });
 
 describe('stripManagedAgentsSection', () => {
-  test('keeps user instructions and removes legacy LobsterAI managed block', () => {
+  test('keeps user instructions and removes legacy LuxAI managed block', () => {
     const raw = [
       '# My Custom Rules',
       'Always format tables cleanly.',
       '',
-      '<!-- LobsterAI managed: do not edit below this line -->',
+      '<!-- LuxAI managed: do not edit below this line -->',
       '## Managed OpenClaw Instructions',
       'Internal policy text',
     ].join('\n');
@@ -607,12 +607,12 @@ describe('stripManagedAgentsSection', () => {
     expect(stripManagedAgentsSection(raw)).toBe('# My Custom Rules\nAlways format tables cleanly.');
   });
 
-  test('preserves user-authored headings appended after a legacy LobsterAI managed block', () => {
+  test('preserves user-authored headings appended after a legacy LuxAI managed block', () => {
     const raw = [
       '# My Custom Rules',
       'Always format tables cleanly.',
       '',
-      '<!-- LobsterAI managed: do not edit below this line -->',
+      '<!-- LuxAI managed: do not edit below this line -->',
       '## Managed OpenClaw Instructions',
       'Internal policy text',
       '',

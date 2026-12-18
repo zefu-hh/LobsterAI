@@ -7,6 +7,7 @@ import path from 'path';
 import { type DesktopCompanionAttachment, DesktopCompanionSurface } from '../../shared/desktopCompanion/constants';
 import { companionScreenshotCrop, CompanionScreenshotIpc } from '../../shared/desktopCompanion/screenshot';
 import { MediaAccessStatus, SystemPermissionStatus } from '../../shared/permissions/constants';
+import { APP_NAME } from '../appConstants';
 import { t } from '../i18n';
 import { type CompanionWindowEnvironment, createCompanionWindow } from './companionWindow';
 
@@ -157,7 +158,7 @@ export class CompanionScreenshotController {
       });
       this.closeFrames();
       if (!image || this.disposed) return null;
-      const directory = path.join(app.getPath('temp'), 'lobsterai', 'attachments');
+      const directory = path.join(app.getPath('temp'), APP_NAME, 'attachments');
       await fs.mkdir(directory, { recursive: true });
       const filePath = path.join(directory, `screenshot-${randomUUID()}.png`);
       await fs.writeFile(filePath, image.toPNG(), { mode: 0o600 });

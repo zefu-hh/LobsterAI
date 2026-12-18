@@ -43,7 +43,7 @@ const Slot = {
   Redo: 'history.redo',
 } as const;
 /** Families the font resolver registers for stand-in faces; they are not the document's fonts. */
-const PRIVATE_FAMILY_PREFIX = 'LobsterAI Word ';
+const PRIVATE_FAMILY_PREFIX = 'LuxAI Word ';
 const INLINE_TEXT_BUTTONS = [
   { slot: 'text.bold', icon: BoldIcon, label: 'officeBold' },
   { slot: 'text.italic', icon: ItalicIcon, label: 'officeItalic' },

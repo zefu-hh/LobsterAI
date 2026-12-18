@@ -34,7 +34,6 @@ import {
   AgentId,
   AgentIpcChannel,
   AgentModelSelectionMode,
-  AgentSource,
 } from '../shared/agent/constants';
 import { explicitAgentModelSelection } from '../shared/agent/modelSelection';
 import {
@@ -185,7 +184,6 @@ import {
   EnterpriseAccountIpcChannel,
   EnterpriseAccountMode,
   EnterpriseApiErrorCode,
-  EnterpriseQuotaMessageMetadataKey,
 } from '../shared/enterpriseAccount/constants';
 import { resolveEnterpriseQuotaError } from '../shared/enterpriseAccount/quotaError';
 import { ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '../shared/featureFlags';
@@ -204,7 +202,10 @@ import { DEFAULT_IM_INSTANCE_ID } from '../shared/im/agentBinding';
 import { ImIpcChannel } from '../shared/im/constants';
 import { legacyWeixinAccountId } from '../shared/im/weixin';
 import { imageEditMessageMetadata } from '../shared/imageEditing/messageSnapshot';
-import { ImageEditingIpc, ImageEditOperation, type ImageEditRequest } from '../shared/imageEditing/types';
+import {
+  ImageEditingIpc,
+  type ImageEditRequest,
+} from '../shared/imageEditing/types';
 import type {
   InstalledKitRecord,
   KitReference,
@@ -221,6 +222,7 @@ import {
   type LibraryThumbnailGenerateResponse,
 } from '../shared/library/thumbnail';
 import type { LibraryChangedPayload } from '../shared/library/types';
+import { ENABLE_APP_UPDATES, ENABLE_PLAN_MODELS, LOCAL_MEDIA_OWNER_KEY } from '../shared/localBuild';
 import {
   type ListLocalWebServicesOptions,
   type LocalWebService,
@@ -229,10 +231,16 @@ import {
 import { LogIpc } from '../shared/logExport/constants';
 import { McpAuthMode } from '../shared/mcp/auth';
 import { McpIpcChannel } from '../shared/mcp/constants';
-import { ConfirmationBehavior, MediaConfirmationGrant, MediaConfirmationKind, MediaConfirmationReason } from '../shared/media/confirmation';
-import { ImageProcessingOperation, MEDIA_V2_TASKS_PATH, MediaDeliveryStatus, MediaProtocol, MediaTaskPhase, MediaTaskStatus, TERMINAL_MEDIA_TASK_STATUSES } from '../shared/media/constants';
-import { type MediaPreference, MediaType } from '../shared/media/defaultPolicy';
-import { MediaDefaultsProtocol } from '../shared/media/defaultPolicy';
+import {
+  MEDIA_V2_TASKS_PATH,
+  MediaDeliveryStatus,
+  MediaProtocol,
+  MediaTaskStatus,
+  TERMINAL_MEDIA_TASK_STATUSES,
+} from '../shared/media/constants';
+import {
+  MediaType,
+} from '../shared/media/defaultPolicy';
 import { mediaServerFailureFields } from '../shared/media/usage';
 import { hasLayerDecompositionWarning } from '../shared/media/warnings';
 import { canonicalizeMediaModelId, HAPPYHORSE_1_1_MODEL_ID, mediaModelDisplayName } from '../shared/mediaModelAliases';
@@ -257,6 +265,7 @@ import { OwnershipIpc } from '../shared/ownership/constants';
 import type { PptCoverRequest } from '../shared/pptCreation/cover';
 import {
   canonicalizeDshProviderId,
+  LobsterAIRequestCapability,
   ModelDiscoveryErrorCode,
   ModelRuntimeProfile,
   OpenClawProviderId,
@@ -290,10 +299,9 @@ import { type ShellGetBrowserAppsInput, ShellIpc, ShellOpenFailureReason } from 
 import { CoreSkillId } from '../shared/skills/constants';
 import { isUrlOnDomain } from '../shared/url/hostname';
 import { AgentManager } from './agentManager';
-import { APP_NAME, APP_USER_MODEL_ID, DB_FILENAME } from './appConstants';
+import { APP_DISPLAY_NAME, APP_NAME, APP_PROTOCOL_SCHEME, APP_USER_MODEL_ID, DB_FILENAME } from './appConstants';
 import {
   createLocalFileProtocolResponse,
-  getLocalFileProtocolPath,
   revalidateLocalFileProtocolStreams,
 } from './artifactLocalFileProtocol';
 import { authQuotaGateStateFromQuota, AuthSubscriptionStatus, createDefaultAuthQuotaGateState, normalizeAuthQuota } from './authQuota';
@@ -593,7 +601,6 @@ import {
   getImageCreationExamplesUrl,
   getKitStoreUrl,
   getMcpMarketplaceUrl,
-  getPortalTasksUrl,
   getPptCreationExamplesUrl,
   getServerApiBaseUrl,
   getSkillStoreUrl,
@@ -607,7 +614,6 @@ import { ExpertStore } from './libs/expertStore';
 import { ExternalBrowserHost } from './libs/externalBrowserHost';
 import { refreshFakeIpNetworkState } from './libs/fakeIpNetwork';
 import { fitImageBytesForModel } from './libs/fitImageForModel';
-import { isFixedWatermarkErase, watermarkEraseSource } from './libs/fixedImageWatermark';
 import { renderHtmlFilesOffscreen } from './libs/htmlOffscreenRenderer';
 import {
   createOfficePreviewSession,
@@ -651,11 +657,18 @@ import { getKeyfromAttribution, initializeKeyfromAttribution } from './libs/keyf
 import { LibraryThumbnailRenderer } from './libs/libraryThumbnailRenderer';
 import { LibraryThumbnailService } from './libs/libraryThumbnailService';
 import { shouldRejectNativeLibraryThumbnail } from './libs/libraryThumbnailValidation';
-import { configureLlmUsageContextResolver, configureUsageTitleReporter, getMediaUsageContext, registerLlmUsageContext, reportUsageSessionTitle } from './libs/llmUsageContext';
+import {
+  configureLlmUsageContextResolver,
+  configureUsageTitleReporter,
+  registerLlmUsageContext,
+  reportUsageSessionTitle,
+} from './libs/llmUsageContext';
 import {
   resolveLobsterBrowserMcpStdioLaunch,
 } from './libs/lobsterBrowserMcpServer';
 import { createScreenScaleThumbnail, LocalImageThumbnails } from './libs/localImageThumbnails';
+import { createLocalMediaGenerationHandler } from './libs/localMedia/localMediaGeneration';
+import { LocalMediaModelsService } from './libs/localMedia/localMediaModelsService';
 import { exportLogsZip } from './libs/logExport';
 import { getLogExportEntries } from './libs/logExportEntries';
 import { MainLogReporter } from './libs/mainLogReporter';
@@ -667,17 +680,13 @@ import {
 } from './libs/mainWindowLoadRecovery';
 import { installMainWindowZoom, MAC_TRAFFIC_LIGHT_POSITION, scaleRendererCoordinates } from './libs/mainWindowZoom';
 import { formatPersistedImageLink, inferImageMimeTypeFromDataUrl, type PersistedGeneratedImageAsset, persistGeneratedImageAssets, type PersistGeneratedImageAssetsResult, persistGeneratedVideoAssets, type RemoteGeneratedMediaAsset } from './libs/mediaAssetPersistence';
-import { mediaConfirmationQuote } from './libs/mediaConfirmationRequests';
 import { MediaDownloadCoordinator } from './libs/mediaDownloadCoordinator';
 import { formatMediaLayerLines } from './libs/mediaLayers';
 import { compactMediaDetails, compactMessageMetadataMedia, mediaSourceKey } from './libs/mediaMetadataCompaction';
 import { migrateInlineMediaMetadata } from './libs/mediaMetadataMigration';
-import { MediaReferenceError, type MediaReferenceImageCodec } from './libs/mediaReferenceNormalizer';
 import {
-  buildMediaReferenceFailureGuidance,
-  MEDIA_IMAGE_EDIT_ALREADY_FAILED_MESSAGE,
-  resolveMediaGenerationParamsReferences,
-} from './libs/mediaReferenceResolver';
+  type MediaReferenceImageCodec,
+} from './libs/mediaReferenceNormalizer';
 import {
   MEDIA_INTENT_RETRY_WINDOW_MS,
   MediaTaskStore,
@@ -698,7 +707,11 @@ import {
 import { modelContextWindowOwnerKey, registerModelContextWindowIpc, rememberedContextWindow } from './libs/modelContextWindows';
 import { buildPresetContextWindows } from './libs/modelPresetContext';
 import { createModelPresetClient, registerModelPresetIpc } from './libs/modelPresets';
-import { bindNativeRunUsageOwner, claimNativeRunTurnUsage, configureNativeUsageSessionTitleResolver, getNativeRunMediaUsageContext, isNativeUsageSessionId, recordNativeRunMediaTask } from './libs/nativeRunTurnUsage';
+import {
+  claimNativeRunTurnUsage,
+  configureNativeUsageSessionTitleResolver,
+  isNativeUsageSessionId,
+} from './libs/nativeRunTurnUsage';
 import {
   migrateAgentModelRefs,
   parsePrimaryModelRef,
@@ -799,24 +812,16 @@ import {
   resolveAccountBoundValue,
   shouldRemoveMediaTaskAfterPoll,
 } from './mediaAccountIsolation';
-import { applyMediaDefaultParameters, MediaDefaultImageBudget } from './mediaDefaultExecution';
-import { MediaDefaultPolicyManager } from './mediaDefaultPolicyManager';
-import { imageConfirmationFailure, imageConfirmationQuestions, isMediaGenerationConfirmed } from './mediaGenerationConfirmation';
 import {
-  MediaGenerationAction,
-  MediaGenerationGateReason,
-  MediaGenerationTool,
   MediaSelectionMode,
   type MediaSelectionState,
-  resolveMediaGenerationGate,
 } from './mediaGenerationPolicy';
 import {
-  applyMediaReferencesToGenerationParams,
   type MediaAttachmentRefMain,
-  MediaGenerationRequestType,
-  summarizeMediaGenerationParamsForLog,
 } from './mediaGenerationReferences';
-import { MediaRunAccountScopes, MediaRunLifecycle } from './mediaRunAccountScopes';
+import {
+  MediaRunAccountScopes,
+} from './mediaRunAccountScopes';
 import { MAIN_OFFICE_FORMATS } from './office/formats';
 import { OfficeEditing } from './office/officeEditing';
 import { OpenClawSessionIpc } from './openclawSession/constants';
@@ -879,12 +884,6 @@ import { SqliteStore } from './sqliteStore';
 import { StartupProfiler } from './startupProfiler';
 import { createTray, destroyTray, updateTrayMenu, updateTrayReminder } from './trayManager';
 import {
-  createVideoReferenceImagePreview,
-  videoConfirmationFailure,
-  videoConfirmationQuestions,
-  videoConfirmationReferences,
-} from './videoGenerationConfirmation';
-import {
   AppWindowStoreKey,
   MIN_APP_WINDOW_HEIGHT,
   MIN_APP_WINDOW_WIDTH,
@@ -918,8 +917,8 @@ const gwDiagTs = (): string => {
 };
 
 // Configure the app identity before any OS-level surfaces are created.
-app.name = APP_NAME;
-app.setName(APP_NAME);
+app.name = APP_DISPLAY_NAME;
+app.setName(APP_DISPLAY_NAME);
 if (process.platform === 'win32') {
   // Electron creates a Start Menu shortcut for notifications, so dev must not share the installed app's identity.
   app.setAppUserModelId(app.isPackaged ? APP_USER_MODEL_ID : `${APP_USER_MODEL_ID}.dev`);
@@ -2018,7 +2017,7 @@ const resolveInlineAttachmentDir = (cwd?: string): string => {
       return path.join(resolved, COWORK_TEMP_DIR_NAME, COWORK_TEMP_ATTACHMENTS_DIR_NAME, 'manual');
     }
   }
-  return path.join(app.getPath('temp'), 'lobsterai', 'attachments');
+  return path.join(app.getPath('temp'), APP_NAME, 'attachments');
 };
 
 const ensurePngFileName = (value: string): string => {
@@ -2433,7 +2432,9 @@ let imInboundHandler: DshImInboundHandler | undefined;
 let prepareImMediaTurn: DshImInboundHandlerDeps['prepareMediaTurn'];
 let storeInitPromise: Promise<SqliteStore> | null = null;
 let cachedSubscriptionStatus: string = AuthSubscriptionStatus.Free;
-let cachedMediaGenerationEntitled = false;
+// Self-hosted build: media generation is always available; there is no plan or
+// credit gate, and availability depends only on the local model configuration.
+let cachedMediaGenerationEntitled = true;
 let coworkRuntimeForwarderBound = false;
 const coworkTurnErrorFallback = new CoworkTurnErrorFallbackTracker();
 let preventSleepBlockerId: number | null = null;
@@ -3394,6 +3395,12 @@ const syncOpenClawConfig = async (options: {
             supportsImage: model.supportsImage,
             supportsThinking: model.supportsThinking,
             reasoning: Boolean(model.supportsThinking),
+            ...(model.thinkingConfig ? { thinkingConfig: model.thinkingConfig } : {}),
+            ...(model.requestCapabilities
+              ? { requestCapabilities: model.requestCapabilities }
+              : model.thinkingConfig
+                ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
+                : {}),
             contextWindow: model.contextWindow,
             maxTokens: model.maxTokens,
             ...(model.customParams && Object.keys(model.customParams).length > 0
@@ -3408,8 +3415,9 @@ const syncOpenClawConfig = async (options: {
     const proxyUrl = proxyPort ? `http://127.0.0.1:${proxyPort}` : null;
     const proxySecret = getOpenClawLoopbackState().proxyToken;
 
-    // Attach LobsterAI Plan server models under lobsterai-server if signed in.
-    const serverModels = getAllServerModelMetadata();
+    // Self-hosted build: no LobsterAI plan server models are attached, so only
+    // the providers and models configured locally are available.
+    const serverModels: ReturnType<typeof getAllServerModelMetadata> = [];
     if (serverModels.length > 0 && proxyUrl) {
       providers[ProviderName.LobsteraiServer] = {
         enabled: true,
@@ -4754,12 +4762,16 @@ function bindSessionMediaTurn(sessionId: string, scope: MediaAccountScope | null
   if (scope && selection) mediaSelectionBySession.set(sessionId, bindAccountValue(selection, scope));
   else mediaSelectionBySession.delete(sessionId);
 }
+// Retained for the hosted build; the local media path does not scope runs by account.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const mediaRunAccountScopes = new MediaRunAccountScopes();
 let resolveCurrentMediaAccountScope = (): MediaAccountScope | null => null;
 
 // Media attachment references per session (for @ mentions, FR-9)
 const mediaReferencesBySession = new Map<string, MediaAttachmentRefMain[]>();
 const failedImageEditIdsBySession = new Map<string, Set<string>>();
+// Retained for the hosted build's reference normalisation.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const electronMediaReferenceImageCodec: MediaReferenceImageCodec = {
   decode: bytes => nativeImage.createFromBuffer(bytes),
 };
@@ -5070,6 +5082,8 @@ const countVideoImageInputs = (params: Record<string, unknown>): number => {
   return images.size;
 };
 
+// Retained for the hosted build's video model routing.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const resolveHappyHorse11Selection = (
   modelId: string,
   params: Record<string, unknown>,
@@ -5157,6 +5171,8 @@ const getMediaStatusPollKey = (
   [sessionId ?? 'unknown', ownerAccountKey, taskId].join(MEDIA_STATUS_POLL_KEY_SEPARATOR)
 );
 
+// Retained for the hosted build's status polling bookkeeping.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const incrementMediaStatusPollCount = (
   sessionId: string | null,
   ownerAccountKey: string,
@@ -5168,6 +5184,8 @@ const incrementMediaStatusPollCount = (
   return nextCount;
 };
 
+// Retained for the hosted build's status polling bookkeeping.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const markMediaTaskHandledByStatusPolling = (
   sessionId: string,
   ownerAccountKey: string,
@@ -5388,7 +5406,7 @@ const gotTheLock = app.requestSingleInstanceLock();
 
 if (!gotTheLock) {
   if (isDev) {
-    console.warn('[Main] Development startup skipped: another LobsterAI instance is already running. Quit that instance and restart electron:dev to load the current source.');
+    console.warn('[Main] Development startup skipped: another LuxAI instance is already running. Quit that instance and restart electron:dev to load the current source.');
   }
   app.quit();
 } else {
@@ -5396,14 +5414,14 @@ if (!gotTheLock) {
   if (!app.isPackaged) {
     // The OS does not inherit our shell environment. Replay the profile before
     // acquiring the single-instance lock, and the renderer URL for cold launches.
-    app.setAsDefaultProtocolClient('lobsterai', process.execPath, buildDevelopmentProtocolArgs({
+    app.setAsDefaultProtocolClient(APP_PROTOCOL_SCHEME, process.execPath, buildDevelopmentProtocolArgs({
       entryPoint: path.resolve(process.argv[1]),
       userDataDir: app.getPath('userData'),
       isDev,
       serverUrl: DEV_SERVER_URL,
     }));
   } else {
-    app.setAsDefaultProtocolClient('lobsterai');
+    app.setAsDefaultProtocolClient(APP_PROTOCOL_SCHEME);
   }
 
   const authLoginAttempt = new AuthLoginAttempt();
@@ -5580,7 +5598,7 @@ if (!gotTheLock) {
     }
 
     // Check for deep link in command line args (Windows/Linux)
-    const deepLink = commandLine.find(arg => arg.startsWith('lobsterai://'));
+    const deepLink = commandLine.find(arg => arg.startsWith(`${APP_PROTOCOL_SCHEME}://`));
     if (deepLink) {
       handleDeepLink(deepLink);
     }
@@ -7101,6 +7119,9 @@ if (!gotTheLock) {
     awaitConfigSync?: boolean;
     forceConfigSync?: boolean;
   }): Promise<AvailableServerModel[]> => {
+    if (!ENABLE_PLAN_MODELS) {
+      return [];
+    }
     const requestAccountGeneration = authAccountGeneration;
     const requestAccountScope = getCurrentMediaAccountScope();
     const serverBaseUrl = getServerApiBaseUrl();
@@ -7471,23 +7492,28 @@ if (!gotTheLock) {
   const extractSessionIdFromKey = (sessionKey: string): string | null =>
     resolveCoworkSessionIdByOpenClawSessionKey(getStore().getDatabase(), sessionKey);
   // Authorization, model selection and file saving; UI events keep the child's own session.
+  // Retained for the hosted build's subagent media ownership.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const resolveMediaOwnerSessionId = (sessionKey: string, sessionId: string | null): string | null =>
     sessionId ?? resolveSubagentRequesterCoworkSessionId(getStore().getDatabase(), sessionKey);
 
   /**
-   * Shared account policy for desktop media generation.
+   * Self-hosted media configuration: the local model list replaces both the
+   * LobsterAI model endpoint and the server-side default policy.
    */
-  const mediaDefaults = new MediaDefaultPolicyManager({
+  const localMediaModels = new LocalMediaModelsService({
     get: key => getStore().get(key),
     set: (key, value) => getStore().set(key, value),
-    remove: key => getStore().delete(key),
-    scope: getCurrentMediaAccountScope,
-    entitled: () => cachedMediaGenerationEntitled,
-    server: getServerApiBaseUrl,
-    fetch: fetchWithAuth,
   });
-  const defaultImageBudget = new MediaDefaultImageBudget();
-  prepareImMediaTurn = sessionId => mediaDefaults.prepareImTurn((scope, selection) => bindSessionMediaTurn(sessionId, scope, selection));
+  prepareImMediaTurn = async sessionId => {
+    const selection = localMediaModels.turnSelection();
+    return {
+      mediaSelection: selection,
+      bindMediaTurn: () => {
+        bindSessionMediaTurn(sessionId, getCurrentMediaAccountScope(), selection);
+      },
+    };
+  };
 
   const mediaUsage = new MediaUsageAnalytics({
     store: new MediaUsageStore({ get: key => getStore().get(key), set: (key, value) => getStore().set(key, value) }),
@@ -7501,1006 +7527,56 @@ if (!gotTheLock) {
     report: event => { void getMainLogReporter().report(event); },
   });
 
-  const handleMediaGenerationCallback = async (request: {
-    signal?: AbortSignal;
-    tool: string;
-    args: Record<string, unknown>;
-    context: { sessionKey: string; toolCallId: string; runId?: string };
-  }): Promise<{ content: Array<{ type: string; text: string }>; isError?: boolean; details?: Record<string, unknown> }> => {
-    const { tool, args } = request;
-    if (tool === MediaRunLifecycle.Tool) {
-      if (args.action === MediaRunLifecycle.End) {
-        mediaRunAccountScopes.end(request.context);
-        return { content: [] };
-      }
-      if (args.action !== MediaRunLifecycle.Begin || !request.context.runId) {
-        return { content: [], isError: true };
-      }
-      mediaRunAccountScopes.begin(request.context, getCurrentMediaAccountScope());
-      bindNativeRunUsageOwner(request.context.runId, getAuthSessionKey());
-      const scope = mediaRunAccountScopes.resolve(request.context, getCurrentMediaAccountScope());
-      return { content: [], isError: scope === null };
-    }
-    const skinRuntime = getSkinRuntimeController();
-    if (skinRuntime.handlesTool(tool)) {
-      return skinRuntime.handleToolRequest(request);
-    }
-    const action = (args.action as string) || 'generate';
-    const serverBaseUrl = getServerApiBaseUrl();
-    const sessionId = extractSessionIdFromKey(request.context.sessionKey);
-    const ownerSessionId = resolveMediaOwnerSessionId(request.context.sessionKey, sessionId);
-    // Native runs must not inherit the latest desktop user's usage/selection.
-    const nativeRun = Boolean(request.context.runId);
-    const turnUserMessage = !nativeRun && sessionId && action === 'generate'
-      ? getCoworkStore().getLatestUserMessage(sessionId) : undefined;
-    const turnUserMessageId = turnUserMessage?.id;
-    const usageContext = nativeRun
-      ? getNativeRunMediaUsageContext(request.context.runId, getAuthSessionKey())
-      : getMediaUsageContext(sessionId, turnUserMessage);
-    const requestAccountScope = nativeRun
-      ? mediaRunAccountScopes.resolve(request.context, getCurrentMediaAccountScope())
-      : resolveMediaTurnAccountScopeForSession(ownerSessionId);
-    const isRequestAccountCurrent = (): boolean => (
-      requestAccountScope !== null
-      && isMediaAccountScopeCurrent(requestAccountScope, getCurrentMediaAccountScope())
-    );
-    const staleAccountResult = () => ({
-      content: [{
-        type: 'text',
-        text: t('authAccountChanged'),
-      }],
-      isError: true,
-      details: { status: 'cancelled', warnings: ['MEDIA_ACCOUNT_CHANGED'] },
-    });
-    if (
-      requestAccountScope === null
-      || !isMediaAccountScopeCurrent(requestAccountScope, getCurrentMediaAccountScope())
-    ) {
-      return staleAccountResult();
-    }
-    if (isFixedWatermarkErase(tool, args)) {
+  const publishLocalMediaStatus = (
+    sessionId: string | null,
+    toolCallId: string,
+    rawDetails: Record<string, unknown>,
+  ): void => {
+    if (!sessionId || !toolCallId) return;
+    const details = compactMediaDetails(rawDetails);
+    const taskId = typeof details.taskId === 'string' ? details.taskId : '';
+    if (taskId) {
       try {
-        const refs = !nativeRun && sessionId ? mediaReferencesBySession.get(sessionId) : undefined;
-        const cwd = ownerSessionId ? getCoworkStore().getSession(ownerSessionId)?.cwd : undefined;
-        const source = await watermarkEraseSource(args, refs, cwd, url => {
-          const cached = persistedGeneratedImageAssetsByUrl.get(`${ownerSessionId}:${mediaSourceKey(url)}`);
-          return cached && fs.existsSync(cached.filePath) ? cached.filePath : undefined;
-        });
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        const response = await fetchWithAuth(serverBaseUrl + '/api/media/images/watermark/erase', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source }),
-          signal: request.signal ? AbortSignal.any([request.signal, AbortSignal.timeout(150_000)]) : AbortSignal.timeout(150_000),
-        });
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        if (!response.ok) throw new Error(t('mediaWatermarkEraseUnavailable'));
-        const body = await response.json() as {
-          code: number; message?: string; data?: { url?: string; error?: { reason?: string } };
-        };
-        if (!isRequestAccountCurrent() || serverBaseUrl !== getServerApiBaseUrl()) return staleAccountResult();
-        if (body.code === 4000 && body.data?.error?.reason === 'WATERMARK_TEMPLATE_MISMATCH') {
-          request.signal?.throwIfAborted();
-          if (sessionId && turnUserMessageId && getCoworkStore().getLatestUserMessage(sessionId)?.id !== turnUserMessageId) {
-            return imageConfirmationFailure({ behavior: ConfirmationBehavior.Deny, reason: MediaConfirmationReason.Interrupted }, t);
-          }
-          // Reuse the same tool call for model selection, credit approval, accounting and task recovery.
-          // The model edit has a distinct operation, so it cannot re-enter the template check.
-          const result = await getMcpRuntime().executeMediaGeneration({
-            ...request,
-            args: {
-              action: MediaGenerationAction.Generate, imageOperation: ImageProcessingOperation.EraseWatermark,
-              image: source, prompt: args.prompt, model: args.model, filename: args.filename,
-            },
-          });
-          return { ...result, content: [{ type: 'text', text: t('mediaWatermarkTemplateMismatch') }, ...result.content] };
-        }
-        if (body.code !== 0 || !body.data?.url?.startsWith('https://')) {
-          throw new Error(body.message || t('mediaWatermarkEraseUnavailable'));
-        }
-        const asset = { type: MediaType.Image, url: body.data.url, filename: typeof args.filename === 'string' ? args.filename : undefined };
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        const result = ownerSessionId ? await persistGeneratedImages(ownerSessionId, [asset]) : null;
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        const saved = result?.saved[0];
-        return { content: [{ type: 'text', text: saved ? formatPersistedImageLink(saved, t('mediaImageSavedToRecovery')) : asset.url }],
-          details: { status: MediaTaskStatus.Succeeded, assets: [saved ?? asset] } };
-      } catch (error) {
-        return { content: [{ type: 'text', text: error instanceof Error ? error.message : t('mediaWatermarkEraseUnavailable') }], isError: true };
-      }
-    }
-    const selection: MediaSelectionState | undefined = nativeRun
-      ? { mode: MediaSelectionMode.Auto }
-      : resolveMediaSelectionForSession(ownerSessionId);
-    const prompt = typeof args.prompt === 'string' ? args.prompt : '';
-    const explicitModel = canonicalizeMediaModelId(typeof args.model === 'string' ? args.model : '');
-    const resolvedModelFromSelection = tool === MediaGenerationTool.Image
-      ? canonicalizeMediaModelId(selection?.imageModelId || selection?.modelId || '')
-      : canonicalizeMediaModelId(selection?.videoModelId || selection?.modelId || '');
-    let selectedModel = explicitModel || resolvedModelFromSelection;
-    let selectedModelSource = explicitModel ? 'tool' : resolvedModelFromSelection ? 'selection' : 'none';
-
-    if (action === 'generate' && tool === MediaGenerationTool.Image) {
-      const skinPreflight = await skinRuntime.preflightLobsterImageGeneration(
-        sessionId,
-        selection,
-      );
-      if (!isRequestAccountCurrent()) return staleAccountResult();
-      if (skinPreflight) return skinPreflight;
-    }
-
-    if (action === 'generate' && resolvedModelFromSelection && explicitModel && explicitModel !== resolvedModelFromSelection) {
-      console.warn(`[MediaGeneration] overriding LLM model choice "${explicitModel}" with effective selection "${resolvedModelFromSelection}"`);
-      selectedModel = resolvedModelFromSelection;
-      selectedModelSource = 'selection-override';
-    }
-    console.log('[MediaGeneration] received tool request:', serializeForLog({
-      tool,
-      action,
-      sessionId: sessionId ?? '',
-      toolCallId: request.context.toolCallId,
-      selectionMode: selection?.mode ?? 'none',
-      selectedModel,
-      selectedModelSource,
-      promptLength: prompt.length,
-      promptPreview: prompt.slice(0, 120),
-    }));
-
-    // Tool gating: for generate action, check if media selection allows this tool
-    if (action === 'generate') {
-      const gate = resolveMediaGenerationGate({ action, tool, selection });
-      if (gate.allowed === false) {
-        if (gate.reason === MediaGenerationGateReason.MediaNotEnabled) {
-          console.warn('[MediaGeneration] blocked generate request because no media model was selected for this turn.');
-        } else {
-          console.warn('[MediaGeneration] blocked generate request because the selected turn model has a different media type.');
-        }
-        return {
-          content: [{ type: 'text', text: gate.message }],
-          isError: true,
-          details: { status: 'failed', warnings: [gate.reason] },
-        };
-      }
-    }
-
-    let activeImageEdit: ImageEditRequest | undefined;
-    try {
-      if (action === 'list') {
-        const mediaType = tool === MediaGenerationTool.Image ? 'image' : 'video';
-        const endpoint = mediaType === 'image' ? '/api/media/images/models' : '/api/media/videos/models';
-        console.log(`[MediaGeneration] listing ${mediaType} models from server.`);
-        const resp = await fetchWithAuth(`${serverBaseUrl}${endpoint}`);
-        console.log(`[MediaGeneration] server returned HTTP ${resp.status} for ${mediaType} model list.`);
-        const body = await resp.json() as { code: number; data?: unknown[]; message?: string };
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        if (handleEnterpriseAccountContextMismatch(body.code, requestAccountScope)) {
-          return {
-            content: [{ type: 'text', text: t('enterpriseAccountContextMismatchMessage') }],
-            isError: true,
-          };
-        }
-        if (body.code !== 0) {
-          console.warn('[MediaGeneration] server rejected model list request:', serializeForLog({ mediaType, code: body.code, message: body.message }));
-          return { content: [{ type: 'text', text: body.message || 'Failed to list models.' }], isError: true };
-        }
-        const models = (body.data || []).map(model => {
-          const mediaModel = model as { modelId?: string; displayName?: string };
-          const modelId = canonicalizeMediaModelId(mediaModel.modelId);
-          return {
-            ...(model as Record<string, unknown>),
-            modelId,
-            displayName: mediaModelDisplayName(modelId, mediaModel.displayName),
-          };
-        });
-        console.log(`[MediaGeneration] server returned ${models.length} ${mediaType} models.`);
-        let text = models.length > 0
-          ? `Available ${mediaType} models:\n\n${(models as Array<{ modelId: string; displayName: string; capabilities?: string; supportedImageOperations?: string[]; parameterSpec?: Record<string, unknown> }>).map(m => {
-              let line = `### ${m.displayName} (model: "${m.modelId}")`;
-              if (m.capabilities) line += `\n${m.capabilities}`;
-              if (m.supportedImageOperations?.length) line += `\nImage operations: ${m.supportedImageOperations.join(', ')}`;
-              if (m.parameterSpec) line += `\nSupported parameters:\n${JSON.stringify(m.parameterSpec, null, 2)}`;
-              return line;
-            }).join('\n\n')}`
-          : `No ${mediaType} models available.`;
-        if (resolvedModelFromSelection) {
-          text += `\n\n---\n**Note:** The effective model for this session is "${resolvedModelFromSelection}". You MUST use this model for the generate action. Do NOT choose a different model.`;
-        }
-        return { content: [{ type: 'text', text }], details: { status: 'succeeded', models } };
-      }
-
-      if (action === 'status') {
-        const taskId = args.taskId as string;
-        if (!taskId) {
-          console.warn('[MediaGeneration] blocked status request because taskId was missing.');
-          return { content: [{ type: 'text', text: 'taskId is required for status action.' }], isError: true };
-        }
-        if (requestAccountScope === null) return staleAccountResult();
-        const taskOwnerAccountKey = resolveMediaTaskOwner(taskId);
-        if (!canAccessTrackedMediaTask(taskOwnerAccountKey, requestAccountScope)) {
-          return staleAccountResult();
-        }
-        const pollCount = incrementMediaStatusPollCount(
-          sessionId,
-          requestAccountScope.ownerAccountKey,
-          taskId,
-        );
-        const mediaType = tool === MediaGenerationTool.Image ? 'images' : 'videos';
-        const statusMediaType = tool === MediaGenerationTool.Image ? 'image' : 'video';
-        console.log(`[MediaGeneration] checking ${mediaType} task status for task ${taskId}.`);
-        const taskPath = isDurableMediaTask(taskId) ? `${MEDIA_V2_TASKS_PATH}/${encodeURIComponent(taskId)}`
-          : `/api/media/${mediaType}/tasks/${encodeURIComponent(taskId)}`;
-        const resp = await fetchWithAuth(`${serverBaseUrl}${taskPath}`, { signal: AbortSignal.timeout(30_000) });
-        console.log(`[MediaGeneration] server returned HTTP ${resp.status} for ${mediaType} task status.`);
-        const body = await resp.json() as { code: number; data?: Record<string, unknown>; message?: string };
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        if (handleEnterpriseAccountContextMismatch(body.code, requestAccountScope)) {
-          return {
-            content: [{ type: 'text', text: t('enterpriseAccountContextMismatchMessage') }],
-            isError: true,
-            details: {
-              status: 'failed',
-              warnings: ['ENTERPRISE_ACCOUNT_CONTEXT_MISMATCH'],
-            },
-          };
-        }
-        if (body.code !== 0) {
-          console.warn('[MediaGeneration] server rejected task status request:', serializeForLog({ mediaType, taskId, code: body.code, message: body.message }));
-          return { content: [{ type: 'text', text: body.message || 'Failed to get task status.' }], isError: true };
-        }
-        const task = body.data!;
-        rememberMediaTaskOwnership(
-          requestAccountScope.ownerAccountKey,
-          task.taskId,
-          task.upstreamTaskId,
-        );
-        let status = task.status as string;
-        const statusTracker = getOwnedDurableMediaTask(taskId) ?? pendingMediaTasks.get(taskId);
-        const statusImageEdit = statusTracker?.imageEdit;
-        const resultUrls = (task.resultUrls as string[]) || [];
-        mediaUsage.observe(taskId, status, resultUrls.length);
-        const outputModel = mediaModelIdForOutput(task.model);
-        const upstreamModel = typeof task.upstreamModel === 'string' && task.upstreamModel.trim()
-          ? task.upstreamModel.trim()
-          : undefined;
-        const modelSelectionReason = typeof task.modelSelectionReason === 'string' && task.modelSelectionReason.trim()
-          ? task.modelSelectionReason.trim()
-          : undefined;
-        if (sessionId && TERMINAL_MEDIA_TASK_STATUSES.has(status)) {
-          markMediaTaskHandledByStatusPolling(
-            sessionId,
-            requestAccountScope.ownerAccountKey,
-            taskId,
-          );
-        }
-        if (TERMINAL_MEDIA_TASK_STATUSES.has(status) && status !== MediaTaskStatus.Succeeded) {
-          console.warn('[MediaGeneration] media task ended without success:', serializeForLog({
-            taskId,
-            mediaType: statusMediaType,
-            model: outputModel,
-            status,
-            error: task.error,
-            errorMessage: task.errorMessage,
-            elapsedMs: statusTracker ? Date.now() - statusTracker.startedAt : undefined,
-          }));
-          markImageEditFailedForSession(sessionId, statusImageEdit?.id);
-        }
-        const assets = resultUrls.map((url, outputIndex) => ({
-          type: statusMediaType,
-          url,
-          outputIndex,
-          mimeType: resolveGeneratedMediaAssetMimeType(statusMediaType, url),
-        }));
-
-        let resultLines: string[];
-        let detailsAssets: unknown[] = composesImageEditLocally(statusImageEdit?.operation) ? [] : assets;
-        let savedCount = 0;
-        let savedImageAssets: PersistedGeneratedImageAsset[] = [];
-        if (status === 'succeeded' && statusMediaType === 'image' && ownerSessionId) {
-          const persistResult = await persistGeneratedImages(ownerSessionId, assets, statusImageEdit, String(task.taskId));
-          if (!isRequestAccountCurrent()) return staleAccountResult();
-          mediaUsage.save(String(args.taskId), persistResult?.saved.length ?? 0, assets.length);
-          if (persistResult && persistResult.saved.length > 0) {
-            savedCount = persistResult.saved.length;
-            detailsAssets = persistResult.saved;
-            savedImageAssets = persistResult.saved;
-            resultLines = persistResult.saved.map(asset =>
-              `  - ${formatPersistedImageLink(asset, t('mediaImageSavedToRecovery'))}`
-            );
-          } else {
-            resultLines = composesImageEditLocally(statusImageEdit?.operation) ? []
-              : resultUrls.map((url, index) => `  - ![Generated image ${index + 1}](${url})`);
-          }
-        } else if (status === 'succeeded' && statusMediaType === 'video' && ownerSessionId) {
-          const persistResult = await persistGeneratedVideos(ownerSessionId, assets);
-          if (!isRequestAccountCurrent()) return staleAccountResult();
-          mediaUsage.save(String(args.taskId), persistResult?.saved.length ?? 0, assets.length);
-          if (persistResult && persistResult.saved.length > 0) {
-            savedCount = persistResult.saved.length;
-            detailsAssets = persistResult.saved;
-            resultLines = persistResult.saved.map(asset =>
-              `  - [${asset.filename}](${pathToFileURL(asset.filePath).toString()})`
-            );
-          } else {
-            resultLines = resultUrls.map(url => `  - ${url}`);
-          }
-        } else {
-          resultLines = statusMediaType === 'image'
-            ? resultUrls.map((_url, index) => `  - Generated image ${index + 1}`)
-            : resultUrls.map(url => `  - ${url}`);
-        }
-
-        const deliveryPending = task.protocolVersion === MediaProtocol.Durable && status === MediaTaskStatus.Succeeded
-          && (assets.length === 0 || savedCount !== assets.length);
-        if (deliveryPending) status = MediaTaskStatus.Processing;
-        const lines = [
-          `Task ID: ${task.protocolVersion === MediaProtocol.Durable ? task.taskId : task.upstreamTaskId || task.taskId}`,
-          `Model: ${outputModel}`,
-          ...(upstreamModel ? [`Selected model: ${upstreamModel}`] : []),
-          ...(modelSelectionReason ? [`Selection reason: ${modelSelectionReason}`] : []),
-          `Status: ${status}`,
-          ...(task.protocolVersion === MediaProtocol.Durable && !TERMINAL_MEDIA_TASK_STATUSES.has(status) ? ['This task continues in the background. Do not regenerate. Dependent steps must wait for a saved result.'] : []),
-          ...(task.progress ? [`Progress: ${task.progress}%`] : []),
-          ...(resultUrls.length > 0 ? [`Results:\n${resultLines.join('\n')}`] : []),
-          ...formatMediaLayerLines(task.layers, savedImageAssets),
-          ...(hasLayerDecompositionWarning(task.warnings) ? [t('mediaLayerDecompositionWarning')] : []),
-          ...(task.errorMessage ? [`Error: ${task.errorMessage}`] : []),
-          ...((TERMINAL_MEDIA_TASK_STATUSES.has(status) && status !== MediaTaskStatus.Succeeded)
-            ? (() => {
-                const guidance = buildMediaReferenceFailureGuidance({
-                  errorMessage: typeof task.errorMessage === 'string' ? task.errorMessage : undefined,
-                  isImageEdit: Boolean(statusImageEdit),
-                });
-                return guidance ? [guidance] : [];
-              })()
-            : []),
-        ];
-        const details = compactMediaDetails({
-          taskId: String(task.taskId),
-          ...(statusTracker ? { clientStartedAt: statusTracker.startedAt } : {}),
-          protocolVersion: task.protocolVersion,
-          createdAt: task.createdAt,
-          deadlineAt: task.deadlineAt,
-          phase: task.phase,
-          slow: task.slow,
-          canCancel: task.canCancel,
-          error: task.error,
-          ...(task.upstreamTaskId ? { upstreamTaskId: String(task.upstreamTaskId) } : {}),
-          status,
-          generationStatus: task.status,
-          billingStatus: task.billingStatus,
-          warnings: task.warnings,
-          errorMessage: task.errorMessage,
-          ...(deliveryPending ? { phase: MediaTaskPhase.Fetching, deliveryStatus: MediaDeliveryStatus.Retrying } : {}),
-          ...(task.protocolVersion === MediaProtocol.Durable && status === MediaTaskStatus.Succeeded
-            ? { deliveryStatus: MediaDeliveryStatus.Saved } : {}),
-          ...(pollCount > 1 ? { pollCount } : {}),
-          model: outputModel,
-          ...(upstreamModel ? { upstreamModel } : {}),
-          ...(modelSelectionReason ? { modelSelectionReason } : {}),
-          mediaType: statusMediaType,
-          ...(detailsAssets.length > 0 ? { assets: detailsAssets } : {}),
-          ...(task.quotaRemaining != null ? { billing: { quotaRemaining: task.quotaRemaining } } : {}),
-        });
-        if (task.protocolVersion === MediaProtocol.Durable && sessionId) {
-          const tracker = getMediaTaskStore().tasks().find(candidate => candidate.taskId === String(task.taskId)
-            && candidate.sessionId === sessionId && candidate.ownerAccountKey === requestAccountScope.ownerAccountKey
-            && candidate.serverBaseUrl === serverBaseUrl);
-          if (tracker) persistMediaTaskCard(tracker, details);
-        }
-        if (sessionId) {
-          emitMediaStatusPollUpdate({
-            sessionId,
-            toolCallId: request.context.toolCallId,
-            details,
-          });
-        }
-
-        return {
-          content: [{ type: 'text', text: lines.join('\n') }],
-          details,
-        };
-      }
-
-      if (action === MediaGenerationAction.Cancel && tool === MediaGenerationTool.Video) {
-        const taskId = args.taskId as string;
-        if (!taskId) {
-          console.warn('[MediaGeneration] blocked cancel request because taskId was missing.');
-          return { content: [{ type: 'text', text: 'taskId is required for cancel action.' }], isError: true };
-        }
-        if (requestAccountScope === null) return staleAccountResult();
-        const taskOwnerAccountKey = resolveMediaTaskOwner(taskId);
-        if (!canAccessTrackedMediaTask(taskOwnerAccountKey, requestAccountScope)) {
-          return staleAccountResult();
-        }
-        console.log(`[MediaGeneration] cancelling video task ${taskId}.`);
-        const cancelPath = isDurableMediaTask(taskId) ? `${MEDIA_V2_TASKS_PATH}/${encodeURIComponent(taskId)}/cancel`
-          : `/api/media/videos/tasks/${encodeURIComponent(taskId)}/cancel`;
-        const resp = await fetchWithAuth(`${serverBaseUrl}${cancelPath}`, { method: 'POST', signal: AbortSignal.timeout(30_000) });
-        console.log(`[MediaGeneration] server returned HTTP ${resp.status} for video task cancel.`);
-        const body = await resp.json() as { code: number; message?: string };
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        if (handleEnterpriseAccountContextMismatch(body.code, requestAccountScope)) {
-          return {
-            content: [{ type: 'text', text: t('enterpriseAccountContextMismatchMessage') }],
-            isError: true,
-          };
-        }
-        if (body.code !== 0) {
-          console.warn('[MediaGeneration] server rejected task cancel request:', serializeForLog({ taskId, code: body.code, message: body.message }));
-          return { content: [{ type: 'text', text: body.message || 'Failed to cancel task.' }], isError: true };
-        }
-        return {
-          content: [{ type: 'text', text: `Task ${taskId} cancelled successfully.` }],
-          details: { taskId, status: 'cancelled' },
-        };
-      }
-
-      // action === 'generate'
-      const mediaType = tool === MediaGenerationTool.Image ? 'image' : 'video';
-      const modelResponse = await fetchWithAuth(`${serverBaseUrl}/api/media/${mediaType === 'image' ? 'images' : 'videos'}/models`, { signal: AbortSignal.timeout(15_000) });
-      const modelBody = await modelResponse.json() as { code: number; data?: Array<{ modelId: string; protocolVersions?: number[]; supportsWatermarkRemoval?: boolean; supportedImageOperations?: string[]; pricingDescription?: string; capabilities?: string; parameterSpec?: Record<string, unknown>; pricing?: Record<string, unknown> }> };
-      if (modelBody.code !== 0 || !isRequestAccountCurrent()) return staleAccountResult();
-      const modelCapability = modelBody.data?.find(model => canonicalizeMediaModelId(model.modelId) === canonicalizeMediaModelId(selectedModel));
-      if (!modelCapability) {
-        return { content: [{ type: 'text', text: t('mediaSelectedModelUnavailable') }], isError: true,
-          details: { status: 'failed', warnings: [MediaGenerationGateReason.ModelUnavailable] } };
-      }
-      const imageOperation = mediaType === 'image' && typeof args.imageOperation === 'string' ? args.imageOperation : undefined;
-      if (imageOperation) {
-        const supported = modelCapability.supportedImageOperations?.includes(imageOperation);
-        if (!supported) return { content: [{ type: 'text', text: t('mediaImageProcessingUnavailable') }], isError: true };
-        if (imageOperation === ImageProcessingOperation.Erase && !prompt.trim()) {
-          return { content: [{ type: 'text', text: t('mediaImageEraseTargetRequired') }], isError: true };
-        }
-      }
-      const useDurableTasks = modelCapability.protocolVersions?.includes(MediaProtocol.Durable) === true;
-      const endpoint = useDurableTasks ? MEDIA_V2_TASKS_PATH
-        : mediaType === 'image' ? '/api/media/images/generate' : '/api/media/videos/generate';
-
-      let params: Record<string, unknown> = {};
-      if (args.image) {
-        const existing = (args.images as string[]) || [];
-        params.images = [args.image as string, ...existing];
-      } else if (args.images) {
-        params.images = args.images;
-      }
-      if (args.imageRoles) params.imageRoles = args.imageRoles;
-      if (args.firstFrame) params.firstFrame = args.firstFrame;
-      if (args.lastFrame) params.lastFrame = args.lastFrame;
-      if (args.referenceImages) params.referenceImages = args.referenceImages;
-      if (args.media) params.media = args.media;
-      if (args.video) {
-        const existing = (args.videos as string[]) || [];
-        params.videos = [args.video as string, ...existing];
-      } else if (args.videos) {
-        params.videos = args.videos;
-      }
-      if (args.videoRoles) params.videoRoles = args.videoRoles;
-      if (args.aspectRatio) params.aspectRatio = args.aspectRatio;
-      if (args.resolution) params.resolution = args.resolution;
-      if (args.size) params.size = args.size;
-      if (mediaType === 'image') {
-        if (args.n != null) params.n = args.n;
-        if (args.quality) params.quality = args.quality;
-        if (args.outputFormat) params.outputFormat = args.outputFormat;
-        if (args.output_format) params.output_format = args.output_format;
-        if (args.temperature != null) params.temperature = args.temperature;
-        if (args.imageSize) params.imageSize = args.imageSize;
-        if (args.layerDecomposition != null) params.layer_decomposition = args.layerDecomposition;
-        if (args.layerDecompositionOptions) params.layer_decomposition_options = args.layerDecompositionOptions;
-        if (args.background) params.background = args.background;
-      }
-      if (args.count) params.count = args.count;
-      if (args.durationSeconds != null) params.durationSeconds = args.durationSeconds;
-      if (args.audio != null) params.audio = args.audio;
-      if (mediaType === 'video' && args.watermark != null) params.watermark = args.watermark;
-      if (args.seed != null) params.seed = args.seed;
-      if (args.returnLastFrame != null) params.returnLastFrame = args.returnLastFrame;
-      if (args.cameraFixed != null) params.cameraFixed = args.cameraFixed;
-      if (args.filename) params.filename = args.filename;
-      if (args.providerOptions) {
-        params.providerOptions = args.providerOptions;
-        const providerOptions = args.providerOptions;
-        if (providerOptions && typeof providerOptions === 'object' && !Array.isArray(providerOptions)) {
-          const rawMedia = (providerOptions as Record<string, unknown>).media;
-          if (!params.media && Array.isArray(rawMedia)) {
-            params.media = rawMedia;
-          }
-        }
-      }
-
-      const automaticDefault = mediaType === MediaType.Image ? selection?.imageDefault : selection?.videoDefault;
-      params = applyMediaDefaultParameters(params, automaticDefault, mediaType);
-      const refs = !nativeRun && sessionId ? mediaReferencesBySession.get(sessionId) : undefined;
-      const imageEditId = mediaType === MediaType.Image && !imageOperation ? refs?.find(ref => ref.imageEdit)?.imageEdit?.id : undefined;
-      const imageEdit = imageEditId && sessionId ? imageEditing.resolve(sessionId, imageEditId) : undefined;
-      activeImageEdit = imageEdit;
-      if (imageEdit && sessionId && failedImageEditIdsBySession.get(sessionId)?.has(imageEdit.id)) {
-        console.warn('[MediaGeneration] blocked repeated in-turn retry for failed imageEdit:', serializeForLog({
-          sessionId,
-          imageEditId: imageEdit.id,
-          operation: imageEdit.operation,
-        }));
-        return {
-          content: [{ type: 'text', text: MEDIA_IMAGE_EDIT_ALREADY_FAILED_MESSAGE }],
-          isError: true,
-          details: { status: MediaTaskStatus.Failed },
-        };
-      }
-      const editGeneration = imageEdit ? imageEditing.generation(imageEdit, modelCapability ?? {}, prompt) : undefined;
-      params = applyMediaReferencesToGenerationParams({
-        mediaType: mediaType === MediaGenerationRequestType.Video
-          ? MediaGenerationRequestType.Video
-          : MediaGenerationRequestType.Image,
-        params,
-        refs,
-        preferExplicitImageInputs: Boolean(imageOperation) || (Boolean(refs?.length) && skinRuntime.isSkinWorkflow(sessionId)),
-      });
-      if (editGeneration) params = editGeneration.params;
-      if (imageOperation) {
-        if (!Array.isArray(params.images) || params.images.length !== 1) {
-          return { content: [{ type: 'text', text: t('mediaImageProcessingSource') }], isError: true };
-        }
-        params.n = 1;
-        delete params.count;
-      }
-
-      const sessionCwd = sessionId ? getCoworkStore().getSession(sessionId)?.cwd?.trim() : undefined;
-      const maskPaths = imageEdit?.operation === ImageEditOperation.Erase
-        ? [imageEdit.eraseCrop?.maskPath, imageEdit.guidePath].filter((value): value is string => typeof value === 'string' && value.length > 0)
-        : undefined;
-      const resolvedReferences = await resolveMediaGenerationParamsReferences({
-        params,
-        selectedModel,
-        modelCapability,
-        imageOperation,
-        sessionCwd,
-        maskPaths,
-        codec: electronMediaReferenceImageCodec,
-        resolveLocalFileProtocolPath: getLocalFileProtocolPath,
-        messages: {
-          inputTooLarge: t('mediaTaskInputTooLarge'),
-          imageTooSmall: size => t('mediaTaskImageTooSmall', { size }),
-          invalidSource: t('mediaImageProcessingSource'),
-          videoUrlRequired: t('mediaTaskVideoUrlRequired'),
-        },
-      });
-      params = resolvedReferences.params;
-      const resolvedLocalFileBySource = resolvedReferences.resolvedLocalFileBySource;
-      const referenceSummary = resolvedReferences.summary;
-
-      const inferVideoGenerationType = (): string => {
-        const normalizedModel = selectedModel.toLowerCase();
-        if (normalizedModel.includes('happyhorse-1.1-r2v')) return 'r2v';
-        if (normalizedModel.includes('happyhorse-1.1-t2v')) return 't2v';
-        if (normalizedModel.includes('happyhorse-1.1-i2v')) return 'i2v';
-        if (normalizedModel.includes('happyhorse-1.0-r2v')) return 'r2v';
-        if (normalizedModel.includes('happyhorse-1.0-t2v')) return 't2v';
-        if (normalizedModel.includes('happyhorse-1.0-i2v')) return 'i2v';
-
-        const imageRoles = Array.isArray(params.imageRoles)
-          ? (params.imageRoles as unknown[]).map(role => String(role).toLowerCase())
-          : [];
-        const mediaItems = Array.isArray(params.media) ? params.media as unknown[] : [];
-        const mediaTypes = mediaItems
-          .filter(item => item && typeof item === 'object' && !Array.isArray(item))
-          .map(item => String((item as Record<string, unknown>).type || '').toLowerCase());
-        const hasReferenceImage = (Array.isArray(params.referenceImages) && (params.referenceImages as unknown[]).length > 0)
-          || imageRoles.some(role => role === 'reference_image' || role === 'reference')
-          || mediaTypes.some(type => type === 'reference_image');
-        if (hasReferenceImage) return 'r2v';
-
-        const hasFirstFrame = typeof params.firstFrame === 'string'
-          || imageRoles.some(role => role === 'first_frame' || role === 'firstframe')
-          || mediaTypes.some(type => type === 'first_frame')
-          || (Array.isArray(params.images) && (params.images as unknown[]).length > 0);
-        return hasFirstFrame ? 'i2v' : 't2v';
-      };
-
-      const happyHorse11Selection = mediaType === 'video'
-        ? resolveHappyHorse11Selection(selectedModel, params)
-        : null;
-      const agentId = mediaType === 'image' && ownerSessionId && !nativeRun
-        ? getCoworkStore().getSession(ownerSessionId, 0)?.agentId : undefined;
-      const agent = agentId ? getCoworkStore().getAgent(agentId) : undefined;
-      const generateReq = {
-        ...(agent?.source === AgentSource.Preset && agent.presetId ? { expertPresetId: agent.presetId } : {}),
-        ...(imageOperation ? { imageOperation } : {}),
-        usageContext,
-        model: selectedModel,
-        type: mediaType === 'video'
-          ? (happyHorse11Selection?.type ?? inferVideoGenerationType())
-          : mediaType,
-        prompt: editGeneration?.prompt ?? prompt,
-        params,
-      };
-
-      // A turn approval covers later images of this turn at the same model and quote; a new price asks again.
-      const imageTurnApproved = mediaType === MediaType.Image && defaultImageBudget.isTurnApproved(
-        selection?.imageDefault, selectedModel, mediaConfirmationQuote(imageConfirmationQuestions(modelCapability, t)));
-      if (mediaType === MediaType.Image
-        && defaultImageBudget.needsConfirmation(selection?.imageDefault, request.context.toolCallId)
-        && (!imageTurnApproved || defaultImageBudget.wasDeclined(selection?.imageDefault))) {
-        const declined = { behavior: ConfirmationBehavior.Deny, reason: MediaConfirmationReason.UserCancelled };
-        if (defaultImageBudget.wasDeclined(selection?.imageDefault)) return imageConfirmationFailure(declined, t);
-        const question = t('mediaExtraImageConfirmDescription');
-        const response = await getMcpRuntime().askUserInternal(imageConfirmationQuestions(modelCapability, t), undefined, {
-          sessionKey: request.context.sessionKey,
-          recoverableMedia: {
-            kind: MediaConfirmationKind.Image,
-            turnGroup: defaultImageBudget.turnGroup(selection?.imageDefault, selectedModel),
-            isCurrent: () => isRequestAccountCurrent() && serverBaseUrl === getServerApiBaseUrl(),
-            signal: request.signal,
-            onEvent: event => mediaUsage.confirmationEvent(request.context.toolCallId, event, selectedModel),
-            refresh: async () => {
-              const response = await fetchWithAuth(serverBaseUrl + '/api/media/images/models', { signal: AbortSignal.timeout(15_000) });
-              const body = await response.json() as typeof modelBody;
-              const model = body.code === 0 && body.data?.find(item => canonicalizeMediaModelId(item.modelId) === selectedModel);
-              if (!response.ok || !model || !isRequestAccountCurrent()) throw new Error('Image confirmation refresh failed');
-              return imageConfirmationQuestions(model, t);
-            },
-          },
-        });
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        if (response.reason === MediaConfirmationReason.UserCancelled) defaultImageBudget.decline(selection?.imageDefault);
-        if (defaultImageBudget.wasDeclined(selection?.imageDefault)
-          || !isMediaGenerationConfirmed(response, question, t('mediaVideoConfirmAccept'))) {
-          return imageConfirmationFailure(defaultImageBudget.wasDeclined(selection?.imageDefault) ? declined : response, t);
-        }
-        if (response.grant === MediaConfirmationGrant.Turn && response.quote
-          && !defaultImageBudget.isTurnApproved(selection?.imageDefault, selectedModel, response.quote)) {
-          defaultImageBudget.approveTurn(selection?.imageDefault, selectedModel, response.quote);
-          console.log(`[MediaGeneration] user approved the remaining images of this turn for model ${selectedModel}`);
-        }
-      }
-
-      if (mediaType === 'video') {
-        const references = videoConfirmationReferences(params, source => createVideoReferenceImagePreview(source, {
-          localPath: resolvedLocalFileBySource.get(source),
-          decodeDataUrl: dataUrl => nativeImage.createFromDataURL(dataUrl),
-        }));
-        const confirmationInput = { model: selectedModel, params, prompt, portalUrl: getPortalTasksUrl(), references };
-        const confirmResponse = await getMcpRuntime().askUserInternal(
-          videoConfirmationQuestions(confirmationInput, modelCapability, t), undefined, {
-            sessionKey: request.context.sessionKey,
-            recoverableMedia: {
-              isCurrent: () => isRequestAccountCurrent() && serverBaseUrl === getServerApiBaseUrl(),
-              signal: request.signal,
-              onEvent: event => mediaUsage.confirmationEvent(request.context.toolCallId, event, selectedModel),
-              refresh: async () => {
-                const response = await fetchWithAuth(serverBaseUrl + '/api/media/videos/models', { signal: AbortSignal.timeout(15_000) });
-                const body = await response.json() as typeof modelBody;
-                const model = body.code === 0 && body.data?.find(item => canonicalizeMediaModelId(item.modelId) === selectedModel);
-                if (!response.ok || !model || !isRequestAccountCurrent()) throw new Error('Video confirmation refresh failed');
-                return videoConfirmationQuestions(confirmationInput, model, t);
+        const rows = getCoworkStore().findMediaTaskMessages(sessionId, toolCallId, taskId);
+        for (const { id, metadata } of rows) {
+          getCoworkStore().updateMessage(sessionId, id, {
+            metadata: {
+              ...metadata,
+              mediaStatusDetails: details,
+              toolResultDetails: {
+                ...((metadata.toolResultDetails as Record<string, unknown> | undefined) ?? {}),
+                ...details,
               },
             },
-          },
-        );
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-        if (confirmResponse?.behavior !== ConfirmationBehavior.Allow) return videoConfirmationFailure(confirmResponse, t);
-      }
-
-      if (referenceSummary.length > 0) {
-        console.log('[MediaGeneration] normalized reference summary:', JSON.stringify(referenceSummary));
-      }
-      console.log('[MediaGeneration] sending generate request to server:', serializeForLog({
-        endpoint,
-        mediaType,
-        selectedModel,
-        selectedModelSource,
-        ...(happyHorse11Selection ? {
-          upstreamModel: happyHorse11Selection.upstreamModel,
-          modelSelectionReason: happyHorse11Selection.reason,
-          inputImageCount: happyHorse11Selection.imageCount,
-        } : {}),
-        // Log what is actually sent: image edits replace or extend the tool prompt.
-        promptLength: generateReq.prompt.length,
-        promptPreview: generateReq.prompt.slice(0, 120),
-        ...(imageEdit ? {
-          imageEdit: {
-            operation: imageEdit.operation,
-            toolPromptLength: prompt.length,
-            ...(imageEdit.eraseCrop ? { crop: [imageEdit.eraseCrop.x, imageEdit.eraseCrop.y, imageEdit.eraseCrop.width, imageEdit.eraseCrop.height] } : {}),
-          },
-        } : {}),
-        params: summarizeMediaGenerationParamsForLog(params),
-      }));
-      if (!isRequestAccountCurrent()) return staleAccountResult();
-      if (mediaType === MediaType.Image && request.signal?.aborted) {
-        return imageConfirmationFailure({ behavior: ConfirmationBehavior.Deny, reason: MediaConfirmationReason.Interrupted }, t);
-      }
-      if (mediaType === 'video' && request.signal?.aborted) {
-        return videoConfirmationFailure({ behavior: ConfirmationBehavior.Deny, reason: MediaConfirmationReason.Interrupted }, t);
-      }
-      const requestBody = JSON.stringify({ ...generateReq, ...(useDurableTasks ? { mediaType } : {}) });
-      const intent = useDurableTasks && sessionId ? getMediaTaskStore().beginIntent({
-        callKey: `${sessionId}:${request.context.toolCallId}`,
-        ownerAccountKey: requestAccountScope.ownerAccountKey,
-        serverBaseUrl, sessionId, mediaType, model: selectedModel, toolCallId: request.context.toolCallId,
-        imageEdit,
-        requestBody,
-      }) : undefined;
-      const clientStartedAt = intent?.createdAt ?? Date.now();
-      mediaUsage.submitting(request.context.toolCallId, useDurableTasks ? MediaProtocol.Durable : MediaProtocol.Legacy, selectedModel);
-      const idempotencyKey = intent?.key ?? crypto.randomUUID();
-      if (intent) getMediaTaskStore().saveIntent({ ...intent, lastAttemptAt: Date.now() });
-      const resp = await fetchWithAuth(`${serverBaseUrl}${endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': idempotencyKey,
-        },
-        body: requestBody,
-        signal: AbortSignal.timeout(useDurableTasks ? 30_000 : 150_000),
-      });
-      console.log(`[MediaGeneration] server returned HTTP ${resp.status} for ${mediaType} generate request.`);
-      const body = await resp.json() as { code: number; data?: Record<string, unknown>; message?: string };
-      if (intent && body.code !== 0 && resp.status < 500) getMediaTaskStore().saveIntent({ ...intent, rejected: true });
-      if (intent && body.code === 0 && body.data?.taskId != null) getMediaTaskStore().saveIntent({ ...intent, taskId: String(body.data.taskId) });
-      if (!isRequestAccountCurrent()) return staleAccountResult();
-      if (handleEnterpriseAccountContextMismatch(body.code, requestAccountScope)) {
-        return {
-          content: [{ type: 'text', text: t('enterpriseAccountContextMismatchMessage') }],
-          isError: true,
-          details: {
-            status: 'failed',
-            warnings: ['ENTERPRISE_ACCOUNT_CONTEXT_MISMATCH'],
-          },
-        };
-      }
-
-      const enterpriseQuotaError = resolveEnterpriseQuotaError(body.code, body.message);
-      if (body.code !== 0 && !(intent && resp.status >= 500)) {
-        mediaUsage.reject(request.context.toolCallId, body.code,
-          mediaServerFailureFields(body.code, Boolean(enterpriseQuotaError)));
-      }
-      if (enterpriseQuotaError) {
-        console.warn('[MediaGeneration] server rejected generate request because enterprise quota is unavailable:', serializeForLog({
-          mediaType,
-          selectedModel,
-          code: enterpriseQuotaError.code,
-          reason: enterpriseQuotaError.reason,
-          message: body.message,
-        }));
-        notifyAuthQuotaChanged();
-        const message = body.message?.trim() || t('enterpriseMediaQuotaUnavailable');
-        return {
-          content: [{
-            type: 'text',
-            text: `${message} (error ${enterpriseQuotaError.code})`,
-          }],
-          isError: true,
-          details: {
-            status: 'failed',
-            [EnterpriseQuotaMessageMetadataKey.ErrorCode]: enterpriseQuotaError.code,
-            [EnterpriseQuotaMessageMetadataKey.Reason]: enterpriseQuotaError.reason,
-            warnings: [enterpriseQuotaError.reason],
-          },
-        };
-      }
-      if (body.code === 40203) {
-        console.warn('[MediaGeneration] server rejected generate request because subscription is required.');
-        return {
-          content: [{ type: 'text', text: 'Media generation requires an active subscription. Please subscribe to use this feature.' }],
-          isError: true,
-          details: { status: 'failed', warnings: ['MEDIA_SUBSCRIPTION_REQUIRED'] },
-        };
-      }
-      if (body.code === 40204) {
-        console.warn('[MediaGeneration] server rejected generate request because quota was exhausted.');
-        return {
-          content: [{ type: 'text', text: 'Media generation quota exhausted for this period. Please wait for quota reset or upgrade your plan.' }],
-          isError: true,
-          details: { status: 'failed', warnings: ['MEDIA_QUOTA_EXHAUSTED'] },
-        };
-      }
-      if (body.code !== 0) {
-        console.warn('[MediaGeneration] server rejected generate request:', serializeForLog({ mediaType, selectedModel, code: body.code, message: body.message }));
-        markImageEditFailedForSession(sessionId, activeImageEdit?.id);
-        const failureText = body.message || 'Media generation request failed.';
-        const guidance = buildMediaReferenceFailureGuidance({
-          errorMessage: failureText,
-          isImageEdit: Boolean(activeImageEdit),
-        });
-        return {
-          content: [{ type: 'text', text: guidance ? `${failureText}\n${guidance}` : failureText }],
-          isError: true,
-          details: { status: MediaTaskStatus.Failed, error: body.data?.error, warnings: [body.message || 'Unknown error'],
-            submissionUnknown: Boolean(intent && resp.status >= 500) },
-        };
-      }
-
-      const task = body.data!;
-      rememberMediaTaskOwnership(
-        requestAccountScope.ownerAccountKey,
-        task.taskId,
-        task.upstreamTaskId,
-      );
-      const status = task.status as string;
-      const resultUrls = (task.resultUrls as string[]) || [];
-      mediaUsage.accept(request.context.toolCallId, task);
-      const outputModel = mediaModelIdForOutput(task.model, selectedModel);
-      const upstreamModel = typeof task.upstreamModel === 'string' && task.upstreamModel.trim()
-        ? task.upstreamModel.trim()
-        : happyHorse11Selection?.upstreamModel;
-      const modelSelectionReason = typeof task.modelSelectionReason === 'string' && task.modelSelectionReason.trim()
-        ? task.modelSelectionReason.trim()
-        : happyHorse11Selection?.reason;
-      if (sessionId && turnUserMessageId && isRequestAccountCurrent()) {
-        coworkTurnUsageService?.recordMediaTask(sessionId, turnUserMessageId, task.taskId);
-      } else if (nativeRun && isRequestAccountCurrent()) {
-        recordNativeRunMediaTask(request.context.runId, task.taskId);
-      }
-      console.log('[MediaGeneration] server accepted generate request:', serializeForLog({
-        mediaType,
-        taskId: task.taskId,
-        status,
-        model: outputModel,
-        upstreamModel,
-        modelSelectionReason,
-        resultCount: resultUrls.length,
-        quotaRemaining: task.quotaRemaining,
-      }));
-      const assets = resultUrls.map((url, outputIndex) => ({
-        type: mediaType,
-        url,
-        outputIndex,
-        mimeType: resolveGeneratedMediaAssetMimeType(mediaType, url),
-        ...(args.filename ? { filename: args.filename as string } : {}),
-      }));
-      let detailsAssets: unknown[] = composesImageEditLocally(imageEdit?.operation) ? [] : assets;
-
-      const billing: Record<string, unknown> = {};
-      if (task.quotaRemaining != null) billing.quotaRemaining = task.quotaRemaining;
-      if (mediaType === 'image') {
-        if (args.count) billing.frozenImages = args.count;
-        else if (args.n) billing.frozenImages = args.n;
-      } else {
-        if (args.durationSeconds) billing.frozenVideoSeconds = args.durationSeconds;
-      }
-
-      const lines = [
-        `${mediaType === 'image' ? 'Image' : 'Video'} generation task created.`,
-        `Task ID: ${useDurableTasks ? task.taskId : task.upstreamTaskId || task.taskId}`,
-        `Model: ${outputModel}`,
-        ...(upstreamModel ? [`Selected model: ${upstreamModel}`] : []),
-        ...(modelSelectionReason ? [`Selection reason: ${modelSelectionReason}`] : []),
-        `Status: ${status}`,
-        ...(task.quotaRemaining != null ? [`Quota remaining: ${task.quotaRemaining}`] : []),
-        ...(hasLayerDecompositionWarning(task.warnings) ? [t('mediaLayerDecompositionWarning')] : []),
-      ];
-
-      if (status === 'succeeded' && mediaType === 'image' && ownerSessionId) {
-        const persistResult = await persistGeneratedImages(ownerSessionId, assets, imageEdit, String(task.taskId));
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-          mediaUsage.save(request.context.toolCallId, persistResult?.saved.length ?? 0, assets.length);
-        if (persistResult && persistResult.saved.length > 0) {
-          detailsAssets = persistResult.saved;
-          const fileLines = persistResult.saved.map(asset =>
-            `  - ${formatPersistedImageLink(asset, t('mediaImageSavedToRecovery'))}`
-          );
-          lines.push(`Results:\n${fileLines.join('\n')}`, ...formatMediaLayerLines(task.layers, persistResult.saved));
-        } else if (assets.length > 0 && !composesImageEditLocally(imageEdit?.operation)) {
-          const resultLines = resultUrls.map((url, index) => `  - ![Generated image ${index + 1}](${url})`);
-          lines.push(`Results:\n${resultLines.join('\n')}`);
-        }
-      } else if (status === 'succeeded' && mediaType === 'video' && ownerSessionId) {
-        const persistResult = await persistGeneratedVideos(ownerSessionId, assets);
-        if (!isRequestAccountCurrent()) return staleAccountResult();
-          mediaUsage.save(request.context.toolCallId, persistResult?.saved.length ?? 0, assets.length);
-        if (persistResult && persistResult.saved.length > 0) {
-          detailsAssets = persistResult.saved;
-          const fileLines = persistResult.saved.map(asset =>
-            `  - [${asset.filename}](${pathToFileURL(asset.filePath).toString()})`
-          );
-          lines.push(`Results:\n${fileLines.join('\n')}`);
-        } else if (assets.length > 0) {
-          const resultLines = resultUrls.map(url => `  - ${url}`);
-          lines.push(`Results:\n${resultLines.join('\n')}`);
-        }
-      } else if (status === 'succeeded' && assets.length > 0) {
-        const resultLines = resultUrls.map(url => `  - ${url}`);
-        lines.push(`Results:\n${resultLines.join('\n')}`);
-      }
-
-      // Register async media tasks for background polling if not already completed.
-      if (!TERMINAL_MEDIA_TASK_STATUSES.has(status)) {
-        if (sessionId && requestAccountScope && isRequestAccountCurrent()) {
-          const metadata = task.metadata as Record<string, unknown> | undefined;
-          const expiresAfterSec = metadata?.execution_expires_after ?? task.execution_expires_after;
-          const timeoutMs = typeof expiresAfterSec === 'number' && expiresAfterSec > 0
-            ? expiresAfterSec * 1000
-            : MEDIA_TASK_DEFAULT_TIMEOUT_MS;
-          registerMediaTaskForPolling({
-            taskId: String(task.taskId),
-            imageEdit,
-            protocolVersion: useDurableTasks ? MediaProtocol.Durable : MediaProtocol.Legacy,
-            serverBaseUrl, toolCallId: request.context.toolCallId,
-            sessionId,
-            userMessageId: turnUserMessageId,
-            mediaType,
-            model: upstreamModel || outputModel,
-            ownerAccountKey: requestAccountScope.ownerAccountKey,
-            accountGeneration: requestAccountScope.accountGeneration,
-            startedAt: clientStartedAt,
-            pollCount: 0,
-            timeoutMs,
           });
         }
+      } catch (error) {
+        console.warn('[LocalMedia] failed to persist local media task status:', error);
       }
-
-      if (!isRequestAccountCurrent()) return staleAccountResult();
-      return {
-        content: [{ type: 'text', text: lines.join('\n') }],
-        details: {
-          taskId: String(task.taskId),
-          clientStartedAt,
-          protocolVersion: task.protocolVersion,
-          warnings: task.warnings,
-          createdAt: task.createdAt,
-          deadlineAt: task.deadlineAt,
-          phase: task.phase,
-          slow: task.slow,
-          canCancel: task.canCancel,
-          error: task.error,
-          ...(task.upstreamTaskId ? { upstreamTaskId: String(task.upstreamTaskId) } : {}),
-          status,
-          model: outputModel,
-          ...(upstreamModel ? { upstreamModel } : {}),
-          ...(modelSelectionReason ? { modelSelectionReason } : {}),
-          mediaType,
-          ...(detailsAssets.length > 0 ? { assets: detailsAssets } : {}),
-          ...(Object.keys(billing).length > 0 ? { billing } : {}),
-        },
-      };
-    } catch (error) {
-      if (!isRequestAccountCurrent()) return staleAccountResult();
-      const msg = error instanceof Error ? error.message : String(error);
-      if (msg === 'No auth tokens') {
-        console.warn('[MediaGeneration] blocked media generation because the user is not logged in.');
-        return { content: [{ type: 'text', text: t('authLoginRequired') }], isError: true };
-      }
-      const unacknowledgedIntent = action === 'generate' && sessionId
-        ? getMediaTaskStore().findUnacknowledgedIntent(`${sessionId}:${request.context.toolCallId}`, requestAccountScope.ownerAccountKey, serverBaseUrl)
-        : undefined;
-      if (unacknowledgedIntent) {
-        console.warn('[MediaGeneration] Submission acknowledgement is unconfirmed; recovering the original intent:', error);
-        return {
-          content: [{ type: 'text', text: t('mediaGenerationSubmissionUnconfirmed') }],
-          details: { status: MediaTaskStatus.Pending, phase: MediaTaskPhase.Verifying,
-            submissionUnknown: true,
-            protocolVersion: MediaProtocol.Durable, model: unacknowledgedIntent.model,
-            mediaType: unacknowledgedIntent.mediaType, canCancel: false },
-        };
-      }
-      console.error('[MediaGeneration] media generation request failed:', error);
-      markImageEditFailedForSession(sessionId, activeImageEdit?.id);
-      const guidance = buildMediaReferenceFailureGuidance({
-        errorMessage: msg,
-        isImageEdit: Boolean(activeImageEdit),
-        isReferenceError: error instanceof MediaReferenceError,
-      });
-      const errorText = guidance ? `Media generation error: ${msg}\n${guidance}` : `Media generation error: ${msg}`;
-      return { content: [{ type: 'text', text: errorText }], isError: true };
     }
+    emitMediaStatusPollUpdate({ sessionId, toolCallId, details });
   };
 
-  getMcpRuntime().setMediaGenerationHandler(request => {
-    if ((request.tool !== MediaGenerationTool.Image && request.tool !== MediaGenerationTool.Video)
-      || isFixedWatermarkErase(request.tool, request.args)) {
-      return handleMediaGenerationCallback(request);
-    }
-    const sessionId = extractSessionIdFromKey(request.context.sessionKey);
-    const selection = request.context.runId
-      ? undefined
-      : resolveMediaSelectionForSession(resolveMediaOwnerSessionId(request.context.sessionKey, sessionId));
-    return mediaUsage.run({ sessionId: request.context.runId ? null : sessionId,
-      selectionSource: request.tool === MediaGenerationTool.Image ? selection?.imageSource : selection?.videoSource,
-      policyVersion: selection?.policyVersion,
-      mediaType: request.tool === MediaGenerationTool.Image ? 'image' : 'video',
-      action: typeof request.args.action === 'string' ? request.args.action : 'generate',
-      taskId: request.args.taskId, callId: request.context.toolCallId,
-    }, () => handleMediaGenerationCallback(request));
+  // Self-hosted build: image and video generation call the provider configured
+  // in Settings > Model > Local media models with the user's own API key. No
+  // LobsterAI media server, account, plan or credit is involved.
+  const handleMediaGenerationCallback = createLocalMediaGenerationHandler({
+    service: localMediaModels,
+    emitStatus: publishLocalMediaStatus,
+    persistImages: (sessionId, assets) => persistGeneratedImages(sessionId, assets),
+    persistVideos: (sessionId, assets) => persistGeneratedVideos(sessionId, assets),
+    resolveSessionId: sessionKey => extractSessionIdFromKey(sessionKey),
+    getSessionCwd: sessionId => (
+      sessionId ? getCoworkStore().getSession(sessionId, 0)?.cwd?.trim() || undefined : undefined
+    ),
+    getSessionReferences: sessionId => (
+      sessionId ? mediaReferencesBySession.get(sessionId) : undefined
+    ),
+    formatSavedLink: asset => formatPersistedImageLink(asset, t('mediaImageSavedToRecovery')),
+    translate: key => t(key),
   });
+
+  getMcpRuntime().setMediaGenerationHandler(handleMediaGenerationCallback);
 
   const registerMediaTaskForPolling = (tracker: MediaTaskTracker) => {
     rememberMediaTaskOwnership(tracker.ownerAccountKey, tracker.taskId);
@@ -9489,7 +8565,7 @@ if (!gotTheLock) {
         hasCredentials: true,
         cachedUser,
         cachedQuota: persisted?.quota ?? null,
-        cachedModels: persisted?.serverModels ?? null,
+        cachedModels: ENABLE_PLAN_MODELS ? persisted?.serverModels ?? null : [],
         cachedEnterpriseContext,
       };
     } catch (error) {
@@ -9886,6 +8962,9 @@ if (!gotTheLock) {
   });
 
   ipcMain.handle(AuthIpcChannel.GetPricingCatalog, async () => {
+    if (!ENABLE_PLAN_MODELS) {
+      return { success: true, textModels: [], imageModels: [], videoModels: [] };
+    }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), PRICING_CATALOG_REQUEST_TIMEOUT_MS);
     try {
@@ -10797,22 +9876,65 @@ if (!gotTheLock) {
   });
 
   // Media generation IPC handlers
-  ipcMain.handle(CoworkIpcChannel.GetMediaPreferences, async (_event, owner: string) => {
+  const readLocalMediaPreferenceState = () => {
+    const config = localMediaModels.getConfig();
+    const selected = (id?: string) => {
+      if (config.enabled === false) return { mode: 'off' as const };
+      const entry = id ? config.models.find(model => model.id === id) : undefined;
+      return entry
+        ? { mode: 'selected' as const, modelId: entry.id, modelName: entry.label }
+        : { mode: 'off' as const };
+    };
+    return {
+      ownerAccountKey: LOCAL_MEDIA_OWNER_KEY,
+      preferences: {
+        schemaVersion: 1 as const,
+        revision: 0,
+        image: selected(config.imageModelId),
+        video: selected(config.videoModelId),
+      },
+      selection: localMediaModels.turnSelection(),
+    };
+  };
+  ipcMain.handle(CoworkIpcChannel.GetMediaPreferences, async () => {
     try {
-      return { success: true, state: await mediaDefaults.state(owner) };
+      return { success: true, state: readLocalMediaPreferenceState() };
     } catch (error) {
       console.warn('[MediaDefaults] Cannot resolve preferences.', error);
       return { success: false, error: t('mediaPreferencesUnavailable') };
     }
   });
   ipcMain.handle(CoworkIpcChannel.SetMediaPreference, async (
-    _event, owner: string, type: MediaType, preference: MediaPreference,
+    _event, _owner: string, type: MediaType, preference: { mode?: string; modelId?: string },
   ) => {
     try {
-      return { success: true, state: await mediaDefaults.update(owner, type, preference) };
+      const entryId = preference?.mode === 'selected' && typeof preference.modelId === 'string'
+        ? preference.modelId
+        : null;
+      localMediaModels.selectModel(type, entryId);
+      return { success: true, state: readLocalMediaPreferenceState() };
     } catch (error) {
       console.warn('[MediaDefaults] Cannot update preference.', error);
       return { success: false, error: t('mediaPreferencesUnavailable') };
+    }
+  });
+  ipcMain.handle(CoworkIpcChannel.GetLocalMediaModels, async () => {
+    try {
+      return { success: true, config: localMediaModels.getConfig() };
+    } catch (error) {
+      console.error('[LocalMediaModels] failed to read configuration:', error);
+      return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+    }
+  });
+  ipcMain.handle(CoworkIpcChannel.SaveLocalMediaModels, async (_event, config: unknown) => {
+    try {
+      const saved = localMediaModels.saveConfig(config);
+      // A changed model list invalidates any per-session selection snapshot.
+      mediaSelectionBySession.clear();
+      return { success: true, config: saved };
+    } catch (error) {
+      console.error('[LocalMediaModels] failed to save configuration:', error);
+      return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }
   });
   ipcMain.handle(CoworkIpcChannel.GetMediaModels, async (_event, type: 'image' | 'video') => {
@@ -10821,34 +9943,8 @@ if (!gotTheLock) {
         console.warn('[Media:getModels] rejected invalid media type');
         return { success: false, error: 'Invalid media type' };
       }
-      const tokens = getAuthTokens();
-      const requestAccountScope = getCurrentMediaAccountScope();
-      if (!tokens || requestAccountScope === null) {
-        console.warn('[Media:getModels] No auth tokens, skipping');
-        return { success: false, error: t('authLoginRequired') };
-      }
-      const serverBaseUrl = getServerApiBaseUrl();
-      const endpoint = type === 'image' ? '/api/media/images/models' : '/api/media/videos/models';
-      const resp = await fetchWithAuth(`${serverBaseUrl}${endpoint}`);
-      const body = await resp.json() as { code: number; data?: unknown[]; message?: string };
-      if (!isMediaAccountScopeCurrent(requestAccountScope, getCurrentMediaAccountScope())) {
-        return { success: false, error: t('authAccountChanged') };
-      }
-      if (handleEnterpriseAccountContextMismatch(body.code, requestAccountScope)) {
-        return { success: false, error: t('enterpriseAccountContextMismatchMessage') };
-      }
-      if (!resp.ok) return { success: false, error: body.message || `HTTP ${resp.status}` };
-      if (body.code !== 0) return { success: false, error: body.message };
-      const models = (body.data || []).map(model => {
-        const mediaModel = model as { modelId?: string; displayName?: string };
-        const modelId = canonicalizeMediaModelId(mediaModel.modelId);
-        return {
-          ...(model as Record<string, unknown>),
-          modelId,
-          displayName: mediaModelDisplayName(modelId, mediaModel.displayName),
-        };
-      });
-      return { success: true, models };
+      // Self-hosted build: the model list comes from the local configuration.
+      return { success: true, models: localMediaModels.describeModels(type) };
     } catch (e) {
       console.error('[Media:getModels] Error:', e);
       return { success: false, error: e instanceof Error ? e.message : 'Unknown error' };
@@ -11109,7 +10205,7 @@ if (!gotTheLock) {
       return { success: true, state };
     } catch (error) {
       console.error('[AgentBrowserHost] In-app browser action failed:', error);
-      const message = !current() ? t('authAccountChanged') : error instanceof Error ? error.message : 'LobsterAI in-app browser action failed.';
+      const message = !current() ? t('authAccountChanged') : error instanceof Error ? error.message : 'LuxAI in-app browser action failed.';
       return {
         success: false,
         state: {
@@ -11210,7 +10306,7 @@ if (!gotTheLock) {
           const host = getAgentBrowserHost();
           const currentState = host.getState();
           const currentTab = currentState.tabs.find(tab => tab.pageId === currentState.selectedPageId);
-          if (!currentTab) throw new Error('No LobsterAI browser page is open.');
+          if (!currentTab) throw new Error('No LuxAI browser page is open.');
           const nextFactor = action === AgentBrowserHostMenuAction.ZoomOut
             ? currentTab.zoomFactor - AgentBrowserZoom.Step
             : action === AgentBrowserHostMenuAction.ZoomIn
@@ -11601,12 +10697,9 @@ if (!gotTheLock) {
         const turnIsPlan = options.collaborationMode === CoworkCollaborationMode.Plan
           || parsedStartPlan?.kind === PlanSlashCommandKind.Enter
           || containsPlanModePrompt(systemPrompt);
-        let turnMediaSelection = await mediaDefaults.turn({
-          selection: normalizeMediaSelectionState(options.mediaSelection),
-          isPlan: turnIsPlan,
-          explicitSkillIds: options.activeSkillIds,
-          inheritedSkillIds: options.inheritedSkillIds,
-        });
+        let turnMediaSelection = turnIsPlan
+          ? { mode: MediaSelectionMode.None }
+          : localMediaModels.turnSelection();
         if (options.pptCover) turnMediaSelection = applyCoverMediaPolicy(await pptCreationStore.getCatalog(), options.pptCover, turnMediaSelection);
         if (!isMediaAccountScopeSnapshotCurrent(requestAccountScope, getCurrentMediaAccountScope())) {
           return { success: false, error: t('authAccountChanged') };
@@ -12040,12 +11133,7 @@ if (!gotTheLock) {
         // DSH awaits the original promise before activation. A cancelled preparation may never reach DSH.
         if (deferBaseline) void fileBaseline?.catch(() => {});
         const [turnMediaSelection, hydratedContinueMediaReferences] = await Promise.all([
-          mediaDefaults.turn({
-            selection: normalizeMediaSelectionState(options.mediaSelection),
-            isPlan: turnIsPlan,
-            explicitSkillIds: options.activeSkillIds,
-            inheritedSkillIds: options.inheritedSkillIds,
-          }),
+          Promise.resolve(turnIsPlan ? { mode: MediaSelectionMode.None } : localMediaModels.turnSelection()),
           hydrateStagedMediaReferences(options.mediaReferences),
           deferBaseline ? undefined : fileBaseline,
         ]);
@@ -16124,6 +15212,13 @@ if (!gotTheLock) {
   });
 
   ipcMain.handle(AppUpdateIpc.CheckNow, async (_event, options?: { manual?: boolean }) => {
+    if (!ENABLE_APP_UPDATES) {
+      return {
+        success: true,
+        state: getAppUpdateCoordinator().getState(),
+        updateFound: false,
+      };
+    }
     return getAppUpdateCoordinator().checkNow(options);
   });
 
@@ -16516,7 +15611,7 @@ if (!gotTheLock) {
       ...initialWindowBounds,
       minWidth: MIN_APP_WINDOW_WIDTH,
       minHeight: MIN_APP_WINDOW_HEIGHT,
-      title: APP_NAME,
+      title: APP_DISPLAY_NAME,
       icon: getAppIconPath(),
       ...(isMac
         ? {
@@ -17365,11 +16460,8 @@ if (!gotTheLock) {
       catch { console.warn('[UsageTitle] could not persist pending title.'); }
     });
 
-    // Restore legacy media preferences synchronously (fast SQLite read).
-    const database = getStore().getDatabase();
-    const legacyKeys = database.prepare('SELECT key FROM kv WHERE key GLOB ?')
-      .all(MediaDefaultsProtocol.LegacyKey + ':*') as Array<{ key: string }>;
-    mediaDefaults.migrateLegacyPreferences(legacyKeys.map(row => row.key));
+    // Media model selection now lives in the local media model configuration;
+    // legacy per-account preference keys are left untouched but no longer read.
 
     // Defensive recovery: app may be force-closed during execution and leave
     // stale running flags in DB. Normalize them on startup.
@@ -17420,7 +16512,7 @@ if (!gotTheLock) {
         if (typeof persistedStartupAuth.mediaGenerationEntitled === 'boolean') {
           cachedMediaGenerationEntitled = persistedStartupAuth.mediaGenerationEntitled;
         }
-        if (Array.isArray(persistedStartupAuth.serverModels) && persistedStartupAuth.serverModels.length > 0) {
+        if (ENABLE_PLAN_MODELS && Array.isArray(persistedStartupAuth.serverModels) && persistedStartupAuth.serverModels.length > 0) {
           updateServerModelMetadataFromResponse(persistedStartupAuth.serverModels);
           console.log(
             `[Main] startup cache hydrated ${persistedStartupAuth.serverModels.length} server model(s) from SQLite`,
@@ -17823,7 +16915,7 @@ if (!gotTheLock) {
     })();
 
     // Refresh quota & model caches in background (SWR) without delaying window or DSH spawn.
-    if (getAuthTokens()) {
+    if (ENABLE_PLAN_MODELS && getAuthTokens()) {
       const warmupGeneration = authAccountGeneration;
       void runStartupCacheWarmup({
         serverBaseUrl: getServerApiBaseUrl(),
@@ -17918,7 +17010,7 @@ if (!gotTheLock) {
 
     // Windows/Linux cold start: parse deep link from process.argv.
     // The router buffers it because the renderer is not ready yet after createWindow().
-    const coldStartDeepLink = process.argv.find(arg => arg.startsWith('lobsterai://'));
+    const coldStartDeepLink = process.argv.find(arg => arg.startsWith(`${APP_PROTOCOL_SCHEME}://`));
     if (coldStartDeepLink) {
       handleDeepLink(coldStartDeepLink);
     }
@@ -17960,6 +17052,7 @@ if (!gotTheLock) {
       try { getMediaTaskStore().tasks(); }
       catch (error) { console.warn('[MediaGeneration] Media task index compaction failed:', error); }
 
+      const database = getStore().getDatabase();
       void migrateInlineMediaMetadata({
         db: database,
         kv: getStore(),

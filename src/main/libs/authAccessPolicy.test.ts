@@ -82,29 +82,26 @@ afterEach(() => {
 });
 
 describe('authAccessPolicy', () => {
-  test('classifies a fresh installation as login_required and persists the decision', () => {
+  test('never requires login, even for a fresh installation', () => {
     const { db, kv } = createSchemaDb();
     const userDataDir = createTempDir();
 
     const first = resolveAndPersistAuthAccessPolicy(db, kv, { userDataDir });
     expect(first).toEqual({
-      policy: AuthAccessPolicy.LoginRequired,
+      policy: AuthAccessPolicy.LegacyOptional,
       alreadyPersisted: false,
       detectedLegacy: false,
     });
-    expect(kv.get(AuthAccessPolicyStoreKey.Policy)).toBe(AuthAccessPolicy.LoginRequired);
+    expect(kv.get(AuthAccessPolicyStoreKey.Policy)).toBe(AuthAccessPolicy.LegacyOptional);
 
-    // Subsequent usage (privacy agreed, sessions created, auth tokens saved) must NOT flip a new user to legacy.
+    // Later usage must never flip the installation back to a login wall.
     kv.set('privacy_agreed', true);
     kv.set('auth_tokens', { accessToken: 'a', refreshToken: 'r' });
     db.prepare('INSERT INTO cowork_sessions (id) VALUES (?)').run('session-1');
 
     const second = resolveAndPersistAuthAccessPolicy(db, kv, { userDataDir });
-    expect(second).toEqual({
-      policy: AuthAccessPolicy.LoginRequired,
-      alreadyPersisted: true,
-      detectedLegacy: false,
-    });
+    expect(second.policy).toBe(AuthAccessPolicy.LegacyOptional);
+    expect(second.alreadyPersisted).toBe(true);
 
     db.close();
   });

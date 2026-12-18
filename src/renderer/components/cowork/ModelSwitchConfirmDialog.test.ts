@@ -36,7 +36,7 @@ describe('ModelSwitchConfirmDialog', () => {
     expect(html).toContain('z-[10050]');
     expect(html).toContain('切换模型？');
     expect(html).toContain(
-      '此会话已为 DeepSeek Flash 缓存。切换到 DeepSeek Pro 意味着 LobsterAI 会在您发送下一条消息时重新读取整个会话，这会消耗您更多的用量。',
+      '此会话已为 DeepSeek Flash 缓存。切换到 DeepSeek Pro 意味着 LuxAI 会在您发送下一条消息时重新读取整个会话，这会消耗您更多的用量。',
     );
     expect(html).toContain('type="checkbox"');
     expect(html).toContain('不再询问');
@@ -59,7 +59,7 @@ describe('ModelSwitchConfirmDialog', () => {
 
     expect(html).toContain('Switch model?');
     expect(html).toContain(
-      'This conversation is cached for Fast. Switching to Flagship means LobsterAI will re-read the entire conversation when you send your next message, which will consume more usage.',
+      'This conversation is cached for Fast. Switching to Flagship means LuxAI will re-read the entire conversation when you send your next message, which will consume more usage.',
     );
     expect(html).toContain('Don&#x27;t ask again');
     expect(html).toMatch(/<input[^>]*type="checkbox"[^>]*disabled=""/);

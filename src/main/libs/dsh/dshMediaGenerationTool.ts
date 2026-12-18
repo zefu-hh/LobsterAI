@@ -27,7 +27,7 @@ const videoPollSchedule = [
 ];
 const imageTool: DshHostToolDescriptor = {
   name: MediaGenerationTool.Image,
-  description: 'Generate or edit images requested by the user through their LobsterAI image model. List available models with list. Check an existing task with status. Never resubmit a pending task. Only saved files are finished images.',
+  description: 'Generate or edit images requested by the user through their LuxAI image model. List available models with list. Check an existing task with status. Never resubmit a pending task. Only saved files are finished images.',
   timeoutMs: savedImageWaitMs + foregroundWaitMs,
   inputSchema: {
     type: 'object',
@@ -35,8 +35,8 @@ const imageTool: DshHostToolDescriptor = {
       action: { type: 'string', enum: imageActions, description: 'Defaults to generate.' },
       prompt: { type: 'string', description: 'Describe the requested image or edit.' },
       model: { type: 'string', description: 'The selected image model ID.' },
-      imageOperation: { type: 'string', enum: [...Object.values(ImageProcessingOperation), REMOVE_WATERMARK_OPERATION], description: 'Process one existing image. Pick one operation. For a named third-party watermark (e.g. WorkBuddy), use erase_watermark and identify the mark and its location in the prompt. Matting returns a transparent PNG. remove_watermark is the legacy LobsterAI watermark edit.' },
-      eraseTarget: { type: 'string', enum: [LOBSTERAI_WATERMARK_TARGET], description: 'With erase, try the free LobsterAI template for LobsterAI or unspecified watermarks. A template mismatch uses the selected image-editing model at its normal price.' },
+      imageOperation: { type: 'string', enum: [...Object.values(ImageProcessingOperation), REMOVE_WATERMARK_OPERATION], description: 'Process one existing image. Pick one operation. For a named third-party watermark (e.g. WorkBuddy), use erase_watermark and identify the mark and its location in the prompt. Matting returns a transparent PNG. remove_watermark is the legacy LuxAI watermark edit.' },
+      eraseTarget: { type: 'string', enum: [LOBSTERAI_WATERMARK_TARGET], description: 'With erase, try the free LuxAI template for LobsterAI or unspecified watermarks. A template mismatch uses the selected image-editing model at its normal price.' },
       image: { type: 'string', description: 'Reference image file path or URL.' },
       images: { type: 'array', items: { type: 'string' }, description: 'Reference image file paths or URLs.' },
       size: { type: 'string' },
@@ -62,7 +62,7 @@ const imageTool: DshHostToolDescriptor = {
 
 const videoTool: DshHostToolDescriptor = {
   name: MediaGenerationTool.Video,
-  description: 'Generate a video with the selected LobsterAI model. The desktop asks the user to confirm the quote. If it expires or the user declines, end this turn and wait for a new user request. Check status only with a returned task ID. Cancel a queued task only at the user’s request.',
+  description: 'Generate a video with the selected LuxAI model. The desktop asks the user to confirm the quote. If it expires or the user declines, end this turn and wait for a new user request. Check status only with a returned task ID. Cancel a queued task only at the user’s request.',
   timeoutMs: savedVideoWaitMs + foregroundWaitMs,
   inputSchema: {
     type: 'object',
@@ -111,11 +111,11 @@ export function buildDshMediaTurnInstruction(
     && (selection.mode === MediaSelectionMode.Video || selection.mode === MediaSelectionMode.Auto);
   const instructions = [
     'For a LobsterAI or unspecified watermark, use erase with eraseTarget lobsterai_watermark. A match is free, even with image generation off. On template mismatch the desktop handles the model edit in the same call. For a known third-party mark such as WorkBuddy, use erase_watermark directly. Use the saved image if a link has expired. Track any returned task ID.',
-    useImage ? `For an explicit request to generate or edit an image, use ${MediaGenerationTool.Image} with the selected LobsterAI model ${JSON.stringify(image)}.`
-      : 'LobsterAI image generation is unavailable for this turn.',
-    useVideo ? `For an explicit video generation request, use ${MediaGenerationTool.Video} with the selected LobsterAI model ${JSON.stringify(video)}. List its capabilities before generation. The desktop collects confirmation and verifies the saved file. Once status returns its file link, reply with that exact link. Use shell or file tools only for further work the user explicitly requests.`
-      : 'LobsterAI video generation is unavailable for this turn.',
-    'A preference alone does not authorize spending credits. Do not use another paid provider. Generate one output unless requested otherwise. Use status for an existing task and never resubmit a pending task.',
+    useImage ? `For an explicit request to generate or edit an image, use ${MediaGenerationTool.Image} with the locally configured image model ${JSON.stringify(image)}. Generation calls the configured provider directly with the user's own API key.`
+      : `No image model is configured locally. Tell the user to add one in Settings > Model > Local media models before generating images. Do not use ${MediaGenerationTool.Image}.`,
+    useVideo ? `For an explicit video generation request, use ${MediaGenerationTool.Video} with the locally configured video model ${JSON.stringify(video)}. List its capabilities before generation. A video task returns a task ID; poll it with action=status until it succeeds.`
+      : `No video model is configured locally. Tell the user to add one in Settings > Model > Local media models before generating videos. Do not use ${MediaGenerationTool.Video}.`,
+    'Do not use another paid provider. Generate one output unless requested otherwise. Use status for an existing task and never resubmit a pending task.',
   ];
   const references = refs?.filter(ref => (useVideo || (useImage && ref.mediaType === 'image')) && (ref.localPath || ref.remoteUrl))
     .map(ref => ({ token: ref.token, mediaType: ref.mediaType, role: ref.role, source: ref.localPath || ref.remoteUrl }));
@@ -133,7 +133,7 @@ export function createDshMediaGenerationProvider(
     async execute(tool, args, context) {
       if ((tool !== MediaGenerationTool.Image && tool !== MediaGenerationTool.Video && tool !== SkinToolName.Manage)
         || !context.coworkSessionId?.trim() || !context.callId?.trim()) {
-        throw new Error('Media generation requires a bound LobsterAI conversation and tool call.');
+        throw new Error('Media generation requires a bound LuxAI conversation and tool call.');
       }
       const request: MediaGenerationRequest = {
         tool, args, signal: context.signal,

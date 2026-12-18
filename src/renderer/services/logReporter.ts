@@ -348,7 +348,7 @@ export const reportYdAnalyzer = async (
   }
 
   if (!params.action.startsWith(LogReporterActionPrefix.LobsterAI)) {
-    writeReporterLog('warn', 'skipped an event without the LobsterAI action prefix');
+    writeReporterLog('warn', 'skipped an event without the LuxAI action prefix');
     return false;
   }
 

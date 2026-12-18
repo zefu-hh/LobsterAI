@@ -145,7 +145,7 @@ function createInMemoryStore(initialSession: DshAdapterSessionRecord): {
       revision: 1,
       updatedAt: Date.now(),
       lastSource: ContinuityCapsuleSource.PostRun,
-      currentObjective: 'Migrate LobsterAI from OpenClaw to DSH',
+      currentObjective: 'Migrate LuxAI from OpenClaw to DSH',
       userConstraints: ['Keep user data safe'],
       decisions: ['Use App-Owned Profile'],
       completedFacts: ['Built DSH 0.2.2-rc.5 runtime'],
@@ -610,7 +610,7 @@ describe('DshRuntimeAdapter', () => {
         sessionTitle: { desktopTitle: nativeTitle },
       }));
       expect(sentText).toContain('<previous_conversation_context>');
-      expect(sentText).toContain('Migrate LobsterAI from OpenClaw to DSH');
+      expect(sentText).toContain('Migrate LuxAI from OpenClaw to DSH');
       expect(sentText).toContain('Old request');
       expect(sentText).toContain('Continue where we left off');
       expect(fakeClient.createSession).toHaveBeenCalledOnce();
@@ -1312,7 +1312,7 @@ describe('DshRuntimeAdapter', () => {
     const emitted: CoworkMessage[] = [];
     adapter.on('message', (_sid, msg) => emitted.push(msg));
 
-    const localPath = '/Users/demo/Library/Application Support/LobsterAI/cowork-image-originals/sess/abc.png';
+    const localPath = '/Users/demo/Library/Application Support/LuxAI/cowork-image-originals/sess/abc.png';
     await adapter.startSession('cw-im-img', '请查看这张图片。', {
       userMessageContent: '',
       imageAttachments: [
@@ -1802,7 +1802,7 @@ describe('DshRuntimeAdapter', () => {
     expect(toolResult?.metadata?.subagentRunId).toBe('dsh:child-blog-1');
   });
 
-  test('translates LobsterAI /goal syntax to DSH parseGoalCommand grammar for fresh, active, and complete goals', () => {
+  test('translates LuxAI /goal syntax to DSH parseGoalCommand grammar for fresh, active, and complete goals', () => {
     const activeGoal: CoworkGoal = {
       id: 'goal-1',
       objective: 'Old goal',
@@ -5090,7 +5090,7 @@ describe('DshRuntimeAdapter', () => {
             turn: 2,
             reason: {
               kind: 'error',
-              error: { code: 'CONTEXT_WINDOW_EXCEEDED', message: 'LobsterAI context preflight: exceeds' },
+              error: { code: 'CONTEXT_WINDOW_EXCEEDED', message: 'LuxAI context preflight: exceeds' },
             },
           },
         },

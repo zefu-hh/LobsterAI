@@ -2051,7 +2051,7 @@ export class DshHostManager extends EventEmitter {
         }
         if (!this.webSearchHandler) {
           res.writeHead(503, { 'content-type': 'application/json' });
-          res.end(JSON.stringify({ error: 'LobsterAI in-app web search handler is not registered' }));
+          res.end(JSON.stringify({ error: 'LuxAI in-app web search handler is not registered' }));
           return;
         }
         const maxResults = typeof body.maxResults === 'number' && Number.isFinite(body.maxResults)

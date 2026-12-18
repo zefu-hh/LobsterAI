@@ -225,7 +225,7 @@ describe('composer outside dismissal', () => {
 });
 
 describe('companion window creation', () => {
-  const env = { preloadPath: '/app/preload.js', rendererDirectory: '/app/renderer', title: 'LobsterAI' };
+  const env = { preloadPath: '/app/preload.js', rendererDirectory: '/app/renderer', title: 'LuxAI' };
   const create = (surface: DesktopCompanionSurface, bounds = { x: 0, y: 0, width: 100, height: 100 }): BrowserWindowConstructorOptions => {
     windowOptions.length = 0;
     windowInstances.length = 0;

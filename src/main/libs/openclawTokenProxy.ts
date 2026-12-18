@@ -970,7 +970,7 @@ function buildUpstreamRequestFailureBody(error: unknown): string {
   }
   return JSON.stringify({
     error: {
-      message: `LobsterAI proxy upstream request failed: net::${netErrorName}`,
+      message: `LuxAI proxy upstream request failed: net::${netErrorName}`,
       type: PROXY_UPSTREAM_NETWORK_ERROR_TYPE,
       code: netErrorName,
     },

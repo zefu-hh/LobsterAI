@@ -20,6 +20,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { ENABLE_PLAN_MODELS } from '../../shared/localBuild';
 import { ModelPresetId } from '../../shared/modelPresets/constants';
 import { getProviderIcon, ProviderIconId } from '../providers/uiRegistry';
 import { authService } from '../services/auth';
@@ -106,7 +107,7 @@ const DROPDOWN_BORDER_HEIGHT = 2;
 const HOVER_CARD_WIDTH = 220;
 const HOVER_CARD_VIEWPORT_MARGIN = 8;
 const HOVER_CLOSE_DELAY = 180;
-const THINKING_MENU_WIDTH = 210;
+const THINKING_MENU_WIDTH = 260;
 const CONTEXT_WINDOW_MENU_WIDTH = HOVER_CARD_WIDTH;
 // Cascaded popovers sit flush against their anchor: no gap that makes the stack
 // look disconnected, and no overlap that makes the panels look stacked.
@@ -639,7 +640,13 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   const { isLoggedIn } = auth;
   const accountConnectionState = getAccountConnectionState(auth);
   const serverModelLoadStatus = useSelector((state: RootState) => state.model.serverModelLoadStatus);
-  const availableModels = useSelector((state: RootState) => state.model.availableModels);
+  const rawAvailableModels = useSelector((state: RootState) => state.model.availableModels);
+  const availableModels = React.useMemo(
+    () => (ENABLE_PLAN_MODELS
+      ? rawAvailableModels
+      : rawAvailableModels.filter(model => !model.isServerModel && model.providerKey !== ProviderName.LobsteraiServer)),
+    [rawAvailableModels],
+  );
   const connectionState = getModelConnectionState(
     auth,
     serverModelLoadStatus,
@@ -770,7 +777,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
 
   // Refresh access and campaign metadata whenever the picker opens.
   React.useEffect(() => {
-    if (isOpen && isLoggedIn) void authService.refreshServerModels();
+    if (ENABLE_PLAN_MODELS && isOpen && isLoggedIn) void authService.refreshServerModels();
   }, [isOpen, isLoggedIn]);
 
   // Lazy-refresh third-party DSH plugin models (10s TTL) when the picker opens so
@@ -797,7 +804,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
 
   // Refresh at campaign boundaries while the picker remains open.
   React.useEffect(() => {
-    if (!isOpen || !isLoggedIn) return;
+    if (!ENABLE_PLAN_MODELS || !isOpen || !isLoggedIn) return;
     const now = Date.now();
     const nextBoundary = availableModels.flatMap(model => model.limitedFree
       ? [model.limitedFreeStartAt, model.limitedFreeEndAt] : [])
@@ -1217,7 +1224,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
 
   // 如果没有可用模型，显示提示
   if (availableModels.length === 0) {
-    if (connectionState) {
+    if (ENABLE_PLAN_MODELS && connectionState) {
       return (
         <AccountConnectionNotice
           state={connectionState}
@@ -1227,7 +1234,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         />
       );
     }
-    if (showSelectedModelUnavailableFallback) {
+    if (ENABLE_PLAN_MODELS && showSelectedModelUnavailableFallback) {
       return (
         <div ref={containerRef} className="relative cursor-wait">
           <Tooltip content={triggerLabel} position={TooltipPosition.Top} delay={300} multiline disabled={!iconOnly}>
@@ -1249,7 +1256,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       );
     }
 
-    if (shouldRenderPlanModelLoginPrompt(availableModels.length, isLoggedIn)) {
+    if (ENABLE_PLAN_MODELS && shouldRenderPlanModelLoginPrompt(availableModels.length, isLoggedIn)) {
       return (
         <div ref={containerRef} className="relative">
           <Tooltip
@@ -1868,7 +1875,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
           )}
           {!iconOnly && isPluginModelSelected && (
             <span
-              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-indigo-500/[0.09] px-1.5 text-[11px] font-medium leading-none text-indigo-700 ring-1 ring-inset ring-indigo-600/[0.12] dark:bg-indigo-400/[0.12] dark:text-indigo-200 dark:ring-indigo-300/[0.18]"
+              className="inline-flex min-h-5 shrink-0 items-center justify-center gap-1 rounded-md bg-indigo-500/[0.09] px-1.5 py-0.5 text-[11px] font-medium leading-4 text-indigo-700 ring-1 ring-inset ring-indigo-600/[0.12] dark:bg-indigo-400/[0.12] dark:text-indigo-200 dark:ring-indigo-300/[0.18]"
               title={customProviderName
                 ? `${i18nService.t('modelGroupDshPlugin')} · ${customProviderName}`
                 : i18nService.t('modelGroupDshPlugin')}
@@ -1880,14 +1887,14 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
               {showCustomProviderName && (
                 <>
                   <span className="shrink-0 opacity-50" aria-hidden="true">·</span>
-                  <span className="min-w-0 max-w-[80px] truncate">{customProviderName}</span>
+                  <span className="shrink-0 whitespace-nowrap">{customProviderName}</span>
                 </>
               )}
             </span>
           )}
           {!iconOnly && isCustomModelSelected && (
             <span
-              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-emerald-600/[0.07] px-1.5 text-[11px] font-medium leading-none text-emerald-800 ring-1 ring-inset ring-emerald-700/[0.08] dark:bg-emerald-400/[0.08] dark:text-emerald-200 dark:ring-emerald-300/[0.12]"
+              className="inline-flex min-h-5 shrink-0 items-center justify-center gap-1 rounded-md bg-emerald-600/[0.07] px-1.5 py-0.5 text-[11px] font-medium leading-4 text-emerald-800 ring-1 ring-inset ring-emerald-700/[0.08] dark:bg-emerald-400/[0.08] dark:text-emerald-200 dark:ring-emerald-300/[0.12]"
               title={customProviderName
                 ? `${i18nService.t('modelGroupUser')} · ${customProviderName}`
                 : i18nService.t('modelGroupUser')}
@@ -1899,7 +1906,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
               {showCustomProviderName && (
                 <>
                   <span className="shrink-0 opacity-50" aria-hidden="true">·</span>
-                  <span className="min-w-0 max-w-[80px] truncate">{customProviderName}</span>
+                  <span className="shrink-0 whitespace-nowrap">{customProviderName}</span>
                 </>
               )}
             </span>

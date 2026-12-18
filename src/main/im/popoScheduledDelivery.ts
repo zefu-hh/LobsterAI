@@ -53,7 +53,7 @@ export function readPopoScheduleDelivery(
 const LEGACY_AT_LINE = /(?:^|\n)\[AT:([^\]\r\n]+)\]\s*$/;
 
 export function scheduledPopoInstruction(delivery: ScheduledTaskDelivery): string {
-  return 'LobsterAI will deliver your final text to the configured POPO group. Write the reminder itself; no send tool or connector setup is needed. '
+  return 'LuxAI will deliver your final text to the configured POPO group. Write the reminder itself; no send tool or connector setup is needed. '
     + (delivery.popoAtUids?.length ? 'The selected members will be mentioned automatically.'
       : 'Only if the task explicitly asks to mention specific members, end the message with [AT:uid1,uid2] using their exact account addresses or numeric AppIDs from the task. Do not invent accounts.');
 }

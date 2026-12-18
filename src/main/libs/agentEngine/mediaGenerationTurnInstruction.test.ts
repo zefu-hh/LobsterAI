@@ -42,14 +42,14 @@ describe('buildMediaGenerationTurnInstruction', () => {
     expect(instruction).not.toContain('you must call the lobsterai_image_generate tool exactly once');
   });
 
-  test('stops a skin workflow without an available LobsterAI image route', () => {
+  test('stops a skin workflow without an available LuxAI image route', () => {
     const instruction = buildMediaGenerationTurnInstruction(undefined, false, SkinWorkflowKind.SkinPack);
-    expect(instruction).toContain('needs an available LobsterAI image model');
+    expect(instruction).toContain('needs an available LuxAI image model');
     expect(instruction).not.toContain('image_generate');
     expect(instruction).not.toContain('create_draft');
   });
 
-  test('uses the LobsterAI image route for auto media selection', () => {
+  test('uses the LuxAI image route for auto media selection', () => {
     const instruction = buildMediaGenerationTurnInstruction(
       { mode: 'auto', imageModelId: 'image-model' },
       false,
@@ -61,10 +61,10 @@ describe('buildMediaGenerationTurnInstruction', () => {
     expect(instruction).not.toContain('OpenClaw-native image_generate tool');
   });
 
-  test('preserves the media-skill fallback when LobsterAI tools are unavailable', () => {
+  test('preserves the media-skill fallback when LuxAI tools are unavailable', () => {
     const instruction = buildMediaGenerationTurnInstruction(undefined, true);
 
-    expect(instruction).toContain('LobsterAI media generation tools - NOT AVAILABLE');
+    expect(instruction).toContain('LuxAI media generation tools - NOT AVAILABLE');
     expect(instruction).toContain('You may use it');
   });
 });

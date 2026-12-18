@@ -70,6 +70,8 @@ type ProviderModelConfig = {
   supportsImage?: boolean;
   supportsVideo?: boolean;
   supportsThinking?: boolean;
+  thinkingConfig?: ModelThinkingConfig;
+  requestCapabilities?: LobsterAIRequestCapability[];
   contextWindow?: number;
   maxTokens?: number;
   customParams?: Record<string, unknown>;
@@ -82,6 +84,8 @@ type ProviderModelInputConfig = {
   supportsImage?: boolean;
   supportsVideo?: boolean;
   supportsThinking?: boolean;
+  thinkingConfig?: ModelThinkingConfig;
+  requestCapabilities?: LobsterAIRequestCapability[];
   contextWindow?: number;
   maxTokens?: number;
   customParams?: Record<string, unknown>;

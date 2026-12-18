@@ -21,6 +21,7 @@ import {
   HomeShowcaseCategoryId,
   type HomeShowcasePrimaryEntryId,
 } from '../../../shared/homeShowcase/constants';
+import { ENABLE_ACCOUNT_UI, ENABLE_BILLING_UI, ENABLE_PROMO_UI } from '../../../shared/localBuild';
 import { OpenClawEnginePhase } from '../../../shared/openclawEngine/constants';
 import { isPptOutlineSystemPrompt } from '../../../shared/pptCreation/outline';
 import startupCreditEntryGiftUrl from '../../assets/startup-credit-entry-gift.svg';
@@ -1068,7 +1069,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
             )}
           </div>
           <div className="non-draggable flex min-w-0 items-center">
-            {!isEnterpriseAccount && startupCreditEntry.available && (
+            {ENABLE_BILLING_UI && !isEnterpriseAccount && startupCreditEntry.available && (
               <button
                 type="button"
                 onClick={() => openStartupCreditCampaign()}
@@ -1085,12 +1086,14 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                 </span>
               </button>
             )}
-            <DailyCheckInHeaderEntry
-              enabled={!isEnterpriseAccount}
-              suppressed={!startupCreditEntry.resolved
-                || startupCreditEntry.available}
-            />
-            <HomeCreditsBadge />
+            {ENABLE_PROMO_UI && (
+              <DailyCheckInHeaderEntry
+                enabled={!isEnterpriseAccount}
+                suppressed={!startupCreditEntry.resolved
+                  || startupCreditEntry.available}
+              />
+            )}
+            {ENABLE_ACCOUNT_UI && <HomeCreditsBadge />}
           </div>
         </div>
       )}
@@ -1307,7 +1310,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                             }}
                             onSelectPptDraft={handleSelectPptDraft}
                           />
-                          <CreditsResetCampaignFloat />
+                          {ENABLE_PROMO_UI && <CreditsResetCampaignFloat />}
                         </div>
                       </>
                     )}

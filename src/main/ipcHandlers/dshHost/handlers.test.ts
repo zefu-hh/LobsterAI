@@ -1955,7 +1955,7 @@ describe('registerDshHostHandlers live HMR Typert RPC path', () => {
       { id: 'pi-plus', name: 'Pi+模式', order: 6, isDefault: false },
       { id: 'standard', name: 'standard', order: 1, isDefault: false },
       { id: 'broken-mode', name: 'Broken', order: 1, broken: 'missing', isDefault: false },
-      { id: 'lobsterai', name: 'LobsterAI', order: 0, isDefault: true },
+      { id: 'lobsterai', name: 'LuxAI', order: 0, isDefault: true },
       { id: 'pi', name: 'Pi 模式', order: 5, isDefault: false },
     ]);
     const listPluginSkills = vi.fn(async () => [
@@ -1991,7 +1991,7 @@ describe('registerDshHostHandlers live HMR Typert RPC path', () => {
 
     // Built-in DSH developer presets alone do not count as third-party presets.
     listAgentPresets.mockResolvedValueOnce([
-      { id: 'lobsterai', name: 'LobsterAI', order: 0, isDefault: true },
+      { id: 'lobsterai', name: 'LuxAI', order: 0, isDefault: true },
       { id: 'standard', name: 'standard', order: 1, isDefault: false },
       { id: 'chat', order: 2, isDefault: false },
       { id: 'ptc', name: 'ptc', order: 3, isDefault: false },

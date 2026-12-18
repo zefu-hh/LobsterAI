@@ -137,7 +137,7 @@ import {
 } from './agentBrowserPageRetention';
 
 const ELECTRON_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
-  + '(KHTML, like Gecko) LobsterAI/2026.10.19 Chrome/150.0.7871.250 Electron/43.5.0 Safari/537.36';
+  + '(KHTML, like Gecko) LuxAI/2026.10.19 Chrome/150.0.7871.250 Electron/43.5.0 Safari/537.36';
 const CHROME_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
   + '(KHTML, like Gecko) Chrome/150.0.7871.250 Safari/537.36';
 

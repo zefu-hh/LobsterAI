@@ -242,7 +242,7 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: unified native web_sear
           if (llmPhase === 'plan-search') {
             if (step === 0) {
               sendSseChunks(res, makeToolCallSse('call-plan-search', 'web_search', {
-                queries: ['LobsterAI plan model search'],
+                queries: ['LuxAI plan model search'],
               }));
               return;
             }
@@ -374,7 +374,7 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: unified native web_sear
           providers: [
             {
               id: 'lobsterai-server',
-              displayName: 'LobsterAI Plan',
+              displayName: 'LuxAI Plan',
               api: 'openai-completions',
               baseURL: `${mockLlm.origin}/v1`,
               apiKey: 'plan-proxy-key',
@@ -437,7 +437,7 @@ describe.skipIf(!HAS_DSH_RUNTIME)('Real DSH Runtime E2E: unified native web_sear
         expect(turn1System).not.toMatch(/<name>\s*web-search\s*<\/name>/);
 
         expect(deepSeekSearchCalls).toHaveLength(0);
-        expect(browserBridgeCalls).toEqual([{ query: 'LobsterAI plan model search', maxResults: 10 }]);
+        expect(browserBridgeCalls).toEqual([{ query: 'LuxAI plan model search', maxResults: 10 }]);
 
         const planToolOutput = extractToolResultText(turn1Req1);
         expect(planToolOutput).toContain('In-App Browser Verified Hit');

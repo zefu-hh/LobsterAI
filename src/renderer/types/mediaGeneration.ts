@@ -14,6 +14,11 @@ export interface MediaModel {
   description?: string;
   unitCredits?: number;
   unitLabel?: string;
+  /** Local media models (self-hosted build). */
+  enabled?: boolean;
+  hasApiKey?: boolean;
+  upstreamModelId?: string;
+  baseUrl?: string;
 }
 
 export interface MediaQuotaStatus {

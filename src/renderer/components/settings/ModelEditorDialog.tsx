@@ -9,14 +9,17 @@ import {
 import React, { useState } from 'react';
 
 import {
+  CUSTOM_MODEL_THINKING_LEVEL_CHOICES,
   findKimiK3ReservedCustomParamKeys,
   ModelRuntimeProfile,
   ModelRuntimeProfileSource,
+  ModelThinkingLevel,
   OpenClawApi,
   resolveModelRuntimeProfile,
 } from '../../../shared/providers';
 import { isCustomProvider } from '../../config';
 import { i18nService } from '../../services/i18n';
+import { getModelThinkingLevelLabel } from '../modelSelector/ModelThinkingMenu';
 import {
   CONTEXT_WINDOW_PRESETS,
   getEffectiveApiFormat,
@@ -38,6 +41,10 @@ export interface ModelEditorDialogProps {
   setNewModelSupportsImage: (v: boolean) => void;
   newModelSupportsThinking: boolean;
   setNewModelSupportsThinking: (v: boolean) => void;
+  newModelThinkingLevels: ModelThinkingLevel[];
+  setNewModelThinkingLevels: React.Dispatch<React.SetStateAction<ModelThinkingLevel[]>>;
+  newModelDefaultThinkingLevel: ModelThinkingLevel;
+  setNewModelDefaultThinkingLevel: React.Dispatch<React.SetStateAction<ModelThinkingLevel>>;
   newModelContextWindow: string;
   setNewModelContextWindow: (v: string) => void;
   newModelMaxTokens: string;
@@ -84,6 +91,10 @@ const ModelEditorDialog: React.FC<ModelEditorDialogProps> = ({
   setNewModelSupportsImage,
   newModelSupportsThinking,
   setNewModelSupportsThinking,
+  newModelThinkingLevels,
+  setNewModelThinkingLevels,
+  newModelDefaultThinkingLevel,
+  setNewModelDefaultThinkingLevel,
   newModelContextWindow,
   setNewModelContextWindow,
   newModelMaxTokens,
@@ -245,6 +256,73 @@ const ModelEditorDialog: React.FC<ModelEditorDialogProps> = ({
               <p className={`mt-1 ${SETTINGS_META_TEXT} text-muted`}>
                 {i18nService.t('modelCapabilitiesHint')}
               </p>
+              {newModelSupportsThinking && (
+                <div className="mt-3 rounded-xl border border-border-subtle bg-surface/60 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-foreground">
+                      {i18nService.t('modelThinkingStrength')}
+                    </span>
+                    <span className={`${SETTINGS_META_TEXT} text-muted`}>
+                      {i18nService.t('modelThinkingConfigHint')}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {CUSTOM_MODEL_THINKING_LEVEL_CHOICES.map(level => {
+                      const active = newModelThinkingLevels.includes(level);
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={active}
+                          onClick={() => {
+                            const next = active
+                              ? newModelThinkingLevels.filter(item => item !== level)
+                              : [...newModelThinkingLevels, level];
+                            setNewModelThinkingLevels(next);
+                            if (next.length > 0 && !next.includes(newModelDefaultThinkingLevel)) {
+                              setNewModelDefaultThinkingLevel(next.find(item => item !== ModelThinkingLevel.Off) ?? next[0]);
+                            }
+                            clearError();
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors ${
+                            active
+                              ? 'border-primary/40 bg-primary-muted text-primary'
+                              : 'border-border bg-surface text-secondary hover:bg-surface-raised hover:text-foreground'
+                          }`}
+                        >
+                          {getModelThinkingLevelLabel(level)}
+                          {active && <CheckIcon className="h-3 w-3" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <label
+                      htmlFor={`${activeProvider}-thinkingDefault`}
+                      className="text-xs font-medium text-foreground"
+                    >
+                      {i18nService.t('modelThinkingDefaultLevel')}
+                    </label>
+                    <select
+                      id={`${activeProvider}-thinkingDefault`}
+                      value={newModelDefaultThinkingLevel}
+                      disabled={newModelThinkingLevels.length === 0}
+                      onChange={(e) => {
+                        setNewModelDefaultThinkingLevel(e.target.value as ModelThinkingLevel);
+                        clearError();
+                      }}
+                      className="rounded-lg border border-border bg-surface-inset px-2 py-1 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30 disabled:opacity-50"
+                    >
+                      {newModelThinkingLevels.map(level => (
+                        <option key={level} value={level}>
+                          {getModelThinkingLevelLabel(level)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Context Window & Max Output Tokens side-by-side */}

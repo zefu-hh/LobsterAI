@@ -57,7 +57,7 @@ describe('AppUpdateModal', () => {
     expect(html).toContain('app-update-dialog');
     expect(html).toContain('data-has-notes="true"');
     expect(html).toContain('更新已就绪');
-    expect(html).toContain('LobsterAI 2026.11.25');
+    expect(html).toContain('LuxAI 2026.11.25');
     expect(html).toContain('v2026.11.18');
     expect(html).toContain('v2026.11.25');
     expect(html).toContain('发布于 2026-11-25');

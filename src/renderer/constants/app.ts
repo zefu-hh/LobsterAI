@@ -1,3 +1,3 @@
-export const APP_NAME = 'LobsterAI';
-export const APP_ID = 'lobsterai';
-export const EXPORT_FORMAT_TYPE = 'lobsterai.providers';
+export const APP_NAME = 'LuxAI';
+export const APP_ID = 'luxai';
+export const EXPORT_FORMAT_TYPE = 'luxai.providers';

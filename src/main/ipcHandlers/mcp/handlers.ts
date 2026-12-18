@@ -245,7 +245,7 @@ async function requestNativeMcpOAuthToken(options: NativeLoginOptions) {
   signal.throwIfAborted();
   const receivedPage = new URL(serverUrl).origin === 'https://mcp.notion.com'
     ? await renderNotionOAuthCallbackPage()
-    : '<html><body><h3>Authorization complete. You may close this tab and return to LobsterAI.</h3></body></html>';
+    : '<html><body><h3>Authorization complete. You may close this tab and return to LuxAI.</h3></body></html>';
   let expectedState: string | undefined;
   let resolveCallback!: (params: { code: string; state: string }) => void;
   let rejectCallback!: (error: Error) => void;
@@ -743,7 +743,7 @@ export function registerMcpHandlers(deps: McpHandlerDeps): void {
         const sessionKey = deps.getAuthSessionKey?.();
         const getAccessToken = () => sessionKey && deps.getAuthSessionKey?.() === sessionKey
           ? deps.getAuthTokens?.()?.accessToken : undefined;
-        if (!getAccessToken()) throw new Error(`请先登录 LobsterAI，再连接${provider.name}`);
+        if (!getAccessToken()) throw new Error(`请先登录 LuxAI，再连接${provider.name}`);
         await runMarketplaceLogin({
           provider,
           oauthManager, serverId: id, getAccessToken, signal: controller.signal, openExternal: openAuthorizationUrl,

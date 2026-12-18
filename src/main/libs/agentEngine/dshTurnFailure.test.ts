@@ -212,7 +212,7 @@ describe('formatDshTurnFailure', () => {
     });
   });
 
-  test('resolves LobsterAI plan model source only for LobsterAI providers', () => {
+  test('resolves LuxAI plan model source only for LobsterAI providers', () => {
     expect(resolveDshModelErrorSource('lobsterai-server')).toBe(CoworkErrorModelSource.LobsterAIPlan);
     expect(resolveDshModelErrorSource('lobster')).toBe(CoworkErrorModelSource.LobsterAIPlan);
     expect(resolveDshModelErrorSource('deepseek')).toBeUndefined();

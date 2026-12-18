@@ -56,7 +56,7 @@ export function ConnectorDialogPanel(props: PanelProps) {
       </button>}
       <div className="flex flex-col items-center gap-4 pt-4 text-center">
         <div className="flex items-center gap-2">
-          <img src="logo.png" alt="LobsterAI" className="h-12 w-12 rounded-xl" />
+          <img src="logo.png" alt="LuxAI" className="h-12 w-12 rounded-xl" />
           <EllipsisHorizontalIcon aria-hidden="true" className="h-9 w-9 text-border" />
           <McpIconTile icon={props.icon} className="h-12 w-12 rounded-xl" />
         </div>

@@ -103,7 +103,7 @@ describe('CompanionQuickAnswerService real local loopback proxy E2E', () => {
     }
   });
 
-  test('routes LobsterAI Plan (enterprise) through local loopback proxy with JWT, enterprise headers, and 401 refresh', async () => {
+  test('routes LuxAI Plan (enterprise) through local loopback proxy with JWT, enterprise headers, and 401 refresh', async () => {
     const loopbackSecret = 'loopback-secret-for-e2e-test-0123456789abcdef';
     const upstreamRequests: RecordedRequest[] = [];
     let currentAccessToken = 'expired-user-jwt';
@@ -762,7 +762,7 @@ describe('CompanionQuickAnswerService real local loopback proxy E2E', () => {
         mode: AgentDraftMode.Polish,
         name: '主 Agent',
         goal: '主 Agent',
-        existingInstructions: '你的名字是 LobsterAI',
+        existingInstructions: '你的名字是 LuxAI',
         language: AgentDraftLanguage.Zh,
       },
       {

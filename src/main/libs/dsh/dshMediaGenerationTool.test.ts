@@ -11,7 +11,7 @@ vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn().mockResolvedValue(u
 const name = MediaGenerationTool.Image;
 const context = { agentId: 'artist', coworkSessionId: 'conversation', callId: 'call-1' };
 
-describe('LobsterAI media generation in dsh', () => {
+describe('LuxAI media generation in dsh', () => {
   test('uses the bound conversation and native call ID, preserving the desktop response', async () => {
     const response = { content: [{ type: 'text', text: 'Task 1' }], details: { taskId: '1', status: 'pending' } };
     const submit = vi.fn().mockResolvedValue(response);

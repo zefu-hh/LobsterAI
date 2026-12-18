@@ -18,7 +18,7 @@ async function options() {
   const controller = new AbortController();
   controllers.push(controller);
   return { controller, config: { ...getNeteaseMailOAuthConfig(false, { LOBSTER_NETEASE_MAIL_CLIENT_ID: 'client-test' })!, redirectUri: `http://localhost:${port}/oauth/callback` },
-    signal: controller.signal, callbackText: 'Return to LobsterAI', fetch: vi.fn<typeof fetch>(async () => Response.json(token)) };
+    signal: controller.signal, callbackText: 'Return to LuxAI', fetch: vi.fn<typeof fetch>(async () => Response.json(token)) };
 }
 function callbackUrl(auth: URL, state = auth.searchParams.get('state')!) {
   const url = new URL(auth.searchParams.get('redirect_uri')!);

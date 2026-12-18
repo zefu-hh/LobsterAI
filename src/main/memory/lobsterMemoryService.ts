@@ -33,7 +33,7 @@ export type WorkspaceFileName = typeof WorkspaceFileName[keyof typeof WorkspaceF
 export const MEMORY_DAILY_DIR_NAME = 'memory';
 export const MEMORY_FTS_DB_NAME = 'memory-fts.sqlite';
 const MEMORY_FTS_SCHEMA_VERSION = 2;
-const MANAGED_AGENTS_MARKER = '<!-- LobsterAI managed:';
+const MANAGED_AGENTS_MARKER = '<!-- LuxAI managed:';
 const MANAGED_HEADING_RE = /^#{1,2}\s+(?:Managed\b|LobsterAI\b|Editing Existing\b|Scheduled Task|Message [Dd]elivery|Subagent|Skills?\b|Web Search|Memory Policy|Browser\b|Media\b|Stale managed)/i;
 const MEMORY_HEADER = '# User Memories';
 
@@ -551,7 +551,7 @@ export function stripLegacyDreamingPromotions(content: string): StripLegacyDream
 
 /**
  * Strips legacy OpenClaw managed sections (`<!-- LOBSTERAI_MANAGED_START -->...`
- * or `<!-- LobsterAI managed: ... -->` tail) and stock OpenClaw workspace/tools
+ * or `<!-- LuxAI managed: ... -->` tail) and stock OpenClaw workspace/tools
  * boilerplate from a migrated `AGENTS.md` file so only user-authored
  * instructions remain.
  */

@@ -22,7 +22,7 @@ export const buildSkinPackInstruction = (selection?: CoworkMediaSelection, refs?
     if (imageGenerationDisabled) {
       return 'Image generation is disabled by the user. Ask the user to enable it before creating skin assets.';
     }
-    return 'The AI Skin Designer needs an available LobsterAI image model. Explain this requirement and stop before creating or billing a skin.';
+    return 'The AI Skin Designer needs an available LuxAI image model. Explain this requirement and stop before creating or billing a skin.';
   }
 
   const lines = [
@@ -111,7 +111,7 @@ export const MANAGED_MEDIA_GENERATION_POLICY_PROMPT = [
   '- For ambiguous requests, clarify the intended deliverable before invoking a paid media tool.',
   '- Default image calls produce one image. Extra attempts (including retries) share the root turn budget and require confirmation. Do not bypass this with subagents or another tool.',
   '- Every video submission requires explicit user confirmation, enforced by the native tool before it submits a paid request. Call the requested video tool to present that confirmation; do not ask a separate confirmation question. Cancellation is final for that attempt; do not retry automatically.',
-  '- Use the image/video model named in the session\'s "[LobsterAI media availability]" note when one is given.',
+  '- Use the image/video model named in the session\'s "[LuxAI media availability]" note when one is given.',
 ].join('\n');
 
 export const buildMediaGenerationTurnInstruction = (
@@ -126,7 +126,7 @@ export const buildMediaGenerationTurnInstruction = (
   if (!selection || selection.mode === 'none') {
     if (hasMediaSkillActive) {
       return [
-        '[LobsterAI media generation tools - NOT AVAILABLE]',
+        '[LuxAI media generation tools - NOT AVAILABLE]',
         'The lobsterai_image_generate and lobsterai_video_generate tools are NOT available for this turn.',
         'Do NOT call lobsterai_image_generate or lobsterai_video_generate.',
         'However, a media generation skill (e.g. seedream, seedance) is provided in the system prompt. You may use it to fulfill image or video generation requests.',
@@ -141,7 +141,7 @@ export const buildMediaGenerationTurnInstruction = (
     // The policy itself is static and lives in the cached AGENTS.md section;
     // only the per-session model choice travels in this uncached message.
     const rules = [
-      '[LobsterAI media availability]',
+      '[LuxAI media availability]',
       `System defaults make media generation available; they are NOT user authorization to generate or spend credits. Follow "${MEDIA_GENERATION_POLICY_HEADING}" in AGENTS.md.`,
     ];
     if (selection.imageModelId) {
@@ -162,8 +162,8 @@ export const buildMediaGenerationTurnInstruction = (
   }
 
   const lines = [
-    '[LobsterAI media generation turn instruction]',
-    'The user selected a LobsterAI media generation model for this turn.',
+    '[LuxAI media generation turn instruction]',
+    'The user selected a LuxAI media generation model for this turn.',
     'IMPORTANT: Do NOT read or use the "seedance" or "seedream" skills for this request.',
     'The LobsterAI media generation tools (lobsterai_image_generate / lobsterai_video_generate) replace those skills when a media model is selected.',
     'Do not run any skill scripts for image or video generation. Use only the lobsterai_* tools specified below.',

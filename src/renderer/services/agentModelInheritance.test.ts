@@ -98,8 +98,8 @@ test('a zero-session guest expert follows the authenticated new-task default aft
   store.dispatch(setCurrentAgentId(expert.id));
 
   const getModels = vi.fn().mockResolvedValue({ success: true, models: [
-    { modelId: 'yd-fast', modelName: 'Fast', provider: 'LobsterAI', apiFormat: 'openai', presetId: ModelPresetId.Balanced, accessible: true },
-    { modelId: plan.id, modelName: plan.name, provider: 'LobsterAI', apiFormat: 'openai', accessible: true },
+    { modelId: 'yd-fast', modelName: 'Fast', provider: 'LuxAI', apiFormat: 'openai', presetId: ModelPresetId.Balanced, accessible: true },
+    { modelId: plan.id, modelName: plan.name, provider: 'LuxAI', apiFormat: 'openai', accessible: true },
   ] });
   vi.stubGlobal('window', { electron: {
     auth: {

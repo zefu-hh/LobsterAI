@@ -30,10 +30,10 @@ const schemas = {
   [MailTool.Trash]: Type.Object({ message_id: messageId }, { additionalProperties: false }),
 };
 const descriptions = {
-  [MailTool.Send]: 'Prepare a new email and wait for the user to click Send on the LobsterAI card.',
-  [MailTool.Reply]: 'Reply to a message. Recipients and a nonempty subject must be explicit. Wait for the user to click Send reply on the LobsterAI card.',
-  [MailTool.Forward]: 'Forward a message as quote or attachment. Provide a nonempty subject. Wait for the user to click Forward on the LobsterAI card.',
-  [MailTool.Trash]: 'Move one email to trash (recoverable for 30 days). Wait for the user to click Move to trash on the LobsterAI card.',
+  [MailTool.Send]: 'Prepare a new email and wait for the user to click Send on the LuxAI card.',
+  [MailTool.Reply]: 'Reply to a message. Recipients and a nonempty subject must be explicit. Wait for the user to click Send reply on the LuxAI card.',
+  [MailTool.Forward]: 'Forward a message as quote or attachment. Provide a nonempty subject. Wait for the user to click Forward on the LuxAI card.',
+  [MailTool.Trash]: 'Move one email to trash (recoverable for 30 days). Wait for the user to click Move to trash on the LuxAI card.',
 };
 
 interface MailHostDeps {

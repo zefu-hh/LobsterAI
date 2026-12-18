@@ -4,6 +4,7 @@ import path from 'node:path';
 import { app } from 'electron';
 
 import { DSH_PROFILE_DIR_NAME } from '../../shared/dshEngine/hostConstants';
+import { APP_NAME } from '../appConstants';
 import { getRecentComputerUseLogEntries } from '../computerUse/computerUseLogs';
 import { getRecentMainLogEntries } from '../logger';
 import { getCoworkLogPath } from './coworkLogger';
@@ -30,7 +31,7 @@ export function buildLogExportEntries(options: {
     { archiveName: 'dsh.log', filePath: path.join(options.userDataDir, DSH_PROFILE_DIR_NAME, 'dsh.log') },
     ...(platform === 'win32' ? [{
       archiveName: 'install-timing.log',
-      filePath: path.join(options.appDataDir, 'LobsterAI', 'install-timing.log'),
+      filePath: path.join(options.appDataDir, APP_NAME, 'install-timing.log'),
     }] : []),
   ];
 

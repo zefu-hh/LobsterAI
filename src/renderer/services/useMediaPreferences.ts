@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { LOCAL_MEDIA_OWNER_KEY, LOCAL_PURE_BUILD } from '../../shared/localBuild';
 import type { AppDispatch, RootState } from '../store';
 import { refreshMediaPreferences } from './mediaPreferences';
 
@@ -12,8 +13,9 @@ export function useMediaPreferences(draftKey: string, enabled: boolean): void {
   const loggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const quota = useSelector((state: RootState) => state.auth.quota);
   useEffect(() => {
-    if (!enabled || !owner || !loggedIn) return;
-    const scope = { draftKey, ownerAccountKey: owner, accountGeneration: generation };
+    const scopeOwner = LOCAL_PURE_BUILD ? LOCAL_MEDIA_OWNER_KEY : owner;
+    if (!enabled || !scopeOwner || (!LOCAL_PURE_BUILD && !loggedIn)) return;
+    const scope = { draftKey, ownerAccountKey: scopeOwner, accountGeneration: generation };
     const refresh = () => { void refreshMediaPreferences(dispatch, scope); };
     refresh();
     window.addEventListener('focus', refresh);

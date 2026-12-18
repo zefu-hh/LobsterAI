@@ -1,4 +1,4 @@
-import { ProviderName } from '@shared/providers';
+import { LobsterAIRequestCapability, ProviderName, type ModelThinkingConfig } from '@shared/providers';
 
 import { getProviderDisplayName } from '../../config';
 import {
@@ -19,6 +19,9 @@ export interface AvailableModelEntry {
   providerKey?: string;
   openClawProviderId?: string;
   supportsImage?: boolean;
+  supportsThinking?: boolean;
+  thinkingConfig?: ModelThinkingConfig;
+  requestCapabilities?: LobsterAIRequestCapability[];
 }
 
 export const normalizeProvidersForSettingsSave = (providers: ProvidersConfig): ProvidersConfig => (
@@ -67,6 +70,13 @@ export const buildAvailableModelsFromProviders = (
           providerKey: providerName,
           openClawProviderId,
           supportsImage: resolveModelSupportsImageForProvider(providerName, model),
+          supportsThinking: model.supportsThinking === true,
+          ...(model.thinkingConfig ? { thinkingConfig: model.thinkingConfig } : {}),
+          ...(model.requestCapabilities
+            ? { requestCapabilities: model.requestCapabilities }
+            : model.thinkingConfig
+              ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
+              : {}),
         });
       });
     }

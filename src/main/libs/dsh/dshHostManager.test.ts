@@ -683,7 +683,7 @@ describe('DshHostManager', () => {
       skillsDir,
       searchPolicy: DshSearchPolicy.DeepSeekNativeOnly,
       runtimeDir,
-      executablePath: '/Apps/LobsterAI Helper',
+      executablePath: '/Apps/LuxAI Helper',
       timeZone: 'Asia/Shanghai',
       nodeShimDir,
       npmBinDir: '/Apps/resources/npm/bin',
@@ -700,7 +700,7 @@ describe('DshHostManager', () => {
     const shellSkillsRoot = skillsDir.split(path.sep).join('/');
     expect(withInheritedTz.SKILLS_ROOT).toBe(shellSkillsRoot);
     expect(withInheritedTz.LOBSTERAI_SKILLS_ROOT).toBe(shellSkillsRoot);
-    expect(withInheritedTz.LOBSTERAI_ELECTRON_PATH).toBe('/Apps/LobsterAI Helper');
+    expect(withInheritedTz.LOBSTERAI_ELECTRON_PATH).toBe('/Apps/LuxAI Helper');
     expect(withInheritedTz.LOBSTERAI_NPM_BIN_DIR).toBe('/Apps/resources/npm/bin');
     expect(withInheritedTz.LOBSTERAI_PYTHON_ROOT).toBe(pythonDir);
     expect(withInheritedTz.PYTHONUTF8).toBe('1');
@@ -746,7 +746,7 @@ describe('DshHostManager', () => {
       skillsDir,
       searchPolicy: DshSearchPolicy.DeepSeekNativeOnly,
       runtimeDir,
-      executablePath: '/Apps/LobsterAI Helper',
+      executablePath: '/Apps/LuxAI Helper',
       nodeShimDir,
       npmBinDir,
     });
@@ -755,7 +755,7 @@ describe('DshHostManager', () => {
     expect(env.SKILLS_ROOT).toBe(shellSkillsRoot);
     expect(env.LOBSTERAI_SKILLS_ROOT).toBe(shellSkillsRoot);
     expect(env[DshHostBundleEnvVar.SkillsDir]).toBe(skillsDir);
-    expect(env.LOBSTERAI_ELECTRON_PATH).toBe('/Apps/LobsterAI Helper');
+    expect(env.LOBSTERAI_ELECTRON_PATH).toBe('/Apps/LuxAI Helper');
     expect(env.LOBSTERAI_NPM_BIN_DIR).toBe(npmBinDir);
     expect(env.PATH).toBeUndefined();
     expect(env.Path).toBe([pmDir, nodeShimDir, '/usr/bin'].join(path.delimiter));
@@ -1046,7 +1046,7 @@ describe('DshHostManager', () => {
       prependPathDirs: [pythonDir, pythonScriptsDir],
       extraPathDirs: [nodeShimDir, path.join(temp, 'extra-bin')],
       extraEnv: {
-        LOBSTERAI_ELECTRON_PATH: '/Applications/LobsterAI.app/Contents/MacOS/LobsterAI',
+        LOBSTERAI_ELECTRON_PATH: '/Applications/LuxAI.app/Contents/MacOS/LobsterAI',
         LOBSTERAI_NPM_BIN_DIR: '/Resources/npm/bin',
         LOBSTERAI_PYTHON_ROOT: pythonDir,
         PYTHONUTF8: '1',
@@ -1064,7 +1064,7 @@ describe('DshHostManager', () => {
       '/bin',
       path.join(temp, 'extra-bin'),
     ]);
-    expect(env.LOBSTERAI_ELECTRON_PATH).toBe('/Applications/LobsterAI.app/Contents/MacOS/LobsterAI');
+    expect(env.LOBSTERAI_ELECTRON_PATH).toBe('/Applications/LuxAI.app/Contents/MacOS/LobsterAI');
     expect(env.LOBSTERAI_NPM_BIN_DIR).toBe('/Resources/npm/bin');
     expect(env.LOBSTERAI_PYTHON_ROOT).toBe(pythonDir);
     expect(env.PYTHONUTF8).toBe('1');

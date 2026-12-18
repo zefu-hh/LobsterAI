@@ -6,6 +6,7 @@ import {
 } from '@shared/auth/accountOwner';
 import { AuthSubscriptionStatus } from '@shared/auth/constants';
 import { EnterpriseAccountMode } from '@shared/enterpriseAccount/constants';
+import { LOCAL_MEDIA_OWNER_KEY, LOCAL_PURE_BUILD } from '@shared/localBuild';
 import { canonicalizeMediaModelId, GPT_IMAGE_2_MODEL_ID, mediaModelDisplayName } from '@shared/mediaModelAliases';
 import { ProviderName } from '@shared/providers';
 import Lottie from 'lottie-react';
@@ -26,6 +27,7 @@ import { i18nService } from '../../services/i18n';
 import { LogReporterAction, reportYdAnalyzer } from '../../services/logReporter';
 import {
   isMediaAccountScopeCurrent,
+  refreshMediaPreferences,
   setMediaPreference,
 } from '../../services/mediaPreferences';
 import { getDraftAnalytics, getSessionUsageContext } from '../../services/usageAnalytics';
@@ -599,6 +601,7 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
   const authUser = useSelector((state: RootState) => state.auth.user);
   const authQuota = useSelector((state: RootState) => state.auth.quota);
   const ownerAccountKey = useSelector((state: RootState) => state.auth.ownerAccountKey);
+  const mediaOwnerAccountKey = LOCAL_PURE_BUILD ? LOCAL_MEDIA_OWNER_KEY : ownerAccountKey;
   const accountGeneration = useSelector((state: RootState) => state.auth.accountGeneration);
   const enterpriseContext = useSelector((state: RootState) => state.enterpriseAccount.context);
   const ownerMarksEnterpriseAccount = isEnterpriseAccountOwnerKey(ownerAccountKey);
@@ -647,7 +650,8 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
     mediaExposureRef.current = key;
     reportMedia(UsageStage.View);
   }, [isOpen, activeTab, mediaAccess.reason, mediaAccess.allowed, reportMedia]);
-  const showsModelList = isLoggedIn && canUseMediaGeneration;
+  const canLoadModels = LOCAL_PURE_BUILD || canUseMediaGeneration;
+  const showsModelList = LOCAL_PURE_BUILD || (isLoggedIn && canUseMediaGeneration);
   const desiredPanelWidth = showsModelList ? MEDIA_MODEL_LIST_PANEL_WIDTH : MEDIA_PROMPT_PANEL_WIDTH;
   const containerRef = useRef<HTMLDivElement>(null);
   const [panelPlacement, setPanelPlacement] = useState(() => ({
@@ -660,7 +664,7 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
   const mediaModelsOwnerAccountKey = useSelector(
     (state: RootState) => state.cowork.mediaModelsOwnerAccountKey,
   );
-  const mediaModels = ownerAccountKey === mediaModelsOwnerAccountKey
+  const mediaModels = mediaOwnerAccountKey === mediaModelsOwnerAccountKey
     ? cachedMediaModels
     : EMPTY_MEDIA_MODELS;
   const mediaModelsRef = useRef(mediaModels);
@@ -668,8 +672,8 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
   const selection = useSelector((state: RootState) => state.cowork.mediaSelection[draftKey]);
 
   const fetchModels = useCallback(async () => {
-    if (!ownerAccountKey) return;
-    const requestOwnerAccountKey = ownerAccountKey;
+    if (!mediaOwnerAccountKey) return;
+    const requestOwnerAccountKey = mediaOwnerAccountKey;
     const requestGeneration = accountGeneration;
     const requestId = ++fetchRequestIdRef.current;
     const currentMediaModels = mediaModelsRef.current;
@@ -713,19 +717,25 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
   }, [
     accountGeneration,
     dispatch,
-    ownerAccountKey,
+    mediaOwnerAccountKey,
   ]);
 
   useEffect(() => {
     fetchRequestIdRef.current += 1;
     setIsLoading(false);
-  }, [accountGeneration, ownerAccountKey]);
+  }, [accountGeneration, mediaOwnerAccountKey]);
 
   useEffect(() => {
-    if (isOpen && canUseMediaGeneration) {
-      fetchModels();
+    if (!isOpen || !canLoadModels) return;
+    fetchModels();
+    if (LOCAL_PURE_BUILD) {
+      void refreshMediaPreferences(dispatch, {
+        draftKey,
+        ownerAccountKey: LOCAL_MEDIA_OWNER_KEY,
+        accountGeneration,
+      });
     }
-  }, [isOpen, canUseMediaGeneration, fetchModels]);
+  }, [accountGeneration, canLoadModels, dispatch, draftKey, fetchModels, isOpen]);
 
   // In the add menu, the prompt's badges name the chosen models; a remembered
   // image and video pair needs the model list for the second name.
@@ -735,8 +745,8 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
     && mediaModels.image.length === 0
     && mediaModels.video.length === 0;
   useEffect(() => {
-    if (needsModelNames && canUseMediaGeneration) void fetchModels();
-  }, [canUseMediaGeneration, fetchModels, needsModelNames]);
+    if (needsModelNames && canLoadModels) void fetchModels();
+  }, [canLoadModels, fetchModels, needsModelNames]);
 
   useLayoutEffect(() => {
     // A submenu's side is set by the add menu.
@@ -802,9 +812,14 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
   const [preferenceError, setPreferenceError] = useState(false);
 
   const applyPreference = async (mode: 'image' | 'video', preference: MediaPreference) => {
-    if (!ownerAccountKey) return;
-    const saved = await setMediaPreference(dispatch, { draftKey, ownerAccountKey, accountGeneration }, mode, preference);
-    if (isMediaAccountScopeCurrent(ownerAccountKey, accountGeneration)) setPreferenceError(!saved);
+    if (!mediaOwnerAccountKey) return;
+    const saved = await setMediaPreference(
+      dispatch,
+      { draftKey, ownerAccountKey: mediaOwnerAccountKey, accountGeneration },
+      mode,
+      preference,
+    );
+    if (isMediaAccountScopeCurrent(mediaOwnerAccountKey, accountGeneration)) setPreferenceError(!saved);
   };
 
   // The rows act as one radio group, so picking the checked row again is a no-op.
@@ -838,6 +853,10 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
   };
 
   const handleModelHover = (model: MediaModel, event: React.MouseEvent<HTMLButtonElement>) => {
+    if (LOCAL_PURE_BUILD) {
+      setHoveredModel(null);
+      return;
+    }
     if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
     const itemRect = event.currentTarget.getBoundingClientRect();
     hoverTimerRef.current = setTimeout(() => {
@@ -1054,7 +1073,10 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
     return createPortal(card, document.body);
   };
 
-  const currentModels = activeTab === 'image' ? mediaModels.image : mediaModels.video;
+  const rawCurrentModels = activeTab === 'image' ? mediaModels.image : mediaModels.video;
+  const currentModels = LOCAL_PURE_BUILD
+    ? rawCurrentModels.filter(model => model.enabled !== false && model.hasApiKey !== false)
+    : rawCurrentModels;
   const modelListMinHeight = resolveMediaModelListMinHeight(
     { image: mediaModels.image.length, video: mediaModels.video.length },
     isLoading,
@@ -1133,47 +1155,49 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
   );
 
   const renderDropdownContent = () => {
-    if (!isLoggedIn) {
-      return renderPromptPanel(
-        i18nService.t('mediaLoginTitle'),
-        i18nService.t('mediaLoginDesc'),
-        i18nService.t('mediaLoginBtn'),
-        handleLogin,
-        i18nService.t('mediaLearnMore'),
-        handleSubscribe,
-      );
-    }
+    if (!LOCAL_PURE_BUILD) {
+      if (!isLoggedIn) {
+        return renderPromptPanel(
+          i18nService.t('mediaLoginTitle'),
+          i18nService.t('mediaLoginDesc'),
+          i18nService.t('mediaLoginBtn'),
+          handleLogin,
+          i18nService.t('mediaLearnMore'),
+          handleSubscribe,
+        );
+      }
 
-    if (
-      mediaAccess.reason === MediaGenerationAccessReason.EnterpriseQuotaUnavailable
-      && enterpriseContext?.quotaStatus.reason
-    ) {
-      return (
-        <div className="px-2 pb-2">
-          <EnterpriseQuotaPrompt
-            reason={enterpriseContext.quotaStatus.reason}
-            surface="home"
-          />
-        </div>
-      );
-    }
+      if (
+        mediaAccess.reason === MediaGenerationAccessReason.EnterpriseQuotaUnavailable
+        && enterpriseContext?.quotaStatus.reason
+      ) {
+        return (
+          <div className="px-2 pb-2">
+            <EnterpriseQuotaPrompt
+              reason={enterpriseContext.quotaStatus.reason}
+              surface="home"
+            />
+          </div>
+        );
+      }
 
-    if (isEnterpriseAccount && !canUseMediaGeneration) {
-      return renderPromptPanel(
-        i18nService.t('enterpriseMediaUnavailableTitle'),
-        i18nService.t('enterpriseMediaUnavailableDesc'),
-        i18nService.t('enterpriseMediaRetry'),
-        () => { void handleEnterpriseRefresh(); },
-      );
-    }
+      if (isEnterpriseAccount && !canUseMediaGeneration) {
+        return renderPromptPanel(
+          i18nService.t('enterpriseMediaUnavailableTitle'),
+          i18nService.t('enterpriseMediaUnavailableDesc'),
+          i18nService.t('enterpriseMediaRetry'),
+          () => { void handleEnterpriseRefresh(); },
+        );
+      }
 
-    if (!canUseMediaGeneration) {
-      return renderPromptPanel(
-        i18nService.t('mediaSubscribeTitle'),
-        i18nService.t('mediaSubscribeDesc'),
-        i18nService.t('mediaSubscribeBtn'),
-        handleSubscribe,
-      );
+      if (!canUseMediaGeneration) {
+        return renderPromptPanel(
+          i18nService.t('mediaSubscribeTitle'),
+          i18nService.t('mediaSubscribeDesc'),
+          i18nService.t('mediaSubscribeBtn'),
+          handleSubscribe,
+        );
+      }
     }
 
   const handleTabSwitch = (tab: 'image' | 'video') => {
@@ -1218,16 +1242,20 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
           {i18nService.t('mediaPreferencesUnavailable')}
         </div>}
         {/* System default leads the choices; "no generation" closes them, outside the scrolling list. */}
-        <div className="shrink-0 px-1.5 pb-1 pt-1.5">
-          {renderChoiceRow({
-            icon: <SparklesIcon />,
-            label: i18nService.t('mediaSystemDefault'),
-            isSelected: activeChoice.preference === MediaPreferenceMode.Inherit,
-            onClick: () => handlePreferenceMode(MediaPreferenceMode.Inherit),
-            trailing: activeDefaultModelName,
-          })}
-        </div>
-        <div className="mx-3 shrink-0 border-t border-border/60" />
+        {!LOCAL_PURE_BUILD && (
+          <>
+            <div className="shrink-0 px-1.5 pb-1 pt-1.5">
+              {renderChoiceRow({
+                icon: <SparklesIcon />,
+                label: i18nService.t('mediaSystemDefault'),
+                isSelected: activeChoice.preference === MediaPreferenceMode.Inherit,
+                onClick: () => handlePreferenceMode(MediaPreferenceMode.Inherit),
+                trailing: activeDefaultModelName,
+              })}
+            </div>
+            <div className="mx-3 shrink-0 border-t border-border/60" />
+          </>
+        )}
         {/* Model List: max-h-80 fits eight rows, so a typical list needs no scrollbar.
             When the room above the panel is shorter, only this list shrinks and scrolls. */}
         <div
@@ -1240,7 +1268,9 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
             </div>
           ) : currentModels.length === 0 ? (
             <div className="my-auto px-2 py-3 text-center text-xs text-secondary">
-              {i18nService.t('mediaNoModels')}
+              {LOCAL_PURE_BUILD
+                ? i18nService.t('localMediaPickerEmptyHint')
+                : i18nService.t('mediaNoModels')}
             </div>
           ) : (
             currentModels.map((model) => {
@@ -1288,15 +1318,19 @@ const MediaModelPicker: React.FC<MediaModelPickerProps> = ({ draftKey, disabled,
             })
           )}
         </div>
-        <div className="mx-3 shrink-0 border-t border-border/60" />
-        <div className="shrink-0 px-1.5 pb-1.5 pt-1">
-          {renderChoiceRow({
-            icon: <NoSymbolIcon />,
-            label: i18nService.t(activeTab === 'image' ? 'mediaDisableImage' : 'mediaDisableVideo'),
-            isSelected: activeChoice.preference === MediaPreferenceMode.Off,
-            onClick: () => handlePreferenceMode(MediaPreferenceMode.Off),
-          })}
-        </div>
+        {!LOCAL_PURE_BUILD && (
+          <>
+            <div className="mx-3 shrink-0 border-t border-border/60" />
+            <div className="shrink-0 px-1.5 pb-1.5 pt-1">
+              {renderChoiceRow({
+                icon: <NoSymbolIcon />,
+                label: i18nService.t(activeTab === 'image' ? 'mediaDisableImage' : 'mediaDisableVideo'),
+                isSelected: activeChoice.preference === MediaPreferenceMode.Off,
+                onClick: () => handlePreferenceMode(MediaPreferenceMode.Off),
+              })}
+            </div>
+          </>
+        )}
       </>
     );
   };

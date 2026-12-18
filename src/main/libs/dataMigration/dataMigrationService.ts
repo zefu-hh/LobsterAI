@@ -686,7 +686,7 @@ export const inspectMigrationArchiveSync = (
   if (!state.root || state.entryCount <= 0) {
     throw new DataMigrationError(
       DataMigrationErrorCode.CorruptedArchive,
-      'Backup archive is empty or missing LobsterAI user data.',
+      'Backup archive is empty or missing LuxAI user data.',
     );
   }
   if (requireSqliteDatabase && !state.hasSqliteDatabase) {
@@ -859,7 +859,7 @@ const extractTarGzToTempSync = (
     if (!fs.existsSync(sourceRoot) || !fs.statSync(sourceRoot).isDirectory()) {
       throw new DataMigrationError(
         DataMigrationErrorCode.CorruptedArchive,
-        'Backup archive did not extract a valid LobsterAI user data directory.',
+        'Backup archive did not extract a valid LuxAI user data directory.',
       );
     }
     if (options.validateArchiveContent ?? true) {
@@ -918,7 +918,7 @@ const extractTarGzToTempAsync = async (
     if (!fs.existsSync(sourceRoot) || !fs.statSync(sourceRoot).isDirectory()) {
       throw new DataMigrationError(
         DataMigrationErrorCode.CorruptedArchive,
-        'Backup archive did not extract a valid LobsterAI user data directory.',
+        'Backup archive did not extract a valid LuxAI user data directory.',
       );
     }
     if (options.validateArchiveContent ?? true) {

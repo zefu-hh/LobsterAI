@@ -425,7 +425,7 @@ function waitForCallback(expectedState: string): Promise<{ code: string }> {
       }
 
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(renderCallbackHtml(true, 'You can now close this tab and return to LobsterAI.'));
+      res.end(renderCallbackHtml(true, 'You can now close this tab and return to LuxAI.'));
       finish(undefined, { code });
     });
 

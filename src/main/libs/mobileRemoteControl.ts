@@ -10,6 +10,7 @@ import { explicitAgentModelSelection } from '../../shared/agent/modelSelection';
 import type { AuthAccessPolicy } from '../../shared/auth/constants';
 import { type CloudSyncDefaultPolicy, RemoteCommandKind, RemoteHistoryRestore, type RemoteOwner } from '../../shared/remote/constants';
 import type { AgentManager } from '../agentManager';
+import { APP_NAME } from '../appConstants';
 import type { CoworkStore } from '../coworkStore';
 import type { LibraryFileAccessPolicy } from '../library/libraryFileAccess';
 import type { LibraryIndexService } from '../library/libraryIndexService';
@@ -106,7 +107,7 @@ export function buildMobileRemoteBridge(deps: MobileRemoteDependencies): RemoteB
     const canonicalUserData = fs.realpathSync(rawUserData);
     stage = RemoteInitializationStage.SecurityJournal;
     const profile = crypto.createHash('sha256').update(canonicalUserData).digest('hex');
-    const journal = new RemoteSecurityJournal(identity, new RemoteSecurityJournalWorkerIo(path.join(identityRoot, 'LobsterAI-remote-identity', profile, 'security-v1')), deps.hasLock);
+    const journal = new RemoteSecurityJournal(identity, new RemoteSecurityJournalWorkerIo(path.join(identityRoot, 'LuxAI-remote-identity', profile, 'security-v1')), deps.hasLock);
     cleanup.push(() => journal.close());
     const security = new RemoteSecurityCoordinator(getCoworkStore().remote, journal, identity, fence.checkpoint);
     cleanup.push(() => security.close());
@@ -209,7 +210,7 @@ export function buildMobileRemoteBridge(deps: MobileRemoteDependencies): RemoteB
       getDefaultWorkspace: async () => {
         const candidate = path.resolve(deps.defaultCwd());
         try {
-          return { ...await prepareDefaultWorkspace(candidate, path.join(os.homedir(), 'lobsterai', 'project')), available: true };
+          return { ...await prepareDefaultWorkspace(candidate, path.join(os.homedir(), APP_NAME, 'project')), available: true };
         } catch {
           return { path: candidate, name: path.basename(candidate) || os.hostname(), available: false };
         }

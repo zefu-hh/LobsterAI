@@ -1,8 +1,8 @@
 {
-  "name": "lobsterai",
+  "name": "luxai",
   "private": true,
   "author": {
-    "name": "LobsterAI",
+    "name": "LuxAI",
     "email": "lobsterai.project@rd.netease.com"
   },
   "license": "MIT",
@@ -31,8 +31,8 @@
   },
   "main": "resources/desktop-entry.cjs",
   "engines": {
-    "node": ">=24.22.3 <25",
-    "npm": ">=11.17.0 <12"
+    "node": ">=24.0.0 <25",
+    "npm": ">=11.0.0 <12"
   },
   "allowScripts": {
     "better-sqlite3@13.0.3": false

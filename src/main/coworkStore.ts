@@ -90,6 +90,7 @@ import {
 import type { RemoteOwner } from '../shared/remote/constants';
 import { RemoteTelemetryEvent } from '../shared/remote/telemetry';
 import { AgentAccessError, AgentOwnerStore, scopedSessionVisibilitySql } from './agentOwnership';
+import { APP_NAME } from './appConstants';
 import { t } from './i18n';
 import {
   buildCoworkContinuityCapsule,
@@ -137,10 +138,10 @@ const serializeMessageMetadata = (metadata: CoworkMessageMetadata | null | undef
 
 // Default working directory for new users
 const getDefaultWorkingDirectory = (): string => {
-  return path.join(os.homedir(), 'lobsterai', 'project');
+  return path.join(os.homedir(), APP_NAME, 'project');
 };
 
-const TASK_WORKSPACE_CONTAINER_DIR = '.lobsterai-tasks';
+const TASK_WORKSPACE_CONTAINER_DIR = `.${APP_NAME}-tasks`;
 
 const normalizeRecentWorkspacePath = (cwd: string): string => {
   const resolved = path.resolve(cwd);
@@ -2926,7 +2927,7 @@ export class CoworkStore {
       timestamp: row.created_at,
       preview: getCoworkRailPreview(
         row.preview_content,
-        row.type === 'user' ? `Turn ${index + 1}` : 'LobsterAI',
+        row.type === 'user' ? `Turn ${index + 1}` : 'LuxAI',
         COWORK_RAIL_TOOLTIP_PREVIEW_MAX_LENGTH,
       ),
       contentLen: row.content_len,

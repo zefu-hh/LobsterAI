@@ -40,7 +40,7 @@ const MAX_RESULTS_LIMIT = 50;
 const PAGE_BOUNDS = { x: 0, y: 0, width: 1280, height: 800 };
 const WEB_SEARCH_NAVIGATION_ABORTED_CODE = -3;
 const WEB_SEARCH_NAVIGATION_ABORTED_NAME = 'ERR_ABORTED';
-const POLICY_BLOCKED_NAVIGATION_ERROR = 'Navigation was blocked by the LobsterAI browser access policy.';
+const POLICY_BLOCKED_NAVIGATION_ERROR = 'Navigation was blocked by the LuxAI browser access policy.';
 
 /** Minimal Electron WebContents surface needed for navigation helpers and tests. */
 export interface WebSearchWebContents {
@@ -593,7 +593,7 @@ export class WebSearchHost {
     throwIfAborted(signal);
     if (this.deps.isSkillEnabled && !this.deps.isSkillEnabled()) {
       this.dispose();
-      throw new Error('The LobsterAI web-search skill is disabled.');
+      throw new Error('The LuxAI web-search skill is disabled.');
     }
     const query = typeof request.query === 'string' ? request.query.trim() : '';
     if (!query) {
@@ -640,7 +640,7 @@ export class WebSearchHost {
     throwIfAborted(signal);
     if (this.deps.isSkillEnabled && !this.deps.isSkillEnabled()) {
       this.dispose();
-      throw new Error('The LobsterAI web-search skill is disabled.');
+      throw new Error('The LuxAI web-search skill is disabled.');
     }
 
     const engines: WebSearchEngine[] = explicitEngine

@@ -52,15 +52,15 @@ describe('userMessageImagePreview', () => {
       base64Data: 'dGh1bWI=',
       originalMimeType: 'image/png',
       originalSizeBytes: 1_500_000,
-      retainedOriginalPath: '/Users/me/Library/Application Support/LobsterAI/cowork-image-originals/s1/abc.png',
+      retainedOriginalPath: '/Users/me/Library/Application Support/LuxAI/cowork-image-originals/s1/abc.png',
       isPreview: true,
     }, 100);
 
     expect(withRetained).toEqual({
-      src: 'localfile://local/Users/me/Library/Application%20Support/LobsterAI/cowork-image-originals/s1/abc.png?v=100',
+      src: 'localfile://local/Users/me/Library/Application%20Support/LuxAI/cowork-image-originals/s1/abc.png?v=100',
       fallbackSrc: 'data:image/jpeg;base64,dGh1bWI=',
       thumbSrc: 'data:image/jpeg;base64,dGh1bWI=',
-      localPath: '/Users/me/Library/Application Support/LobsterAI/cowork-image-originals/s1/abc.png',
+      localPath: '/Users/me/Library/Application Support/LuxAI/cowork-image-originals/s1/abc.png',
       alt: 'pasted.png',
       name: 'pasted.png',
     });

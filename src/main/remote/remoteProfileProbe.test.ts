@@ -23,7 +23,7 @@ afterEach(() => {
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'probe-windows-profiles-'));
   roots.push(root);
-  const userData = path.join(root, 'LobsterAI');
+  const userData = path.join(root, 'LuxAI');
   const other = path.join(root, 'unrelated');
   fs.mkdirSync(userData);
   fs.mkdirSync(other);

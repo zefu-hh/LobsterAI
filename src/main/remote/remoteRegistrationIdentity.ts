@@ -16,7 +16,7 @@ export class RemoteRegistrationIdentityStore implements RegistrationIdentities {
   private readonly directory: string;
   constructor(appData: string, userData: string, private readonly cipher: IdentityCipher, private readonly original: RemoteIdentity) {
     const profile = createHash('sha256').update(fs.realpathSync(userData)).digest('hex');
-    this.directory = path.join(appData, 'LobsterAI-remote-identity', profile, 'registrations');
+    this.directory = path.join(appData, 'LuxAI-remote-identity', profile, 'registrations');
   }
   private filename(owner: RemoteOwner, route: string): string {
     const scope = createHash('sha256').update(JSON.stringify([owner.userId, owner.scopeKey, route])).digest('hex');

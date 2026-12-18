@@ -31,7 +31,7 @@ describe('buildAgentDraftPrompt', () => {
       'README.md: Personal newsletter drafts',
     );
 
-    expect(payload.system).toContain('LobsterAI');
+    expect(payload.system).toContain('LuxAI');
     expect(payload.system).toContain(AgentAvatarSvg.Creation);
     expect(payload.user).toContain('视频转文章');
     expect(payload.user).toContain('把 B 站视频整理成公众号深度长文');

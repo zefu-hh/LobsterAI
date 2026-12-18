@@ -72,6 +72,9 @@ export type {
   ModelThinkingOption,
 } from './modelThinking';
 export {
+  buildModelThinkingConfig,
+  CUSTOM_MODEL_THINKING_LEVEL_CHOICES,
+  DEFAULT_CUSTOM_MODEL_THINKING_LEVELS,
   getModelThinkingLevels,
   ModelThinkingLevel,
   OpenClawThinkingLevel,

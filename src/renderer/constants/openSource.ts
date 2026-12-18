@@ -1,4 +1,4 @@
-export const OPEN_SOURCE_REPO_URL = 'https://github.com/netease-youdao/LobsterAI';
+export const OPEN_SOURCE_REPO_URL = 'https://github.com/netease-youdao/LuxAI';
 export const OPEN_SOURCE_FORK_URL = `${OPEN_SOURCE_REPO_URL}/fork`;
 export const OPEN_SOURCE_LICENSE_URL = `${OPEN_SOURCE_REPO_URL}/blob/main/LICENSE`;
 export const DSH_ENGINE_NAME = 'DeepSeek Harness';

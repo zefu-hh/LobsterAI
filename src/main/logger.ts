@@ -98,7 +98,7 @@ export function initLogger(): void {
 
   // Log startup marker
   log.info('='.repeat(60));
-  log.info(`LobsterAI started (${process.platform} ${process.arch})`);
+  log.info(`LuxAI started (${process.platform} ${process.arch})`);
   log.info(`[Main] build revision=${typeof __LOBSTERAI_BUILD_REVISION__ === 'string' ? __LOBSTERAI_BUILD_REVISION__ : 'unknown'} electron=${process.versions.electron ?? 'unknown'}`);
   log.info('='.repeat(60));
 }

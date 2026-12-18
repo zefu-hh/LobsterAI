@@ -62,7 +62,7 @@ describe('app categories', () => {
 });
 
 describe('selection blocking', () => {
-  test('never reads selections from LobsterAI itself or password managers', () => {
+  test('never reads selections from LuxAI itself or password managers', () => {
     expect(isCompanionSelectionBlocked('com.lobsterai.app', [])).toBe(true);
     expect(isCompanionSelectionBlocked('com.apple.Passwords', [])).toBe(true);
     expect(isCompanionSelectionBlocked('1Password.exe', [])).toBe(true);

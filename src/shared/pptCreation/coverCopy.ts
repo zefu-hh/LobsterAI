@@ -35,7 +35,7 @@ export const pptCoverTranslations = {
     pptCoverSubject: 'Illustration subject', pptCoverSubjectHint: 'Describe the subject, such as an open book, a campus library and students reading.',
     pptCoverModel: 'Image model: ', pptCoverCost: 'One image at the displayed image price. Language model usage is billed separately.',
     pptCoverPriceUnknown: 'See the client confirmation and actual billing record.', pptCoverNext: 'Preview cover', pptCoverGenerateButton: 'Generate one image and preview',
-    pptCoverGenerating: 'Generating the illustration in LobsterAI…', pptCoverTaskHint: 'You can close this window. Reopen the same example and choose "Continue previous edit" to resume this task.',
+    pptCoverGenerating: 'Generating the illustration in LuxAI…', pptCoverTaskHint: 'You can close this window. Reopen the same example and choose "Continue previous edit" to resume this task.',
     pptCoverRegenerate: 'Try another image (new charge)', pptCoverBack: 'Edit content', pptCoverBackToPreview: 'Back to review',
     pptCoverBackToExample: 'Back to example', pptCoverBackToCover: 'Back to cover editor', pptCoverExportButton: 'Export editable cover',
     pptCoverExported: 'Saved an editable PPTX cover and a PNG preview.', pptCoverOpenPpt: 'Open cover PPT', pptCoverOpenFolder: 'Show in folder',

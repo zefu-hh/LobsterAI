@@ -153,7 +153,7 @@ export class ExternalBrowserHost {
 
   private requireAllowedUrl(url: string): void {
     if (isBlockedAgentBrowserUrl(url, this.deps.getConfig())) {
-      throw new Error('This URL is blocked by LobsterAI browser settings.');
+      throw new Error('This URL is blocked by LuxAI browser settings.');
     }
   }
 

@@ -40,7 +40,7 @@ describe('selection quick-answer authentication', () => {
     CompanionSelectionAction.Summarize,
     CompanionSelectionAction.Explain,
     CompanionSelectionAction.Ask,
-  ])('requires a LobsterAI login before resolving a model or sending %s', action => {
+  ])('requires a LuxAI login before resolving a model or sending %s', action => {
     const resolveModel = vi.fn(() => anthropicTarget());
     const fetchMock = vi.fn<typeof fetch>();
     const service = new CompanionQuickAnswerService({ getSessionKey: () => null, resolveModel, fetch: fetchMock });

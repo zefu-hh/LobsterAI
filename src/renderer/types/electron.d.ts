@@ -227,6 +227,7 @@ import type {
   MediaSelection,
   MediaType,
 } from '../../shared/media/defaultPolicy';
+import type { LocalMediaModelsConfig } from '../../shared/media/localModels';
 import type { AvailableModelPreset, ModelPresetId, ModelPresetPreference } from '../../shared/modelPresets/constants';
 import type { NeteaseMailBridge } from '../../shared/neteaseMail/types';
 import type { OfficeBridges } from '../../shared/office/editors';
@@ -2543,6 +2544,8 @@ interface IElectronAPI {
     getPreferences: (owner: string) => Promise<MediaPreferenceResult>;
     setPreference: (owner: string, type: MediaType, preference: MediaPreference) => Promise<MediaPreferenceResult>;
     getModels: (type: 'image' | 'video') => Promise<{ success: boolean; models?: Array<{ modelId: string; displayName: string; provider: string; mediaType: string; generationTimeout: number; pricing: Record<string, unknown> }>; error?: string }>;
+    getLocalModels: () => Promise<{ success: boolean; config?: LocalMediaModelsConfig; error?: string }>;
+    saveLocalModels: (config: LocalMediaModelsConfig) => Promise<{ success: boolean; config?: LocalMediaModelsConfig; error?: string }>;
     getTaskStatus: (taskId: number, type: 'image' | 'video') => Promise<{ success: boolean; task?: Record<string, unknown>; error?: string }>;
   };
   enterprise: {

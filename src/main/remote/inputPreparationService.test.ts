@@ -67,7 +67,7 @@ function fixture(getTargetId?: () => string | null, presetId?: ModelPresetId, cu
   const models = new RemoteModelCatalog(store.remote, () => [{ identity: 'configured-model', runtimeRef: 'provider/model', source: 'custom', displayName: 'Chat', providerLabel: 'Custom',
     available: true, image: true, toolCalling: true, thinking: customThinking ? { options: ['low', 'high'], default: 'low' } : { options: [] }, configuration: {} },
     ...(presetId ? [{ identity: presetId, runtimeRef: `${OpenClawProviderId.LobsteraiServer}/${modelPresetModelId(presetId)}`,
-      source: 'subscription' as const, displayName: presetId, providerLabel: 'LobsterAI', available: true,
+      source: 'subscription' as const, displayName: presetId, providerLabel: 'LuxAI', available: true,
       image: true, toolCalling: true, thinking: { options: [] }, configuration: {} }] : [])], getTargetId);
   const deps = { store, models, cacheRoot: path.join(folder, 'cache'), getOwner: () => actor, getTargetId, getDefaultModel: () => 'provider/model', getAgentCatalog: () => catalog };
   const service = new InputPreparationService(deps);

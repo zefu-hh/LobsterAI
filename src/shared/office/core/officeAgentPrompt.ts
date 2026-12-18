@@ -26,7 +26,7 @@ export function buildOfficeAgentPrompt(editors: readonly OfficeEditorSpec[]): st
   return [
     '## Editing Existing Office Files',
     '',
-    `- When the user wants to change an existing ${extensions} and that format's editor tools are available, use them instead of rewriting the file with scripts: edits appear live in LobsterAI's editor, keep the content you did not change, and can be undone.`,
+    `- When the user wants to change an existing ${extensions} and that format's editor tools are available, use them instead of rewriting the file with scripts: edits appear live in LuxAI's editor, keep the content you did not change, and can be undone.`,
     ...guided.map(({ extension, guidance }) =>
       `- \`${extension}\`: \`${guidance.readTool}\` / \`${guidance.editTool}\` (${guidance.keeps}).${guidance.scope ? ` ${guidance.scope}` : ''}`),
     `- Use file-based tools only for what the editor tools cannot do${fileBasedFor ? ` (${fileBasedFor})` : ''}, when the file is reported as read-only or an edit is refused, or to create a new file.`,

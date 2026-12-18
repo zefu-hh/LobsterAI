@@ -10,7 +10,7 @@ import { RemoteStore } from './remoteStore';
 
 const owner = { userId: 'A', scopeKey: 'personal' };
 const selected = { modelRef: 'preset-ref', version: '3', source: 'subscription',
-  displayName: '快速', providerLabel: 'LobsterAI', thinkingLevel: null };
+  displayName: '快速', providerLabel: 'LuxAI', thinkingLevel: null };
 const databases: Database.Database[] = [];
 afterEach(() => { databases.splice(0).forEach(db => db.close()); setLanguage('zh'); });
 

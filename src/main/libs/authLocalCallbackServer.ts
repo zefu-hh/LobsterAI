@@ -179,7 +179,7 @@ async function createAuthLocalCallback(
 
   server.on('request', (req, res) => {
     if (req.method !== 'GET') {
-      sendHtml(res, 405, false, '登录回调请求方法不支持，请返回 LobsterAI 后重试。');
+      sendHtml(res, 405, false, '登录回调请求方法不支持，请返回 LuxAI 后重试。');
       return;
     }
 
@@ -196,14 +196,14 @@ async function createAuthLocalCallback(
 
     if (!code) {
       console.warn('[AuthLocalCallback] callback was rejected because the auth code was missing');
-      sendHtml(res, 400, false, '登录回调缺少授权码，请返回 LobsterAI 后重试。');
+      sendHtml(res, 400, false, '登录回调缺少授权码，请返回 LuxAI 后重试。');
       void callback.close();
       return;
     }
 
     if (returnedState !== state) {
       console.warn('[AuthLocalCallback] callback was rejected because the state did not match');
-      sendHtml(res, 400, false, '登录状态校验失败，请返回 LobsterAI 后重试。');
+      sendHtml(res, 400, false, '登录状态校验失败，请返回 LuxAI 后重试。');
       void callback.close();
       return;
     }
@@ -215,12 +215,12 @@ async function createAuthLocalCallback(
         res,
         200,
         true,
-        '登录已完成，正在返回 LobsterAI 登录页。',
+        '登录已完成，正在返回 LuxAI 登录页。',
         returnTo,
       );
     } catch (error) {
       console.error('[AuthLocalCallback] failed to deliver auth code:', error);
-      sendHtml(res, 500, false, '登录回调处理失败，请返回 LobsterAI 后重试。');
+      sendHtml(res, 500, false, '登录回调处理失败，请返回 LuxAI 后重试。');
     } finally {
       void callback.close();
     }

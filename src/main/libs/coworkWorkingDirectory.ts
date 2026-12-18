@@ -2,6 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { APP_NAME } from '../appConstants';
+
 export const CoworkWorkingDirectoryIssue = {
   DriveRoot: 'drive_root',
   Missing: 'missing',
@@ -34,7 +36,7 @@ const MISSING_PATH_ERROR_CODES = new Set(['ENOENT', 'ENOTDIR']);
 const WINDOWS_DRIVE_ROOT_PATTERN = /^[a-zA-Z]:\\?$/;
 
 export const getDefaultCoworkProjectDirectory = (): string =>
-  path.join(os.homedir(), 'lobsterai', 'project');
+  path.join(os.homedir(), APP_NAME, 'project');
 
 const isMissingPathError = (error: unknown): boolean => {
   const code = (error as NodeJS.ErrnoException | null)?.code;

@@ -906,7 +906,7 @@ describe('DshTypertClient', () => {
               ok: true,
               value: {
                 presets: [
-                  { id: 'lobsterai', name: 'LobsterAI', isDefault: true },
+                  { id: 'lobsterai', name: 'LuxAI', isDefault: true },
                   { id: 'pi', name: 'Pi', description: 'Minimal coding agent', order: 10, isDefault: false },
                 ],
               },
@@ -939,7 +939,7 @@ describe('DshTypertClient', () => {
     const result = await client.listAgentPresets();
     expect(seenMethod).toBe('agentPresets/list');
     expect(result.presets).toEqual([
-      { id: 'lobsterai', name: 'LobsterAI', isDefault: true },
+      { id: 'lobsterai', name: 'LuxAI', isDefault: true },
       { id: 'pi', name: 'Pi', description: 'Minimal coding agent', order: 10, isDefault: false },
     ]);
 
