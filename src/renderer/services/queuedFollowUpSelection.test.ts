@@ -5,6 +5,7 @@ import {
   CoworkSteerDelivery,
   CoworkSteerStatus,
 } from '../../shared/cowork/steer';
+import { LOCAL_PURE_BUILD } from '../../shared/localBuild';
 import { MediaPreferenceMode, MediaSelectionMode } from '../../shared/media/defaultPolicy';
 import { requiresNewTurn, selectQueuedFollowUp } from './queuedFollowUpSelection';
 
@@ -46,13 +47,15 @@ describe('selectQueuedFollowUp', () => {
 describe('steer eligibility', () => {
   const item = makePendingSteer('a');
 
-  test('a single inherited media default permits steering, unlike explicit model and reference changes', () => {
+  test('a single inherited media default permits steering, unlike reference changes', () => {
     const mediaSelection = { mode: MediaSelectionMode.Image, imageModelId: 'default', imagePreference: MediaPreferenceMode.Inherit };
     expect(requiresNewTurn({ ...item, mediaSelection })).toBe(false);
     expect(requiresNewTurn({ ...item, hasMediaReferences: true })).toBe(true);
+    // The standalone LuxAI build keeps one fixed local media setup, so a saved
+    // picker preference alone must not disable steering a text-only follow-up.
     expect(requiresNewTurn({ ...item, mediaSelection: {
       ...mediaSelection, mode: MediaSelectionMode.Auto, videoPreference: MediaPreferenceMode.Selected, videoModelId: 'chosen',
-    } })).toBe(true);
+    } })).toBe(!LOCAL_PURE_BUILD);
   });
 
   test('automatic continuation skips inputs being sent or already admitted', () => {

@@ -466,7 +466,7 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
                 className="hidden"
                 onChange={handleImportProviders}
               />
-              <div className="flex-1 space-y-1.5 overflow-y-auto pb-1">
+              <div className="settings-auto-hide-scrollbar flex-1 space-y-1.5 overflow-y-auto pb-1">
               {filteredProviderEntries.map(({ providerKey, config, isCustom, displayLabel }) => {
                 const provider = providerKey as string;
                 const isVisionMasterProvider = LOCAL_PURE_BUILD && providerKey === 'volcengine';

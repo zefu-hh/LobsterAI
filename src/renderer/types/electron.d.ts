@@ -1986,6 +1986,7 @@ interface IElectronAPI {
   appInfo: {
     getVersion: () => Promise<string>;
     getSystemLocale: () => Promise<string>;
+    getSystemFonts: () => Promise<string[]>;
     getKeyfromAttribution: () => Promise<{
       firstKeyfrom: string;
       latestKeyfrom: string;

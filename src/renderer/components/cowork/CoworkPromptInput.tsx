@@ -1887,7 +1887,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
         resolvedKitCapabilities: activeKitIds.length > 0
           ? queuedCapabilities.resolvedKitCapabilities
           : undefined,
-        mediaSelection: queuedMediaSelection,
+        mediaSelection: LOCAL_PURE_BUILD ? undefined : queuedMediaSelection,
         hasMediaReferences: queuedReferenceCount > 0,
         status: CoworkSteerStatus.Pending,
         createdAt: now,

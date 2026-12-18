@@ -1311,25 +1311,37 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       const dropdownEl = dropdownRef.current;
       if (!dropdownEl) return;
       const dropdownRect = dropdownEl.getBoundingClientRect();
+      const inlineThinking = thinkingSelectionEnabled && canConfigureModelThinking(model)
+        && Boolean(model.thinkingConfig);
+      const cardWidth = inlineThinking ? 284 : HOVER_CARD_WIDTH;
       const nestedMenuWidth = allowContextWindowSelection && model.isServerModel && model.contextWindowOptions?.length
         ? CONTEXT_WINDOW_MENU_WIDTH : 0;
-      // Prefer the side that fits both panels before the pointer enters the
-      // detail card, avoiding a jump when a setting is hovered later.
-      const { boundaryRight } = resolvePortalHorizontalBounds();
-      const cascadeWidth = HOVER_CARD_WIDTH + nestedMenuWidth + HOVER_CARD_VIEWPORT_MARGIN;
-      const preferredSide = boundaryRight - dropdownRect.right < cascadeWidth
-        && dropdownRect.left >= cascadeWidth ? CascadeSide.Left : CascadeSide.Right;
-      const placement = resolveCascadePlacement({
-        anchorLeft: dropdownRect.left,
-        anchorRight: dropdownRect.right,
-        width: HOVER_CARD_WIDTH,
-        viewportWidth: boundaryRight,
-        preferredSide,
-      });
-      setHoverCardSide(placement.side);
+      const { boundaryLeft, boundaryRight } = resolvePortalHorizontalBounds();
+      const viewportMargin = HOVER_CARD_VIEWPORT_MARGIN;
+      const minLeft = boundaryLeft + viewportMargin;
+      const maxCardLeft = Math.max(minLeft, boundaryRight - cardWidth - viewportMargin);
+      // The detail card always cascades to the right of the model list. When
+      // the dropdown sits against the right edge, slide the list left first so
+      // the card and its inline thinking slider still fit on that side.
+      const dropdownLeft = dropdownRect.left;
+      let dropdownRight = dropdownRect.right;
+      let cardLeft = dropdownRight;
+      const neededRight = cardWidth + nestedMenuWidth + viewportMargin;
+      if (boundaryRight - dropdownRight < neededRight) {
+        const deficit = neededRight - (boundaryRight - dropdownRight);
+        const shiftedLeft = Math.max(minLeft, dropdownLeft - deficit);
+        if (shiftedLeft < dropdownLeft) {
+          if (portal) {
+            setPortalStyle(style => ({ ...style, left: shiftedLeft }));
+          }
+          dropdownRight = shiftedLeft + dropdownRect.width;
+          cardLeft = dropdownRight;
+        }
+      }
+      setHoverCardSide(CascadeSide.Right);
       setHoverCardStyle({
         position: 'fixed',
-        left: placement.left,
+        left: Math.min(Math.max(cardLeft, minLeft), maxCardLeft),
         top: itemRect.top,
         zIndex: 10001,
       });

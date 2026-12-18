@@ -92,6 +92,14 @@ export const ARTIFACT_AUTO_PREVIEW_MIGRATION_VERSION = 1;
 // and models explicitly re-added or discovered by the user survive restarts.
 export const REMOVED_PROVIDER_MODELS_MIGRATION_VERSION = 1;
 
+export const normalizeFontFamilyPreference = (value: unknown): string => {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\r\n"\\\u0000-\u001f]/g, '')
+    .trim()
+    .slice(0, 120);
+};
+
 export const normalizeFontPreference = (
   value: unknown,
   fallback: number,
@@ -146,6 +154,8 @@ export interface AppConfig {
   uiFontSizeMigrationVersion?: number;
   // 代码字体大小配置
   codeFontSize?: number;
+  // 全局界面字体族；空字符串表示系统默认字体栈
+  uiFontFamily?: string;
   // 已应用的代码字号强制重置版本(见 CODE_FONT_SIZE_MIGRATION_VERSION)
   codeFontSizeMigrationVersion?: number;
   // 已应用的快捷键默认值迁移版本(见 SHORTCUTS_MIGRATION_VERSION)
@@ -218,6 +228,7 @@ export const defaultConfig: AppConfig = {
   uiFontSizeMigrationVersion: UI_FONT_SIZE_MIGRATION_VERSION,
   codeFontSize: FontPreferences.CodeFontSizeDefault,
   codeFontSizeMigrationVersion: CODE_FONT_SIZE_MIGRATION_VERSION,
+  uiFontFamily: '',
   language: 'zh',
   useSystemProxy: false,
   artifactAutoPreviewEnabled: false,

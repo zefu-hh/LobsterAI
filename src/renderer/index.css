@@ -332,6 +332,7 @@ blockquote {
      otherwise text visibly resizes right after startup. */
   --lobster-ui-font-size: 15px;
   --lobster-code-font-size: 14px;
+  --lobster-ui-font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   /* Keep body text at Regular 400. On macOS, PingFang SC is a variable font
      whose weight axis tops out at 600 and markdown <strong> renders at 600, so
      any heavier body weight (e.g. the 445 VS Code uses) collapses the contrast
@@ -367,7 +368,7 @@ blockquote {
   --lobster-leading-markdownCompact: 23px;
   --lobster-leading-prompt: 24px;
   --lobster-leading-promptLarge: 25px;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--lobster-ui-font-family);
   line-height: 1.6;
   font-weight: var(--lobster-ui-font-weight-normal);
 

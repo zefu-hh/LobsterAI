@@ -782,6 +782,7 @@ import {
   buildServerModelCapabilityHeaders,
   runStartupCacheWarmup,
 } from './libs/startupCacheWarmup';
+import { listSystemFonts } from './libs/systemFonts';
 import {
   applySystemProxyEnv,
   resolveSystemProxyUrlForTargets,
@@ -5912,6 +5913,7 @@ if (!gotTheLock) {
 
   ipcMain.handle('app:getVersion', () => app.getVersion());
   ipcMain.handle('app:getSystemLocale', () => app.getLocale());
+  ipcMain.handle('app:getSystemFonts', () => listSystemFonts());
   ipcMain.handle(AppIpcChannel.GetKeyfromAttribution, () => getKeyfromAttribution(getStore()));
 
   ipcMain.handle(AppIpcChannel.OpenSystemNotificationSettings, async () => {

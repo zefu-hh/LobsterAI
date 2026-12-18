@@ -41,7 +41,7 @@ import {
   resolveModelRuntimeProfile,
 } from '../../shared/providers';
 import { isUrlOnDomain } from '../../shared/url/hostname';
-import { defaultConfig, FontPreferences, getVisibleProviders, isCustomProvider, normalizeFontPreference, resolveArtifactAutoPreviewEnabled, ShortcutAction, type ShortcutConfig } from '../config';
+import { defaultConfig, FontPreferences, getVisibleProviders, isCustomProvider, normalizeFontFamilyPreference, normalizeFontPreference, resolveArtifactAutoPreviewEnabled, ShortcutAction, type ShortcutConfig } from '../config';
 import { OPEN_SOURCE_ENTERPRISE_UI_KEY } from '../constants/openSource';
 import { useSkin } from '../providers/SkinProvider';
 import { apiService } from '../services/api';
@@ -176,6 +176,7 @@ import { useProviderTransfer } from './settings/useProviderTransfer';
 import EmailSkillConfig from './skills/EmailSkillConfig';
 import SkinPresentationScope from './skin/SkinPresentationScope';
 import SkinSettingsSection from './skin/SkinSettingsSection';
+import ThemedSelect from './ui/ThemedSelect';
 
 type TabType = SettingsTab;
 
@@ -1114,6 +1115,8 @@ const Settings: React.FC<SettingsProps> = ({
   const [themeId, setThemeId] = useState<string>(themeService.getDefaultThemeId());
   const [uiFontSize, setUiFontSize] = useState<number>(FontPreferences.UiFontSizeDefault);
   const [codeFontSize, setCodeFontSize] = useState<number>(FontPreferences.CodeFontSizeDefault);
+  const [uiFontFamily, setUiFontFamily] = useState<string>('');
+  const [systemFonts, setSystemFonts] = useState<string[]>([]);
   const [language, setLanguage] = useState<LanguageType>('zh');
   const [artifactAutoPreviewEnabled, setArtifactAutoPreviewEnabled] = useState(false);
   const [autoLaunch, setAutoLaunchState] = useState(false);
@@ -1376,6 +1379,27 @@ const Settings: React.FC<SettingsProps> = ({
 
   useEffect(() => {
     window.electron.appInfo.getVersion().then(setAppVersion);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadSystemFonts = window.electron?.appInfo?.getSystemFonts;
+    if (typeof loadSystemFonts !== 'function') return;
+    void loadSystemFonts()
+      .then((fonts) => {
+        if (!active) return;
+        setSystemFonts(
+          Array.isArray(fonts)
+            ? fonts.filter((name): name is string => typeof name === 'string' && name.trim().length > 0)
+            : [],
+        );
+      })
+      .catch((fontError) => {
+        console.warn('[Settings] failed to load system fonts:', fontError);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -1721,6 +1745,7 @@ const Settings: React.FC<SettingsProps> = ({
       setThemeId(defaultThemeId);
       setUiFontSize(resolvedUiFontSize);
       setCodeFontSize(resolvedCodeFontSize);
+      setUiFontFamily(normalizeFontFamilyPreference(config.uiFontFamily));
       setLanguage(config.language);
       setArtifactAutoPreviewEnabled(
         resolveArtifactAutoPreviewEnabled(config.artifactAutoPreviewEnabled),
@@ -4145,18 +4170,50 @@ const Settings: React.FC<SettingsProps> = ({
     applyTypographyPreferences({
       uiFontSize: nextValue,
       codeFontSize,
+      uiFontFamily,
     });
     scheduleFontSizePersist(nextValue, codeFontSize);
-  }, [codeFontSize, scheduleFontSizePersist]);
+  }, [codeFontSize, scheduleFontSizePersist, uiFontFamily]);
 
   const handleCodeFontSizeChange = useCallback((nextValue: number) => {
     setCodeFontSize(nextValue);
     applyTypographyPreferences({
       uiFontSize,
       codeFontSize: nextValue,
+      uiFontFamily,
     });
     scheduleFontSizePersist(uiFontSize, nextValue);
-  }, [scheduleFontSizePersist, uiFontSize]);
+  }, [scheduleFontSizePersist, uiFontFamily, uiFontSize]);
+
+  const handleUiFontFamilyChange = useCallback(async (nextValue: string) => {
+    const previous = uiFontFamily;
+    const nextFamily = normalizeFontFamilyPreference(nextValue);
+    if (nextFamily === previous) return;
+    setError(null);
+    setUiFontFamily(nextFamily);
+    applyTypographyPreferences({
+      uiFontSize,
+      codeFontSize,
+      uiFontFamily: nextFamily,
+    });
+    try {
+      await configService.updateConfig({ uiFontFamily: nextFamily });
+      if (usageAnalyticsEnabled) {
+        reportAppearanceSettingChanged('uiFontFamily', nextFamily, previous);
+      }
+    } catch (saveErr) {
+      console.error('[Settings] failed to save interface font:', saveErr);
+      setUiFontFamily(previous);
+      applyTypographyPreferences({
+        uiFontSize,
+        codeFontSize,
+        uiFontFamily: previous,
+      });
+      if (mountedRef.current) {
+        setError(saveErr instanceof Error ? saveErr.message : i18nService.t('failedToSaveSettings'));
+      }
+    }
+  }, [codeFontSize, uiFontFamily, uiFontSize, usageAnalyticsEnabled]);
 
   const handleThemeModeSelection = useCallback(async (
     mode: 'light' | 'dark' | 'system',
@@ -4358,6 +4415,33 @@ const Settings: React.FC<SettingsProps> = ({
         <SkinSettingsSection onStartAiSkin={onStartAiSkin} />
 
         <div className="mt-5 divide-y divide-border rounded-xl border border-border bg-surface">
+          <div className="px-4 py-3">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h4 className={`${SETTINGS_ITEM_TITLE_TEXT} font-medium text-foreground`}>
+                  {i18nService.t('uiFontFamily')}
+                </h4>
+                <p className={`mt-1 ${SETTINGS_DESCRIPTION_TEXT} text-secondary`}>
+                  {i18nService.t('uiFontFamilyDescription')}
+                </p>
+              </div>
+              <div className="w-64 shrink-0">
+                <ThemedSelect
+                  id="ui-font-family"
+                  value={uiFontFamily}
+                  onChange={(value) => {
+                    void handleUiFontFamilyChange(value);
+                  }}
+                  options={[
+                    { value: '', label: i18nService.t('uiFontFamilySystem') },
+                    ...systemFonts.map(name => ({ value: name, label: name })),
+                  ]}
+                  size="sm"
+                  className="w-full"
+                />
+              </div>
+            </div>
+          </div>
           <div className="px-4 py-3">
             <FontSizeSettingRow
               id="ui-font-size"

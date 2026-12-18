@@ -1,10 +1,18 @@
 import {
   type AppConfig,
   FontPreferences,
+  normalizeFontFamilyPreference,
   normalizeFontPreference,
 } from '../config';
 
-type TypographyConfig = Pick<AppConfig, 'uiFontSize' | 'codeFontSize'>;
+type TypographyConfig = Pick<AppConfig, 'uiFontSize' | 'codeFontSize' | 'uiFontFamily'>;
+
+export const DEFAULT_UI_FONT_FAMILY = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif";
+
+export const resolveUiFontFamilyStack = (fontFamily?: string): string => {
+  const normalized = normalizeFontFamilyPreference(fontFamily);
+  return normalized ? `"${normalized}", ${DEFAULT_UI_FONT_FAMILY}` : DEFAULT_UI_FONT_FAMILY;
+};
 
 // TEXT_SIZE_BASE and LINE_HEIGHT_BASE are designed at a 14px UI font size.
 // Scale relative to this baseline, not FontPreferences.UiFontSizeDefault, so
@@ -119,6 +127,7 @@ export const applyTypographyPreferences = (config: TypographyConfig): void => {
 
   root.style.setProperty('--lobster-ui-font-size', `${uiFontSize}px`);
   root.style.setProperty('--lobster-code-font-size', `${codeFontSize}px`);
+  root.style.setProperty('--lobster-ui-font-family', resolveUiFontFamilyStack(config.uiFontFamily));
 
   Object.entries(TEXT_SIZE_BASE).forEach(([key, value]) => {
     setPxVariable(root, `--lobster-text-${key}`, value * scale);

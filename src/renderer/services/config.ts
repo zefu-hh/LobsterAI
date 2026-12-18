@@ -24,6 +24,7 @@ import {
   defaultConfig,
   FontPreferences,
   isCustomProvider,
+  normalizeFontFamilyPreference,
   normalizeFontPreference,
   REMOVED_PROVIDER_MODELS_MIGRATION_VERSION,
   resolveArtifactAutoPreviewEnabled,
@@ -796,6 +797,7 @@ const hydrateStoredConfig = (storedConfig: AppConfig): AppConfig => {
       storedConfig.codeFontSizeMigrationVersion ?? 0,
       CODE_FONT_SIZE_MIGRATION_VERSION,
     ),
+    uiFontFamily: normalizeFontFamilyPreference(storedConfig.uiFontFamily),
     // One-time forced reset to the current default (see
     // ARTIFACT_AUTO_PREVIEW_MIGRATION_VERSION); afterwards the stored choice wins.
     artifactAutoPreviewEnabled:
@@ -902,6 +904,7 @@ class ConfigService {
         FontPreferences.CodeFontSizeMin,
         FontPreferences.CodeFontSizeMax,
       ),
+      uiFontFamily: normalizeFontFamilyPreference(newConfig.uiFontFamily ?? base.uiFontFamily),
       artifactAutoPreviewEnabled: resolveArtifactAutoPreviewEnabled(
         newConfig.artifactAutoPreviewEnabled ?? base.artifactAutoPreviewEnabled,
       ),
