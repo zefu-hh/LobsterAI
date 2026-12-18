@@ -26,6 +26,8 @@ interface ModelThinkingMenuProps {
   selectedLevel?: ModelThinkingLevel;
   onSelect: (level: ModelThinkingLevel) => void;
   onEscape: () => void;
+  /** Rendered inside the model hover card instead of as its own floating popover. */
+  embedded?: boolean;
 }
 
 const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
@@ -33,6 +35,7 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
   selectedLevel,
   onSelect,
   onEscape,
+  embedded = false,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const levels = getModelThinkingLevels(config);
@@ -116,7 +119,9 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
         const nextLevel = enabledLevels[(nextIndex + enabledLevels.length) % enabledLevels.length];
         if (nextLevel) handleSelectLevel(nextLevel);
       }}
-      className="rounded-2xl border border-border bg-surface p-3 shadow-popover"
+      className={embedded
+        ? 'w-full'
+        : 'rounded-2xl border border-border bg-surface p-3 shadow-popover'}
     >
       {supportsOff && (
         <button
@@ -161,7 +166,7 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
           <div
             role="radiogroup"
             aria-label={i18nService.t('modelThinkingStrength')}
-            className="relative h-9 w-[236px]"
+            className="relative h-9 w-full min-w-[240px]"
           >
             <div className="absolute left-3.5 right-3.5 top-1/2 h-7 -translate-y-1/2 overflow-hidden rounded-[14px] border border-border bg-surface-raised">
               <div

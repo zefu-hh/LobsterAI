@@ -28,7 +28,14 @@ import type { LibrarySessionRef } from '../shared/library/types';
 import { ENABLE_ACCOUNT_UI, ENABLE_APP_UPDATES, ENABLE_BILLING_UI, ENABLE_PROMO_UI } from '../shared/localBuild';
 import { isCliConnectorId } from '../shared/mcp/cliConnector';
 import { NetworkStatus } from '../shared/network/constants';
-import { LobsterAIRequestCapability, ProviderName, ProviderRegistry } from '../shared/providers';
+import {
+  buildModelThinkingConfig,
+  DEFAULT_CUSTOM_MODEL_THINKING_LEVELS,
+  LobsterAIRequestCapability,
+  ModelThinkingLevel,
+  ProviderName,
+  ProviderRegistry,
+} from '../shared/providers';
 import { CoreSkillId } from '../shared/skills/constants';
 import { DEFAULT_SIDEBAR_TASK_FILTER, ScheduledVisibilityKey, type SidebarTaskFilter } from './components/agentSidebar/taskFilter';
 import { CoworkView } from './components/cowork';
@@ -86,7 +93,7 @@ import { shouldShowAppUpdateNotice } from './components/update/appUpdateNoticeSt
 import { resolveWhatsNewInfo } from './components/update/appUpdateStageModel';
 import AppUpdateWhatsNewDialog from './components/update/AppUpdateWhatsNewDialog';
 import WindowsAppTitleBar from './components/window/WindowsAppTitleBar';
-import { defaultConfig, getProviderDisplayName, ShortcutAction } from './config';
+import { defaultConfig, getProviderDisplayName, isCustomProvider, ShortcutAction } from './config';
 import { selectIsEnterpriseAccount } from './features/enterpriseAccount/selectors';
 import { SkinProvider } from './providers/SkinProvider';
 import { agentService } from './services/agent';
@@ -1476,7 +1483,12 @@ const App: React.FC = () => {
       Object.entries(config.providers).forEach(([providerName, providerConfig]) => {
         if (providerConfig.enabled && providerConfig.models) {
           const openClawProviderId = ProviderRegistry.getOpenClawProviderIdForConfig(providerName, providerConfig);
+          const customProvider = isCustomProvider(providerName);
           providerConfig.models.forEach((model) => {
+            const thinkingConfig = model.thinkingConfig
+              ?? (customProvider && model.supportsThinking
+                ? buildModelThinkingConfig(DEFAULT_CUSTOM_MODEL_THINKING_LEVELS, ModelThinkingLevel.High)
+                : undefined);
             allModels.push({
               id: model.id,
               name: model.name,
@@ -1485,10 +1497,10 @@ const App: React.FC = () => {
               openClawProviderId,
               supportsImage: model.supportsImage ?? false,
               supportsThinking: model.supportsThinking === true,
-              ...(model.thinkingConfig ? { thinkingConfig: model.thinkingConfig } : {}),
+              ...(thinkingConfig ? { thinkingConfig } : {}),
               ...(model.requestCapabilities
                 ? { requestCapabilities: model.requestCapabilities }
-                : model.thinkingConfig
+                : thinkingConfig
                   ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
                   : {}),
             });

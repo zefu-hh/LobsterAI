@@ -264,10 +264,14 @@ import {
 import { OwnershipIpc } from '../shared/ownership/constants';
 import type { PptCoverRequest } from '../shared/pptCreation/cover';
 import {
+  buildModelThinkingConfig,
   canonicalizeDshProviderId,
+  DEFAULT_CUSTOM_MODEL_THINKING_LEVELS,
+  isCustomProviderKey,
   LobsterAIRequestCapability,
   ModelDiscoveryErrorCode,
   ModelRuntimeProfile,
+  ModelThinkingLevel,
   OpenClawProviderId,
   parseModelThinkingLevel,
   ProviderName,
@@ -3365,6 +3369,12 @@ const syncOpenClawConfig = async (options: {
             : "openai";
 
       for (const model of provider.models) {
+        const effectiveThinkingConfig = model.thinkingConfig
+          ?? (isCustomProviderKey(provider.providerName) && model.supportsThinking
+            ? buildModelThinkingConfig(DEFAULT_CUSTOM_MODEL_THINKING_LEVELS, ModelThinkingLevel.High)
+            : undefined);
+        const effectiveRequestCapabilities = model.requestCapabilities
+          ?? (effectiveThinkingConfig ? [LobsterAIRequestCapability.OptionsV1] : undefined);
         const selection = buildProviderSelection({
           apiKey: provider.apiKey,
           baseURL: provider.baseURL,
@@ -3395,12 +3405,10 @@ const syncOpenClawConfig = async (options: {
             supportsImage: model.supportsImage,
             supportsThinking: model.supportsThinking,
             reasoning: Boolean(model.supportsThinking),
-            ...(model.thinkingConfig ? { thinkingConfig: model.thinkingConfig } : {}),
-            ...(model.requestCapabilities
-              ? { requestCapabilities: model.requestCapabilities }
-              : model.thinkingConfig
-                ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
-                : {}),
+            ...(effectiveThinkingConfig ? { thinkingConfig: effectiveThinkingConfig } : {}),
+            ...(effectiveRequestCapabilities
+              ? { requestCapabilities: effectiveRequestCapabilities }
+              : {}),
             contextWindow: model.contextWindow,
             maxTokens: model.maxTokens,
             ...(model.customParams && Object.keys(model.customParams).length > 0

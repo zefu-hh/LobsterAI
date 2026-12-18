@@ -15,7 +15,6 @@ export const SettingsTabId = {
   Plugins: 'plugins',
   DataPrivacy: 'dataPrivacy',
   Experimental: 'experimental',
-  Help: 'help',
   About: 'about',
 } as const;
 
@@ -36,7 +35,6 @@ export const SETTINGS_TAB_ORDER: readonly SettingsTab[] = [
   SettingsTabId.Experimental,
   SettingsTabId.Shortcuts,
   SettingsTabId.DataPrivacy,
-  SettingsTabId.Help,
   SettingsTabId.About,
 ];
 

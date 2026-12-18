@@ -43,7 +43,6 @@ const SETTINGS_TAB_LABEL_KEYS: Record<SettingsTab, string> = {
   [SettingsTabId.DataPrivacy]: 'dataPrivacyTab',
   [SettingsTabId.Experimental]: 'experimentalTab',
   [SettingsTabId.Shortcuts]: 'shortcuts',
-  [SettingsTabId.Help]: 'helpAndFeedback',
   [SettingsTabId.About]: 'about',
 };
 const MAIN_VIEW_LABEL_KEYS: Record<MainView, string> = {

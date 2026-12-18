@@ -148,7 +148,9 @@ export const buildModelThinkingConfig = (
   if (options.length === 1 && options[0].level === ModelThinkingLevel.Off) return undefined;
   const selectedDefault = defaultLevel && options.some(option => option.level === defaultLevel)
     ? defaultLevel
-    : options.find(option => option.level !== ModelThinkingLevel.Off)?.level ?? options[0].level;
+    : options.find(option => option.level === ModelThinkingLevel.High)?.level
+      ?? options.find(option => option.level !== ModelThinkingLevel.Off)?.level
+      ?? options[0].level;
   return { options, defaultLevel: selectedDefault };
 };
 

@@ -107,7 +107,6 @@ const DROPDOWN_BORDER_HEIGHT = 2;
 const HOVER_CARD_WIDTH = 220;
 const HOVER_CARD_VIEWPORT_MARGIN = 8;
 const HOVER_CLOSE_DELAY = 180;
-const THINKING_MENU_WIDTH = 260;
 const CONTEXT_WINDOW_MENU_WIDTH = HOVER_CARD_WIDTH;
 // Cascaded popovers sit flush against their anchor: no gap that makes the stack
 // look disconnected, and no overlap that makes the panels look stacked.
@@ -620,14 +619,10 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   const [hoveredModel, setHoveredModel] = React.useState<Model | null>(null);
   const [hoverCardStyle, setHoverCardStyle] = React.useState<React.CSSProperties>({});
   const [hoverCardSide, setHoverCardSide] = React.useState<CascadeSide>(CascadeSide.Right);
-  const [isThinkingMenuOpen, setIsThinkingMenuOpen] = React.useState(false);
-  const [thinkingMenuStyle, setThinkingMenuStyle] = React.useState<React.CSSProperties>({});
   const [isContextWindowMenuOpen, setIsContextWindowMenuOpen] = React.useState(false);
   const [contextWindowMenuStyle, setContextWindowMenuStyle] = React.useState<React.CSSProperties>({});
   const [restrictedPrompt, setRestrictedPrompt] = React.useState<ModelAccessPromptKind | null>(null);
   const hoverCardRef = React.useRef<HTMLDivElement>(null);
-  const thinkingMenuRef = React.useRef<HTMLDivElement>(null);
-  const thinkingMenuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const contextWindowMenuRef = React.useRef<HTMLDivElement>(null);
   const hoverTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverCloseTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -824,9 +819,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       const isInsideTrigger = containerRef.current?.contains(target);
       const isInsideDropdown = dropdownRef.current?.contains(target);
       const isInsideHoverCard = hoverCardRef.current?.contains(target);
-      const isInsideThinkingMenu = thinkingMenuRef.current?.contains(target);
 
-      if (!isInsideTrigger && !isInsideDropdown && !isInsideHoverCard && !isInsideThinkingMenu) {
+      if (!isInsideTrigger && !isInsideDropdown && !isInsideHoverCard) {
         setIsOpen(false);
       }
     };
@@ -1103,7 +1097,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       dispatch(setSelectedModel({ agentId: currentAgentId, model }));
     }
     setRestrictedPrompt(null);
-    setIsThinkingMenuOpen(false);
     setHoveredModel(null);
     setIsOpen(false);
   };
@@ -1130,7 +1123,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   React.useEffect(() => {
     if (!isOpen) {
       setHoveredModel(null);
-      setIsThinkingMenuOpen(false);
       setIsContextWindowMenuOpen(false);
     }
   }, [isOpen]);
@@ -1161,18 +1153,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   }, [hoveredModel, hoverCardStyle.top]);
 
   React.useLayoutEffect(() => {
-    if (!isThinkingMenuOpen || !thinkingMenuRef.current) return;
-    const menuRect = thinkingMenuRef.current.getBoundingClientRect();
-    const nextTop = resolveHoverCardTop(
-      menuRect.top,
-      menuRect.height,
-      window.innerHeight,
-    );
-    if (Math.abs(nextTop - menuRect.top) < 0.5) return;
-    setThinkingMenuStyle(style => ({ ...style, top: nextTop }));
-  }, [isThinkingMenuOpen, thinkingMenuStyle.left]);
-
-  React.useLayoutEffect(() => {
     if (!isContextWindowMenuOpen || !contextWindowMenuRef.current) return;
     const menuRect = contextWindowMenuRef.current.getBoundingClientRect();
     const nextTop = resolveHoverCardTop(menuRect.top, menuRect.height, window.innerHeight);
@@ -1184,9 +1164,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     if (!isOpen) return;
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (isThinkingMenuOpen) {
-        setIsThinkingMenuOpen(false);
-      } else if (isContextWindowMenuOpen) {
+      if (isContextWindowMenuOpen) {
         setIsContextWindowMenuOpen(false);
       } else {
         setIsOpen(false);
@@ -1194,7 +1172,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     };
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
-  }, [isOpen, isThinkingMenuOpen, isContextWindowMenuOpen]);
+  }, [isOpen, isContextWindowMenuOpen]);
 
   React.useEffect(() => () => {
     if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
@@ -1333,11 +1311,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       const dropdownEl = dropdownRef.current;
       if (!dropdownEl) return;
       const dropdownRect = dropdownEl.getBoundingClientRect();
-      const nestedMenuWidth = Math.max(
-        thinkingSelectionEnabled && canConfigureModelThinking(model) ? THINKING_MENU_WIDTH : 0,
-        allowContextWindowSelection && model.isServerModel && model.contextWindowOptions?.length
-          ? CONTEXT_WINDOW_MENU_WIDTH : 0,
-      );
+      const nestedMenuWidth = allowContextWindowSelection && model.isServerModel && model.contextWindowOptions?.length
+        ? CONTEXT_WINDOW_MENU_WIDTH : 0;
       // Prefer the side that fits both panels before the pointer enters the
       // detail card, avoiding a jump when a setting is hovered later.
       const { boundaryRight } = resolvePortalHorizontalBounds();
@@ -1358,7 +1333,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         top: itemRect.top,
         zIndex: 10001,
       });
-      setIsThinkingMenuOpen(false);
       setIsContextWindowMenuOpen(false);
       setHoveredModel(model);
     }, delay);
@@ -1372,48 +1346,13 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     cancelHoverClose();
     hoverCloseTimerRef.current = setTimeout(() => {
       setHoveredModel(null);
-      setIsThinkingMenuOpen(false);
       setIsContextWindowMenuOpen(false);
       hoverCloseTimerRef.current = null;
     }, HOVER_CLOSE_DELAY);
   };
 
-  const openThinkingMenu = (trigger: HTMLElement) => {
-    cancelHoverClose();
-    setIsContextWindowMenuOpen(false);
-    if (!thinkingSelectionEnabled || !canConfigureModelThinking(hoveredModel)) {
-      setIsThinkingMenuOpen(false);
-      return;
-    }
-    // Already open for this model: keep the current placement so re-entering
-    // the trigger row does not make the menu jump.
-    if (isThinkingMenuOpen) return;
-    const card = hoverCardRef.current;
-    if (!card) return;
-    const cardRect = card.getBoundingClientRect();
-    const { boundaryRight } = resolvePortalHorizontalBounds();
-    const { left } = resolveNestedCascadePlacement({
-      anchorLeft: cardRect.left,
-      anchorRight: cardRect.right,
-      width: THINKING_MENU_WIDTH,
-      viewportWidth: boundaryRight,
-      preferredSide: hoverCardSide,
-    });
-    setThinkingMenuStyle({
-      position: 'fixed',
-      left,
-      // Cascade from the row that opened the menu, not from the card top, so the
-      // two panels stay visually attached.
-      top: trigger.getBoundingClientRect().top,
-      width: THINKING_MENU_WIDTH,
-      zIndex: 10002,
-    });
-    setIsThinkingMenuOpen(true);
-  };
-
   const openContextWindowMenu = (trigger: HTMLElement) => {
     cancelHoverClose();
-    setIsThinkingMenuOpen(false);
     if (isContextWindowMenuOpen || !hoverCardRef.current) return;
     const cardRect = hoverCardRef.current.getBoundingClientRect();
     const { boundaryRight } = resolvePortalHorizontalBounds();
@@ -1612,6 +1551,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     if (!hoveredModel) return null;
     const hasThinkingProtocol = supportsConfigurableModelThinkingProtocol(hoveredModel);
     const thinkingConfigurable = thinkingSelectionEnabled && canConfigureModelThinking(hoveredModel);
+    const showInlineThinking = thinkingConfigurable && Boolean(hoveredModel.thinkingConfig);
     const showThinkingBadge = !!hoveredModel.presetId || hoveredModel.supportsThinking;
     const card = (
       <div
@@ -1621,7 +1561,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         onMouseLeave={handleModelHoverEnd}
         onFocus={cancelHoverClose}
         onBlur={handleModelHoverEnd}
-        className="w-[220px] rounded-xl border border-border bg-surface p-3 shadow-popover pointer-events-auto"
+        className={`${showInlineThinking ? 'w-[284px]' : 'w-[220px]'} rounded-xl border border-border bg-surface p-3 shadow-popover pointer-events-auto`}
       >
         <div className="text-[13px] font-semibold text-foreground leading-5">{hoveredModel.presetId ? modelPresetName(hoveredModel.presetId) : hoveredModel.name}</div>
         {hoveredModel.busy && (
@@ -1672,33 +1612,22 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
             )}
           </div>
         )}
-        {thinkingSelectionEnabled && hasThinkingProtocol && hoveredModel.thinkingConfig && (
-          <button
-            ref={thinkingMenuTriggerRef}
-            type="button"
-            disabled={!thinkingConfigurable}
-            aria-disabled={!thinkingConfigurable}
-            onClick={(event) => openThinkingMenu(event.currentTarget)}
-            onMouseEnter={(event) => openThinkingMenu(event.currentTarget)}
-            onFocus={(event) => openThinkingMenu(event.currentTarget)}
-            aria-haspopup="menu"
-            aria-expanded={isThinkingMenuOpen}
-            // Bleeds into the card padding so the label still lines up with the
-            // text above it while the hover highlight keeps some breathing room.
-            className={`-mx-1.5 mt-1.5 flex w-[calc(100%+12px)] items-center justify-between rounded-lg px-1.5 py-2 text-left text-[12px] transition-colors ${
-              thinkingConfigurable
-                ? `text-foreground ${isThinkingMenuOpen ? 'bg-surface-raised' : 'hover:bg-surface-raised'}`
-                : 'cursor-not-allowed text-secondary opacity-60'
-            }`}
+        {showInlineThinking && hoveredModel.thinkingConfig && (
+          <div
+            className="mt-2 border-t border-border pt-2.5"
+            onMouseEnter={cancelHoverClose}
+            onFocus={cancelHoverClose}
           >
-            <span>{i18nService.t('modelThinkingStrength')}</span>
-            <span className="flex items-center gap-1 font-medium">
-              {thinkingLabelForModel(hoveredModel)}
-              {thinkingConfigurable
-                ? <ChevronRightIcon className="h-3.5 w-3.5 text-secondary" />
-                : <LockClosedIcon className="h-3.5 w-3.5 text-secondary" />}
-            </span>
-          </button>
+            <ModelThinkingMenu
+              config={hoveredModel.thinkingConfig}
+              selectedLevel={presetUsesDefaultThinking(hoveredModel)
+                ? undefined
+                : resolveThinkingLevel(hoveredModel) ?? hoveredModel.thinkingConfig.defaultLevel}
+              onSelect={(level) => handleThinkingLevelSelect(hoveredModel, level)}
+              onEscape={() => setHoveredModel(null)}
+              embedded
+            />
+          </div>
         )}
         {allowContextWindowSelection && hoveredModel.isServerModel && !!hoveredModel.contextWindowOptions?.length && (
           <ModelContextWindowControl key={`${getModelIdentityKey(hoveredModel)}:${auth.user?.id}:${auth.user?.accountMode}:${auth.quota?.enterpriseId}`} model={hoveredModel}
@@ -1716,32 +1645,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       </div>
     );
     return createPortal(card, document.body);
-  };
-
-  const renderThinkingMenu = () => {
-    const config = hoveredModel?.thinkingConfig;
-    if (!thinkingSelectionEnabled || !hoveredModel || !config || !isThinkingMenuOpen
-      || !canConfigureModelThinking(hoveredModel)) return null;
-    const selectedLevel = presetUsesDefaultThinking(hoveredModel)
-      ? undefined : resolveThinkingLevel(hoveredModel) ?? config.defaultLevel;
-    return createPortal(
-      <div
-        ref={thinkingMenuRef}
-        style={thinkingMenuStyle}
-        onMouseEnter={cancelHoverClose}
-        onMouseLeave={handleModelHoverEnd}
-        onFocus={cancelHoverClose}
-        onBlur={handleModelHoverEnd}
-      >
-        <ModelThinkingMenu
-          config={config}
-          selectedLevel={selectedLevel}
-          onSelect={(level) => handleThinkingLevelSelect(hoveredModel, level)}
-          onEscape={() => setIsThinkingMenuOpen(false)}
-        />
-      </div>,
-      document.body,
-    );
   };
 
   const renderGroupTabs = () => (
@@ -1924,7 +1827,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
 
       {portal && dropdown ? createPortal(dropdown, document.body) : dropdown}
       {renderHoverCard()}
-      {renderThinkingMenu()}
       {renderRestrictedPrompt()}
     </div>
   );

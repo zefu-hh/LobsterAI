@@ -1,6 +1,13 @@
-import { LobsterAIRequestCapability, type ModelThinkingConfig,ProviderName } from '@shared/providers';
+import {
+  buildModelThinkingConfig,
+  DEFAULT_CUSTOM_MODEL_THINKING_LEVELS,
+  LobsterAIRequestCapability,
+  type ModelThinkingConfig,
+  ModelThinkingLevel,
+  ProviderName,
+} from '@shared/providers';
 
-import { getProviderDisplayName } from '../../config';
+import { getProviderDisplayName, isCustomProvider } from '../../config';
 import {
   getEffectiveApiFormat,
   getOpenClawProviderIdForConfig,
@@ -62,7 +69,12 @@ export const buildAvailableModelsFromProviders = (
   Object.entries(normalizedProviders).forEach(([providerName, config]) => {
     if (config.enabled && config.models) {
       const openClawProviderId = getOpenClawProviderIdForConfig(providerName, config);
+      const customProvider = isCustomProvider(providerName);
       config.models.forEach((model) => {
+        const thinkingConfig = model.thinkingConfig
+          ?? (customProvider && model.supportsThinking
+            ? buildModelThinkingConfig(DEFAULT_CUSTOM_MODEL_THINKING_LEVELS, ModelThinkingLevel.High)
+            : undefined);
         allModels.push({
           id: model.id,
           name: model.name,
@@ -71,10 +83,10 @@ export const buildAvailableModelsFromProviders = (
           openClawProviderId,
           supportsImage: resolveModelSupportsImageForProvider(providerName, model),
           supportsThinking: model.supportsThinking === true,
-          ...(model.thinkingConfig ? { thinkingConfig: model.thinkingConfig } : {}),
+          ...(thinkingConfig ? { thinkingConfig } : {}),
           ...(model.requestCapabilities
             ? { requestCapabilities: model.requestCapabilities }
-            : model.thinkingConfig
+            : thinkingConfig
               ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
               : {}),
         });

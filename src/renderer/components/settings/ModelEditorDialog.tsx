@@ -20,6 +20,7 @@ import {
 import { isCustomProvider } from '../../config';
 import { i18nService } from '../../services/i18n';
 import { getModelThinkingLevelLabel } from '../modelSelector/ModelThinkingMenu';
+import ThemedSelect from '../ui/ThemedSelect';
 import {
   CONTEXT_WINDOW_PRESETS,
   getEffectiveApiFormat,
@@ -304,22 +305,22 @@ const ModelEditorDialog: React.FC<ModelEditorDialogProps> = ({
                     >
                       {i18nService.t('modelThinkingDefaultLevel')}
                     </label>
-                    <select
-                      id={`${activeProvider}-thinkingDefault`}
-                      value={newModelDefaultThinkingLevel}
-                      disabled={newModelThinkingLevels.length === 0}
-                      onChange={(e) => {
-                        setNewModelDefaultThinkingLevel(e.target.value as ModelThinkingLevel);
-                        clearError();
-                      }}
-                      className="rounded-lg border border-border bg-surface-inset px-2 py-1 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30 disabled:opacity-50"
-                    >
-                      {newModelThinkingLevels.map(level => (
-                        <option key={level} value={level}>
-                          {getModelThinkingLevelLabel(level)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-[128px] shrink-0">
+                      <ThemedSelect
+                        id={`${activeProvider}-thinkingDefault`}
+                        value={newModelDefaultThinkingLevel}
+                        onChange={(value) => {
+                          setNewModelDefaultThinkingLevel(value as ModelThinkingLevel);
+                          clearError();
+                        }}
+                        options={newModelThinkingLevels.map(level => ({
+                          value: level,
+                          label: getModelThinkingLevelLabel(level),
+                        }))}
+                        size="sm"
+                        className="w-full"
+                      />
+                    </div>
                   </div>
                 </div>
               )}

@@ -32,7 +32,6 @@ describe('settings tab normalization', () => {
       SettingsTabId.Plugins,
       SettingsTabId.DataPrivacy,
       SettingsTabId.Experimental,
-      SettingsTabId.Help,
       SettingsTabId.About,
     ];
     for (const tab of activeTabs) {
@@ -78,7 +77,6 @@ describe('settings sidebar tab order', () => {
       SettingsTabId.Plugins,
       SettingsTabId.Experimental,
       SettingsTabId.Shortcuts,
-      SettingsTabId.Help,
       SettingsTabId.About,
     ]);
   });

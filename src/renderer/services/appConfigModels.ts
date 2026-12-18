@@ -1,5 +1,14 @@
-import { LobsterAIRequestCapability, type ModelThinkingConfig,ProviderAuthType, ProviderName, ProviderRegistry } from '../../shared/providers';
-import { getProviderDisplayName } from '../config';
+import {
+  buildModelThinkingConfig,
+  DEFAULT_CUSTOM_MODEL_THINKING_LEVELS,
+  LobsterAIRequestCapability,
+  type ModelThinkingConfig,
+  ModelThinkingLevel,
+  ProviderAuthType,
+  ProviderName,
+  ProviderRegistry,
+} from '../../shared/providers';
+import { getProviderDisplayName, isCustomProvider } from '../config';
 import { store } from '../store';
 import { setAvailableModels, setDefaultSelectedModel } from '../store/slices/modelSlice';
 import type { ApiConfig } from './api';
@@ -38,10 +47,15 @@ export function applyAppConfigToStore(log?: (label: string) => void): ProviderMo
     Object.entries(config.providers).forEach(([providerName, providerConfig]) => {
       if (providerConfig.enabled && providerConfig.models) {
         const openClawProviderId = ProviderRegistry.getOpenClawProviderIdForConfig(providerName, providerConfig);
+        const customProvider = isCustomProvider(providerName);
         if (providerName === ProviderName.Minimax && providerConfig.authType === ProviderAuthType.OAuth) {
           log?.('MiniMax OAuth provider resolved to OpenClaw minimax-portal');
         }
         providerConfig.models.forEach((model) => {
+          const thinkingConfig = model.thinkingConfig
+            ?? (customProvider && model.supportsThinking
+              ? buildModelThinkingConfig(DEFAULT_CUSTOM_MODEL_THINKING_LEVELS, ModelThinkingLevel.High)
+              : undefined);
           providerModels.push({
             id: model.id,
             name: model.name,
@@ -50,10 +64,10 @@ export function applyAppConfigToStore(log?: (label: string) => void): ProviderMo
             openClawProviderId,
             supportsImage: model.supportsImage ?? false,
             supportsThinking: model.supportsThinking === true,
-            ...(model.thinkingConfig ? { thinkingConfig: model.thinkingConfig } : {}),
+            ...(thinkingConfig ? { thinkingConfig } : {}),
             ...(model.requestCapabilities
               ? { requestCapabilities: model.requestCapabilities }
-              : model.thinkingConfig
+              : thinkingConfig
                 ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
                 : {}),
           });
