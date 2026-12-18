@@ -6,6 +6,18 @@ import {
 import React, { useEffect, useRef } from 'react';
 
 import { i18nService } from '../../services/i18n';
+import {
+  THINKING_THUMB_HEIGHT,
+  THINKING_THUMB_RADIUS,
+  THINKING_THUMB_WIDTH,
+  THINKING_TRACK_HEIGHT,
+  THINKING_TRACK_INSET,
+  THINKING_TRACK_RADIUS,
+  thinkingGearOffset,
+  thinkingGearPosition,
+  thinkingLevelAccent,
+  thinkingSliderFill,
+} from './thinkingSliderTheme';
 
 const THINKING_LEVEL_I18N_KEYS: Record<ModelThinkingLevel, string> = {
   [ModelThinkingLevel.Off]: 'modelThinkingLevelOff',
@@ -49,9 +61,9 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
     ? selectedLevel
     : enabledFallback ?? enabledLevels[0];
   const activeIndex = Math.max(0, activeLevel ? enabledLevels.indexOf(activeLevel) : 0);
-  const fillPercent = enabledLevels.length <= 1
-    ? 100
-    : (activeIndex / (enabledLevels.length - 1)) * 100;
+  const activePosition = thinkingGearPosition(activeIndex, enabledLevels.length);
+  const accent = thinkingLevelAccent(activeLevel);
+  const trackFill = thinkingSliderFill(accent);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -160,7 +172,10 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
               <span className="shrink-0 text-[12px] leading-4 text-secondary">
                 {i18nService.t('modelThinkingStrength')}
               </span>
-              <span className="truncate text-[13px] font-semibold leading-5 text-foreground">
+              <span
+                className="truncate text-[13px] font-semibold leading-5 transition-colors duration-300"
+                style={{ color: accent.color }}
+              >
                 {activeLevel ? getModelThinkingLevelLabel(activeLevel) : ''}
               </span>
             </span>
@@ -168,35 +183,38 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
           <div
             role="radiogroup"
             aria-label={i18nService.t('modelThinkingStrength')}
-            className="relative h-9 w-full min-w-[240px]"
+            className="relative w-full min-w-[240px]"
+            style={{ height: THINKING_THUMB_HEIGHT + 8 }}
           >
-            <div className="absolute left-3.5 right-3.5 top-1/2 h-7 -translate-y-1/2 overflow-hidden rounded-[14px] border border-border bg-surface-raised">
+            {/* A flat strip with slightly rounded corners, never a pill. */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden bg-foreground/10"
+              style={{ height: THINKING_TRACK_HEIGHT, borderRadius: THINKING_TRACK_RADIUS }}
+            >
               <div
-                className="h-full rounded-[13px] transition-[width] duration-300 ease-out"
+                className="h-full transition-[width,background] duration-300 ease-out"
                 style={{
-                  width: `${fillPercent}%`,
-                  background: 'linear-gradient(90deg, color-mix(in srgb, var(--lobster-primary) 42%, transparent) 0%, var(--lobster-primary) 100%)',
-                  boxShadow: '0 0 12px color-mix(in srgb, var(--lobster-primary) 26%, transparent)',
+                  width: `calc(${THINKING_TRACK_INSET}px + (100% - ${THINKING_TRACK_INSET * 2}px) * ${activePosition})`,
+                  background: trackFill,
+                  borderRadius: THINKING_TRACK_RADIUS,
                 }}
               />
-              {enabledLevels.map((level, index) => {
-                const position = enabledLevels.length <= 1
-                  ? 100
-                  : (index / (enabledLevels.length - 1)) * 100;
-                return (
-                  <span
-                    key={`tick-${level}`}
-                    aria-hidden="true"
-                    className="absolute top-1/2 h-2.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/20"
-                    style={{ left: `calc(14px + (100% - 28px) * ${position / 100})` }}
-                  />
-                );
-              })}
+              {enabledLevels.map((level, index) => (
+                <span
+                  key={`gear-${level}`}
+                  aria-hidden="true"
+                  className="absolute top-1/2 h-1.5 w-[1px] -translate-x-1/2 -translate-y-1/2 transition-colors duration-300"
+                  style={{
+                    left: thinkingGearOffset(thinkingGearPosition(index, enabledLevels.length)),
+                    background: index <= activeIndex ? 'rgba(255,255,255,0.72)' : 'var(--lobster-foreground)',
+                    opacity: index <= activeIndex ? 1 : 0.22,
+                  }}
+                />
+              ))}
             </div>
             {enabledLevels.map((level, index) => {
-              const position = enabledLevels.length <= 1
-                ? 100
-                : (index / (enabledLevels.length - 1)) * 100;
+              const position = thinkingGearPosition(index, enabledLevels.length);
               const selected = level === activeLevel;
               const label = getModelThinkingLevelLabel(level);
               return (
@@ -208,18 +226,23 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
                   aria-label={label}
                   title={label}
                   onClick={() => handleSelectLevel(level)}
-                  className="absolute top-1/2 z-10 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-primary/40"
-                  style={{ left: `calc(14px + (100% - 28px) * ${position / 100})` }}
+                  className="absolute top-1/2 z-10 flex h-6 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  style={{ left: thinkingGearOffset(position) }}
                 >
                   {selected ? (
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background shadow-[0_2px_8px_rgba(0,0,0,0.18)]">
-                      <span className="flex items-center gap-[2px]" aria-hidden="true">
-                        <span className="h-2.5 w-[2px] rounded-full bg-secondary" />
-                        <span className="h-2.5 w-[2px] rounded-full bg-secondary" />
-                      </span>
-                    </span>
+                    // A miniature upright rectangle, just peeking past the strip above and below.
+                    <span
+                      aria-hidden="true"
+                      className="bg-background transition-[box-shadow] duration-300"
+                      style={{
+                        width: THINKING_THUMB_WIDTH,
+                        height: THINKING_THUMB_HEIGHT,
+                        borderRadius: THINKING_THUMB_RADIUS,
+                        boxShadow: `0 1px 3px rgba(0,0,0,0.22), 0 0 0 2px ${accent.glow}`,
+                      }}
+                    />
                   ) : (
-                    <span className="h-2.5 w-2.5 rounded-full bg-transparent transition-colors hover:bg-foreground/10" />
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-transparent transition-colors hover:bg-foreground/10" />
                   )}
                 </button>
               );
