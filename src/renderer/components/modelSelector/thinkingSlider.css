@@ -1,0 +1,124 @@
+/* Thinking strength slider — a calm "aurora" energy meter with light motion.
+ * All colours come from --gear-* set inline by ModelThinkingMenu, so the
+ * component stays theme-agnostic. Motion is disabled for reduced-motion users.
+ */
+
+.thinking-slider {
+  --gear-from: var(--lobster-primary);
+  --gear-color: var(--lobster-primary);
+  --gear-glow: transparent;
+}
+
+.thinking-slider__spark {
+  background: var(--gear-color);
+  box-shadow: 0 0 6px var(--gear-glow);
+  animation: thinking-slider-spark 2.4s ease-in-out infinite;
+}
+
+.thinking-slider__fill {
+  height: 100%;
+  background-image: linear-gradient(
+    90deg,
+    var(--gear-from) 0%,
+    var(--gear-color) 55%,
+    var(--gear-from) 100%
+  );
+  background-size: 220% 100%;
+  animation: thinking-slider-flow 5s linear infinite;
+  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.thinking-slider__tick {
+  transform: translate(-50%, -50%) scaleY(1);
+  transform-origin: center;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms ease,
+    opacity 260ms ease;
+}
+
+.thinking-slider__tick--on {
+  transform: translate(-50%, -50%) scaleY(1.8);
+}
+
+.thinking-slider__hit {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.thinking-slider__hit:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.thinking-slider__hit:active {
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+.thinking-slider__thumb {
+  position: relative;
+  background: var(--lobster-background);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.22),
+    inset 0 0 0 1px color-mix(in srgb, var(--gear-color) 45%, transparent);
+  transition: background-color 300ms ease;
+}
+
+/* A slow halo that breathes around the thumb, hinting at the active gear. */
+.thinking-slider__thumb::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--gear-color);
+  border-radius: 999px;
+  opacity: 0;
+  animation: thinking-slider-breathe 2.8s ease-out infinite;
+}
+
+/* A one-shot ring that expands from the thumb when a new gear is picked. */
+.thinking-slider__ripple {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--gear-color);
+  border-radius: 999px;
+  pointer-events: none;
+  animation: thinking-slider-ripple 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes thinking-slider-flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+
+@keyframes thinking-slider-spark {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+@keyframes thinking-slider-breathe {
+  0% { transform: scale(0.9); opacity: 0.5; }
+  70%, 100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes thinking-slider-ripple {
+  from { transform: scale(0.7); opacity: 0.75; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-slider__spark,
+  .thinking-slider__fill,
+  .thinking-slider__thumb::after,
+  .thinking-slider__ripple {
+    animation: none !important;
+  }
+
+  .thinking-slider__tick,
+  .thinking-slider__hit,
+  .thinking-slider__thumb {
+    transition: none !important;
+  }
+
+  .thinking-slider__thumb::after,
+  .thinking-slider__ripple {
+    opacity: 0;
+  }
+}

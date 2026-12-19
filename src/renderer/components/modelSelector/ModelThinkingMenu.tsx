@@ -1,9 +1,11 @@
+import './thinkingSlider.css';
+
 import {
   getModelThinkingLevels,
   type ModelThinkingConfig,
   ModelThinkingLevel,
 } from '@shared/providers/modelThinking';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { i18nService } from '../../services/i18n';
 import {
@@ -16,7 +18,6 @@ import {
   thinkingGearOffset,
   thinkingGearPosition,
   thinkingLevelAccent,
-  thinkingSliderFill,
 } from './thinkingSliderTheme';
 
 const THINKING_LEVEL_I18N_KEYS: Record<ModelThinkingLevel, string> = {
@@ -50,6 +51,7 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
   embedded = false,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
+  const [ripple, setRipple] = useState(0);
   const levels = getModelThinkingLevels(config);
   const supportsOff = levels.includes(ModelThinkingLevel.Off);
   const enabledLevels: ModelThinkingLevel[] = levels.filter(level => level !== ModelThinkingLevel.Off);
@@ -63,7 +65,6 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
   const activeIndex = Math.max(0, activeLevel ? enabledLevels.indexOf(activeLevel) : 0);
   const activePosition = thinkingGearPosition(activeIndex, enabledLevels.length);
   const accent = thinkingLevelAccent(activeLevel);
-  const trackFill = thinkingSliderFill(accent);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -84,6 +85,7 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
   };
 
   const handleSelectLevel = (level: ModelThinkingLevel) => {
+    if (level !== activeLevel) setRipple(current => current + 1);
     onSelect(level);
   };
 
@@ -168,10 +170,11 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
       {(!supportsOff || thinkingEnabled) && enabledLevels.length > 0 && (
         <>
           <div className="mb-2 flex items-center justify-between gap-3 px-0.5">
-            <span className="flex min-w-0 items-baseline gap-2">
+            <span className="flex min-w-0 items-center gap-2">
               <span className="shrink-0 text-[12px] leading-4 text-secondary">
                 {i18nService.t('modelThinkingStrength')}
               </span>
+              <span aria-hidden="true" className="thinking-slider__spark h-1.5 w-1.5 shrink-0 rounded-full" />
               <span
                 className="truncate text-[13px] font-semibold leading-5 transition-colors duration-300"
                 style={{ color: accent.color }}
@@ -183,8 +186,13 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
           <div
             role="radiogroup"
             aria-label={i18nService.t('modelThinkingStrength')}
-            className="relative w-full min-w-[240px]"
-            style={{ height: THINKING_THUMB_HEIGHT + 8 }}
+            className="thinking-slider relative w-full min-w-[240px]"
+            style={{
+              height: THINKING_THUMB_HEIGHT + 8,
+              '--gear-from': accent.from,
+              '--gear-color': accent.color,
+              '--gear-glow': accent.glow,
+            } as React.CSSProperties}
           >
             {/* A flat strip with slightly rounded corners, never a pill. */}
             <div
@@ -193,25 +201,29 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
               style={{ height: THINKING_TRACK_HEIGHT, borderRadius: THINKING_TRACK_RADIUS }}
             >
               <div
-                className="h-full transition-[width,background] duration-300 ease-out"
+                className="thinking-slider__fill h-full"
                 style={{
                   width: `calc(${THINKING_TRACK_INSET}px + (100% - ${THINKING_TRACK_INSET * 2}px) * ${activePosition})`,
-                  background: trackFill,
                   borderRadius: THINKING_TRACK_RADIUS,
                 }}
               />
-              {enabledLevels.map((level, index) => (
-                <span
-                  key={`gear-${level}`}
-                  aria-hidden="true"
-                  className="absolute top-1/2 h-1.5 w-[1px] -translate-x-1/2 -translate-y-1/2 transition-colors duration-300"
-                  style={{
-                    left: thinkingGearOffset(thinkingGearPosition(index, enabledLevels.length)),
-                    background: index <= activeIndex ? 'rgba(255,255,255,0.72)' : 'var(--lobster-foreground)',
-                    opacity: index <= activeIndex ? 1 : 0.22,
-                  }}
-                />
-              ))}
+              {enabledLevels.map((level, index) => {
+                const reached = index <= activeIndex;
+                return (
+                  <span
+                    key={`gear-${level}`}
+                    aria-hidden="true"
+                    className={`thinking-slider__tick absolute top-1/2 h-2 w-[1px] rounded-full ${
+                      reached ? 'thinking-slider__tick--on' : ''
+                    }`}
+                    style={{
+                      left: thinkingGearOffset(thinkingGearPosition(index, enabledLevels.length)),
+                      background: reached ? 'rgba(255,255,255,0.72)' : 'var(--lobster-foreground)',
+                      opacity: reached ? 1 : 0.22,
+                    }}
+                  />
+                );
+              })}
             </div>
             {enabledLevels.map((level, index) => {
               const position = thinkingGearPosition(index, enabledLevels.length);
@@ -226,21 +238,22 @@ const ModelThinkingMenu: React.FC<ModelThinkingMenuProps> = ({
                   aria-label={label}
                   title={label}
                   onClick={() => handleSelectLevel(level)}
-                  className="absolute top-1/2 z-10 flex h-6 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="thinking-slider__hit absolute top-1/2 z-10 flex h-6 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   style={{ left: thinkingGearOffset(position) }}
                 >
                   {selected ? (
-                    // A miniature upright rectangle, just peeking past the strip above and below.
+                    // A mini upright rectangle with a breathing halo and a one-shot click ripple.
                     <span
                       aria-hidden="true"
-                      className="bg-background transition-[box-shadow] duration-300"
+                      className="thinking-slider__thumb"
                       style={{
                         width: THINKING_THUMB_WIDTH,
                         height: THINKING_THUMB_HEIGHT,
                         borderRadius: THINKING_THUMB_RADIUS,
-                        boxShadow: `0 1px 3px rgba(0,0,0,0.22), 0 0 0 2px ${accent.glow}`,
                       }}
-                    />
+                    >
+                      <span key={ripple} className="thinking-slider__ripple" />
+                    </span>
                   ) : (
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-transparent transition-colors hover:bg-foreground/10" />
                   )}

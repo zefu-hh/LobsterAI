@@ -36,16 +36,17 @@ const FALLBACK_LEVEL: ModelThinkingLevel = ModelThinkingLevel.Medium;
  * The track is a long strip, not a pill: a rectangle whose four corners are
  * only slightly rounded, so the ends read as square.
  */
-export const THINKING_TRACK_HEIGHT = 12;
-export const THINKING_TRACK_RADIUS = 4;
+export const THINKING_TRACK_HEIGHT = 16;
+export const THINKING_TRACK_RADIUS = 5;
 
 /**
- * The thumb is a miniature vertical rectangle with rounded corners, only a few
- * pixels taller than the track so it just peeks out above and below it.
+ * The thumb is a slim vertical rectangle with rounded corners. It is only a
+ * hair taller than the track, so its top and bottom sit almost flush with the
+ * strip instead of standing proud of it.
  */
-export const THINKING_THUMB_WIDTH = 8;
+export const THINKING_THUMB_WIDTH = 6;
 export const THINKING_THUMB_HEIGHT = 18;
-export const THINKING_THUMB_RADIUS = 3;
+export const THINKING_THUMB_RADIUS = 2;
 
 /** Half a thumb, so the first and last gear never overhang the track's ends. */
 export const THINKING_TRACK_INSET = THINKING_THUMB_WIDTH / 2;
