@@ -101,4 +101,13 @@ describe('WindowsAppTitleBar', () => {
     const withoutSidebar = renderTitleBar('win32', { sidebarColumnVisible: false, sidebarWidth: 260 });
     expect(withoutSidebar).not.toContain('--lobster-sidebar-bg');
   });
+
+  test('continues the sidebar divider to the top edge only while the sidebar column is shown', () => {
+    const withSidebar = renderTitleBar('win32', { sidebarColumnVisible: true, sidebarWidth: 260 });
+    expect(withSidebar).toContain('pointer-events-none absolute top-0 h-full w-px bg-border');
+    expect(withSidebar).toContain('style="left:259px"');
+
+    const withoutSidebar = renderTitleBar('win32', { sidebarColumnVisible: false, sidebarWidth: 260 });
+    expect(withoutSidebar).not.toContain('w-px bg-border');
+  });
 });

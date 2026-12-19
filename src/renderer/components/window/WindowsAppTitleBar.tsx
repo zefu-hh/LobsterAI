@@ -66,11 +66,18 @@ const WindowsAppTitleBar: React.FC<WindowsAppTitleBarProps> = ({
   return (
     <div
       data-skin-app-titlebar="true"
-      className="draggable flex h-9 shrink-0 items-center justify-between bg-background pl-3"
+      className="draggable relative flex h-9 shrink-0 items-center justify-between bg-background pl-3"
       style={sidebarColumnVisible
         ? { backgroundImage: `linear-gradient(to right, var(--lobster-sidebar-bg) ${sidebarWidth}px, transparent ${sidebarWidth}px)` }
         : undefined}
     >
+      {sidebarColumnVisible && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 h-full w-px bg-border"
+          style={{ left: sidebarWidth - 1 }}
+        />
+      )}
       <div
         className={`flex h-full shrink-0 items-center ${isSidebarCollapsed ? 'gap-1' : 'justify-between'}`}
         style={isSidebarCollapsed ? undefined : { width: Math.max(0, sidebarWidth - 24) }}
