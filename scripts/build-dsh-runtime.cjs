@@ -228,6 +228,12 @@ const PATCH_SENTINELS = [
     expect: '1028 | 0x08000000, environment',
     occurrences: 1,
   },
+  ...['dwFlags: 261,', 'dwX: 4294937296, dwY: 4294937296,'].map(expect => ({
+    patch: '24-win32-restricted-console-offscreen.cjs',
+    file: 'node_modules/@deepseek-ai/dsh-win32-process/lib/index.js',
+    expect,
+    occurrences: 2,
+  })),
   {
     patch: '11-bind-pwsh-approval.cjs',
     file: 'node_modules/@deepseek-ai/dsh-tool-pwsh/lib/index.js',
