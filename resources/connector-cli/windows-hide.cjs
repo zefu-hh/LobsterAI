@@ -12,9 +12,10 @@ process.env.npm_config_node_options = withPreload(process.env.npm_config_node_op
 process.env.NODE_OPTIONS = withPreload(process.env.NODE_OPTIONS);
 
 // libuv skips CREATE_NO_WINDOW when any stdio fd is inherited. npm uses
-// stdio: 'inherit' for its npx shell. Relay the pipes live so authorization
-// prompts, JSON output and stdin are available while the command is running.
-function spawnNpxShell(launch, file, args, options) {
+// stdio: 'inherit' for every lifecycle shell (npx, run-script, test, install).
+// Relay the pipes live so authorization prompts, JSON output and stdin remain
+// available while the command runs, without leaving a conhost window visible.
+function spawnNpmShell(launch, file, args, options) {
   const child = launch(file, args, { ...options, stdio: 'pipe' });
   const { stdin, stdout, stderr } = child;
   stdin.on('error', error => {
@@ -40,10 +41,10 @@ for (const method of ['spawn', 'spawnSync', 'execFileSync']) {
       args = [];
     }
     options = { ...options, windowsHide: true };
-    if (method === 'spawn' && options.env?.npm_lifecycle_event === 'npx' &&
+    if (method === 'spawn' && options.env?.npm_lifecycle_event &&
         options.stdio === 'inherit' && /(?:^|[\\/])cmd(?:\.exe)?$/i.test(file) &&
         !process.stdin.isTTY && !process.stdout.isTTY && !process.stderr.isTTY) {
-      return spawnNpxShell(launch, file, args, options);
+      return spawnNpmShell(launch, file, args, options);
     }
     return launch(file, args, options);
   };

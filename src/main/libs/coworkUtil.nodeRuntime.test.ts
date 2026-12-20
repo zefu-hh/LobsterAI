@@ -83,36 +83,58 @@ describe('getElectronNodeRuntimePath', () => {
   );
 });
 
-test('both Windows npx shims apply the preload only to the requested connector package', async () => {
+test('Windows npx/npm dispatchers preload windows-hide unconditionally', async () => {
   vi.stubGlobal('process', { ...hostProcess, platform: 'win32' });
   const npmDir = path.join(appContents, '安装 目录', 'bin');
   fs.mkdirSync(npmDir, { recursive: true });
   const npx = path.join(npmDir, 'npx-cli.js');
-  fs.writeFileSync(npx, `
+  const npm = path.join(npmDir, 'npm-cli.js');
+  const report = `
     console.log(JSON.stringify({
       argv: process.argv.slice(1),
       nodeOptions: process.env.NODE_OPTIONS,
       npmOptions: process.env.npm_config_node_options,
     }));
-  `);
+  `;
+  fs.writeFileSync(npx, report);
+  fs.writeFileSync(npm, report);
+
   const { ensureElectronNodeShim } = await import('./coworkUtil');
   const shim = ensureElectronNodeShim(hostProcess.execPath, npmDir)!;
+  const npxCjs = path.join(shim, 'npx.cjs');
+  const npmCjs = path.join(shim, 'npm.cjs');
+
   expect(fs.readFileSync(path.join(shim, 'npx.cmd'), 'utf8')).toContain('"%~dp0npx.cjs" %*');
   expect(fs.readFileSync(path.join(shim, 'npx'), 'utf8')).toContain('"$SCRIPT_DIR/npx.cjs" "$@"');
-  function invoke(args: string[]) {
-    const output = execFileSync(hostProcess.execPath, [path.join(shim, 'npx.cjs'), ...args], {
+  expect(fs.readFileSync(path.join(shim, 'npm.cmd'), 'utf8')).toContain('"%~dp0npm.cjs" %*');
+  expect(fs.readFileSync(path.join(shim, 'npm'), 'utf8')).toContain('"$SCRIPT_DIR/npm.cjs" "$@"');
+
+  for (const cjs of [npxCjs, npmCjs]) {
+    const source = fs.readFileSync(cjs, 'utf8');
+    expect(source).toMatch(/^require\(".*windows-hide\.cjs"\);\nprocess\.argv\[1\] = "/);
+    expect(source).not.toContain('firstOperand');
+    expect(source).not.toContain('packages');
+    expect(() => execFileSync(hostProcess.execPath, ['--check', cjs], {
+      env: { ...hostProcess.env, NODE_OPTIONS: '' }, stdio: 'pipe',
+    })).not.toThrow();
+  }
+
+  function invoke(cjs: string, cli: string, args: string[]) {
+    const output = execFileSync(hostProcess.execPath, [cjs, ...args], {
       env: { ...hostProcess.env, NODE_OPTIONS: '--no-warnings', npm_config_node_options: '--trace-warnings' },
       encoding: 'utf8',
     });
-    return JSON.parse(output);
-  }
-  for (const pkg of ['@wecom/cli@1.3.4', '@larksuite/cli@1.0.100', 'dingtalk-workspace-cli@1.0.70']) {
-    const args = ['--yes', pkg, 'arg with spaces', '中文'];
-    const result = invoke(args);
-    expect(result.argv).toEqual([npx, ...args]);
+    const result = JSON.parse(output);
+    expect(result.argv).toEqual([cli, ...args]);
     expect(result.nodeOptions).toMatch(/^--no-warnings .*windows-hide\.cjs"/);
     expect(result.npmOptions).toMatch(/^--trace-warnings .*windows-hide\.cjs"/);
   }
-  const args = ['--yes', 'other-cli', '@wecom/cli@1.3.4'];
-  expect(invoke(args)).toEqual({ argv: [npx, ...args], nodeOptions: '--no-warnings', npmOptions: '--trace-warnings' });
+
+  for (const pkg of ['@wecom/cli@1.3.4', '@larksuite/cli@1.0.100', 'dingtalk-workspace-cli@1.0.70']) {
+    invoke(npxCjs, npx, ['--yes', pkg, 'arg with spaces', '中文']);
+  }
+  // Ordinary commands and flag-only invocations must be protected too.
+  invoke(npxCjs, npx, ['--yes', 'typescript', 'tsc']);
+  invoke(npxCjs, npx, ['--version']);
+  invoke(npmCjs, npm, ['install', 'typescript']);
 });

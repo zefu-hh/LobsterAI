@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync 
 import { delimiter, dirname, join } from 'path';
 
 import { COWORK_TEMP_DIR_NAME } from '../../shared/cowork/constants';
-import { cliMarketplaceProviders, windowsConnectorPreloadPath } from '../mcp/cliMarketplaceProviders';
+import { windowsConnectorPreloadPath } from '../mcp/cliMarketplaceProviders';
 import { coworkLog } from './coworkLogger';
 import { appendPythonRuntimeToEnv } from './pythonRuntime';
 import { isSystemProxyEnabled, resolveSystemProxyUrlForTargets } from './systemProxy';
@@ -592,19 +592,19 @@ export function ensureElectronNodeShim(electronPath: string, npmBinDir?: string)
       // Convert to POSIX path for bash scripts on Windows (git-bash)
       const npxCliJsPosix = npxCliJs.replace(/\\/g, '/');
       const npmCliJsPosix = npmCliJs.replace(/\\/g, '/');
+      const windows = process.platform === 'win32';
 
       coworkLog('INFO', 'resolveNodeShim', `npmBinDir exists: true, npx-cli.js exists: ${existsSync(npxCliJs)}, npm-cli.js exists: ${existsSync(npmCliJs)}`);
 
       if (existsSync(npxCliJs)) {
         // PowerShell/cmd and Git Bash use the same dispatcher on Windows.
         // Keep paths in UTF-8 JavaScript, outside cmd.exe's active code page.
-        const windows = process.platform === 'win32';
+        // npm routes every .cmd entry point (tsc, vitest, ...) through cmd.exe,
+        // so the windows-hide shim must be in place before npm-cli.js starts —
+        // for ALL npx calls, not just the bundled connector packages.
         if (windows) {
-          const packages = Object.values(cliMarketplaceProviders).map(provider => provider.pkg);
           writeFileSync(join(shimDir, 'npx.cjs'), [
-            `const packages = ${JSON.stringify(packages)};`,
-            "const firstOperand = process.argv.slice(2).find(arg => !arg.startsWith('-'));",
-            `if (packages.includes(firstOperand)) require(${JSON.stringify(windowsConnectorPreloadPath())});`,
+            `require(${JSON.stringify(windowsConnectorPreloadPath())});`,
             `process.argv[1] = ${JSON.stringify(npxCliJs)};`,
             'require(process.argv[1]);',
             '',
@@ -638,29 +638,40 @@ export function ensureElectronNodeShim(electronPath: string, npmBinDir?: string)
       }
 
       if (existsSync(npmCliJs)) {
+        // Windows uses an npm.cjs dispatcher that preloads the same shim before
+        // npm starts. Embedding the npm-cli.js path in UTF-8 JavaScript avoids
+        // passing a possibly non-ASCII path through cmd.exe's GBK code page,
+        // which the old "%LOBSTERAI_NPM_BIN_DIR%\\npm-cli.js" argument did.
+        if (windows) {
+          writeFileSync(join(shimDir, 'npm.cjs'), [
+            `require(${JSON.stringify(windowsConnectorPreloadPath())});`,
+            `process.argv[1] = ${JSON.stringify(npmCliJs)};`,
+            'require(process.argv[1]);',
+            '',
+          ].join('\n'), 'utf8');
+        }
+
         // npm bash shim
         const npmSh = join(shimDir, 'npm');
         const npmShContent = [
           '#!/usr/bin/env bash',
           'SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"',
-          `exec "$SCRIPT_DIR/node" "${npmCliJsPosix}" "$@"`,
+          windows ? 'exec "$SCRIPT_DIR/node" "$SCRIPT_DIR/npm.cjs" "$@"' : `exec "$SCRIPT_DIR/node" "${npmCliJsPosix}" "$@"`,
           '',
         ].join('\n');
         writeFileSync(npmSh, npmShContent, 'utf8');
         try { chmodSync(npmSh, 0o755); } catch { /* ignore */ }
         coworkLog('INFO', 'resolveNodeShim', `Created npm bash shim: ${npmSh} -> ${npmCliJsPosix}`);
 
-        // npm.cmd for Windows — uses %LOBSTERAI_NPM_BIN_DIR% env var to avoid
-        // hardcoding paths that may contain non-ASCII chars (breaks GBK cmd.exe).
-        if (process.platform === 'win32') {
+        if (windows) {
           const npmCmd = join(shimDir, 'npm.cmd');
           const npmCmdContent = [
             '@echo off',
-            '"%~dp0node.cmd" "%LOBSTERAI_NPM_BIN_DIR%\\npm-cli.js" %*',
+            '"%~dp0node.cmd" "%~dp0npm.cjs" %*',
             '',
           ].join('\r\n');
           writeFileSync(npmCmd, npmCmdContent, 'utf8');
-          coworkLog('INFO', 'resolveNodeShim', `Created npm.cmd shim: ${npmCmd} (using env var LOBSTERAI_NPM_BIN_DIR)`);
+          coworkLog('INFO', 'resolveNodeShim', `Created npm.cmd shim: ${npmCmd} (npm.cjs dispatcher)`);
         }
       } else {
         coworkLog('WARN', 'resolveNodeShim', `npm-cli.js not found at: ${npmCliJs}`);
