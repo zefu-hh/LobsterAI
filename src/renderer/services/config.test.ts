@@ -1,7 +1,7 @@
 import { ProviderName } from '@shared/providers';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { type AppConfig, ARTIFACT_AUTO_PREVIEW_MIGRATION_VERSION, CODE_FONT_SIZE_MIGRATION_VERSION, CONFIG_KEYS, defaultConfig, FontPreferences, REMOVED_PROVIDER_MODELS_MIGRATION_VERSION, resolveArtifactAutoPreviewEnabled, ShortcutAction, SHORTCUTS_MIGRATION_VERSION, UI_FONT_SIZE_MIGRATION_VERSION } from '../config';
+import { type AppConfig, ARTIFACT_AUTO_PREVIEW_MIGRATION_VERSION, CODE_FONT_SIZE_MIGRATION_VERSION, CONFIG_KEYS, defaultConfig, FontPreferences, REMOVED_PROVIDER_MODELS_MIGRATION_VERSION, resolveArtifactAutoPreviewEnabled, resolvePromptSnowEffectEnabled, ShortcutAction, SHORTCUTS_MIGRATION_VERSION, UI_FONT_SIZE_MIGRATION_VERSION } from '../config';
 
 const makeLegacyConfigWithoutMiniMaxAddedModels = (): AppConfig => ({
   ...defaultConfig,
@@ -352,6 +352,44 @@ describe('configService artifact auto-preview persistence', () => {
     const { configService: restartedService } = await loadConfigServiceWithStoredConfig(savedConfig);
     await restartedService.init();
     expect(restartedService.getConfig().artifactAutoPreviewEnabled).toBe(true);
+  });
+});
+
+describe('configService prompt snow effect persistence', () => {
+  test('keeps the snow effect enabled unless explicitly disabled', () => {
+    expect(resolvePromptSnowEffectEnabled(true)).toBe(true);
+    expect(resolvePromptSnowEffectEnabled(undefined)).toBe(true);
+    expect(resolvePromptSnowEffectEnabled(null)).toBe(true);
+    expect(resolvePromptSnowEffectEnabled(false)).toBe(false);
+  });
+
+  test('defaults legacy configs without the preference to the snow effect enabled', async () => {
+    const legacyConfig: Partial<AppConfig> = { ...defaultConfig };
+    delete legacyConfig.promptSnowEffectEnabled;
+    const { configService, storeData } = await loadConfigServiceWithStoredConfig(
+      legacyConfig as AppConfig,
+    );
+
+    await configService.init();
+
+    const savedConfig = storeData[CONFIG_KEYS.APP_CONFIG] as AppConfig;
+    expect(configService.getConfig().promptSnowEffectEnabled).toBe(true);
+    expect(savedConfig.promptSnowEffectEnabled).toBe(true);
+  });
+
+  test('persists disabling the snow effect across later partial updates', async () => {
+    const { configService, storeData } = await loadConfigServiceWithStoredConfig({
+      ...defaultConfig,
+    });
+    await configService.init();
+
+    await configService.updateConfig({ promptSnowEffectEnabled: false });
+    await configService.updateConfig({ useSystemProxy: true });
+
+    const savedConfig = storeData[CONFIG_KEYS.APP_CONFIG] as AppConfig;
+    expect(configService.getConfig().promptSnowEffectEnabled).toBe(false);
+    expect(savedConfig.promptSnowEffectEnabled).toBe(false);
+    expect(savedConfig.useSystemProxy).toBe(true);
   });
 });
 

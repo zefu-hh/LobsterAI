@@ -139,6 +139,10 @@ test('defaultConfig leaves agent shortcuts unset', () => {
   expect(defaultConfig.shortcuts?.[ShortcutAction.OpenAgentTask9]).toBe('');
 });
 
+test('defaultConfig enables the prompt snow effect by default', () => {
+  expect(defaultConfig.promptSnowEffectEnabled).toBe(true);
+});
+
 test('getVisibleProviders exposes the same providers in zh and en, with global providers after xiaomi in zh', () => {
   const zh = getVisibleProviders('zh');
   const en = getVisibleProviders('en');

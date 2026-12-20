@@ -41,7 +41,7 @@ import {
   resolveModelRuntimeProfile,
 } from '../../shared/providers';
 import { isUrlOnDomain } from '../../shared/url/hostname';
-import { defaultConfig, FontPreferences, getVisibleProviders, isCustomProvider, normalizeFontFamilyPreference, normalizeFontPreference, resolveArtifactAutoPreviewEnabled, ShortcutAction, type ShortcutConfig } from '../config';
+import { defaultConfig, FontPreferences, getVisibleProviders, isCustomProvider, normalizeFontFamilyPreference, normalizeFontPreference, resolveArtifactAutoPreviewEnabled, resolvePromptSnowEffectEnabled, ShortcutAction, type ShortcutConfig } from '../config';
 import { OPEN_SOURCE_ENTERPRISE_UI_KEY } from '../constants/openSource';
 import { useSkin } from '../providers/SkinProvider';
 import { apiService } from '../services/api';
@@ -1116,6 +1116,7 @@ const Settings: React.FC<SettingsProps> = ({
   const [uiFontSize, setUiFontSize] = useState<number>(FontPreferences.UiFontSizeDefault);
   const [codeFontSize, setCodeFontSize] = useState<number>(FontPreferences.CodeFontSizeDefault);
   const [uiFontFamily, setUiFontFamily] = useState<string>('');
+  const [promptSnowEffectEnabled, setPromptSnowEffectEnabled] = useState(true);
   const [systemFonts, setSystemFonts] = useState<string[]>([]);
   const [language, setLanguage] = useState<LanguageType>('zh');
   const [artifactAutoPreviewEnabled, setArtifactAutoPreviewEnabled] = useState(false);
@@ -1746,6 +1747,7 @@ const Settings: React.FC<SettingsProps> = ({
       setUiFontSize(resolvedUiFontSize);
       setCodeFontSize(resolvedCodeFontSize);
       setUiFontFamily(normalizeFontFamilyPreference(config.uiFontFamily));
+      setPromptSnowEffectEnabled(resolvePromptSnowEffectEnabled(config.promptSnowEffectEnabled));
       setLanguage(config.language);
       setArtifactAutoPreviewEnabled(
         resolveArtifactAutoPreviewEnabled(config.artifactAutoPreviewEnabled),
@@ -4185,6 +4187,25 @@ const Settings: React.FC<SettingsProps> = ({
     scheduleFontSizePersist(uiFontSize, nextValue);
   }, [scheduleFontSizePersist, uiFontFamily, uiFontSize]);
 
+  const handleTogglePromptSnowEffect = useCallback(async () => {
+    const previous = promptSnowEffectEnabled;
+    const next = !previous;
+    setError(null);
+    setPromptSnowEffectEnabled(next);
+    try {
+      await configService.updateConfig({ promptSnowEffectEnabled: next });
+      if (usageAnalyticsEnabled) {
+        reportAppearanceSettingChanged('promptSnowEffectEnabled', next, previous);
+      }
+    } catch (saveErr) {
+      console.error('[Settings] failed to update prompt snow effect:', saveErr);
+      setPromptSnowEffectEnabled(previous);
+      if (mountedRef.current) {
+        setError(saveErr instanceof Error ? saveErr.message : i18nService.t('failedToSaveSettings'));
+      }
+    }
+  }, [promptSnowEffectEnabled, usageAnalyticsEnabled]);
+
   const handleUiFontFamilyChange = useCallback(async (nextValue: string) => {
     const previous = uiFontFamily;
     const nextFamily = normalizeFontFamilyPreference(nextValue);
@@ -4415,6 +4436,34 @@ const Settings: React.FC<SettingsProps> = ({
         <SkinSettingsSection onStartAiSkin={onStartAiSkin} />
 
         <div className="mt-5 divide-y divide-border rounded-xl border border-border bg-surface">
+          <div className="px-4 py-3">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h4 className={`${SETTINGS_ITEM_TITLE_TEXT} font-medium text-foreground`}>
+                  {i18nService.t('promptSnowEffect')}
+                </h4>
+                <p className={`mt-1 ${SETTINGS_DESCRIPTION_TEXT} text-secondary`}>
+                  {i18nService.t('promptSnowEffectDescription')}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={promptSnowEffectEnabled}
+                aria-label={i18nService.t('promptSnowEffect')}
+                onClick={() => { void handleTogglePromptSnowEffect(); }}
+                className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
+                  promptSnowEffectEnabled ? 'bg-primary' : 'bg-gray-300 dark:bg-gray-600'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    promptSnowEffectEnabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
           <div className="px-4 py-3">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">

@@ -119,6 +119,10 @@ export const normalizeFontPreference = (
 
 export const resolveArtifactAutoPreviewEnabled = (value: unknown): boolean => value === true;
 
+// The composer snow effect is on by default and only turns off when the
+// stored preference is an explicit false.
+export const resolvePromptSnowEffectEnabled = (value: unknown): boolean => value !== false;
+
 // 配置类型定义
 export interface AppConfig {
   // API 配置
@@ -166,6 +170,8 @@ export interface AppConfig {
   useSystemProxy: boolean;
   // 是否在生成可预览内容后自动打开 Artifact 预览面板
   artifactAutoPreviewEnabled?: boolean;
+  // 是否在输入框显示冬季飘雪特效（飘雪、顶边积雪与边角冰霜）
+  promptSnowEffectEnabled?: boolean;
   // 已应用的自动打开文件预览默认值迁移版本(见 ARTIFACT_AUTO_PREVIEW_MIGRATION_VERSION)
   artifactAutoPreviewMigrationVersion?: number;
   // @deprecated 已迁移至 dsh.plugins.sessionExtensionSettings，仅保留只读兼容以完成一次性迁移
@@ -232,6 +238,7 @@ export const defaultConfig: AppConfig = {
   language: 'zh',
   useSystemProxy: false,
   artifactAutoPreviewEnabled: false,
+  promptSnowEffectEnabled: true,
   artifactAutoPreviewMigrationVersion: ARTIFACT_AUTO_PREVIEW_MIGRATION_VERSION,
   developerModeEnabled: false,
   usageAnalyticsEnabled: true,

@@ -71,6 +71,7 @@ import { modelPresetModelId } from '../../../shared/modelPresets/constants';
 import { buildPptOutlineSystemPrompt, shouldUsePptOutlinePrompt } from '../../../shared/pptCreation/outline';
 import { isManualContextWindowSession } from '../../../shared/providers/modelContextWindow';
 import { SkinPackKitId } from '../../../shared/skin/kit';
+import { resolvePromptSnowEffectEnabled } from '../../config';
 import { getImConnectorChatChip } from '../../data/mcpRegistry';
 import {
   type AttachmentIntakeError,
@@ -254,6 +255,7 @@ import {
   PromptHistoryDirection,
   resolvePromptHistoryStep,
 } from './promptHistory';
+import PromptSnowEffect from './PromptSnowEffect';
 import { buildSelectedKitContextPrompt } from './selectedKitContextPrompt';
 import { buildSelectedSkillRoutingPrompt } from './selectedSkillRoutingPrompt';
 import SelectedTextSnippetBadge from './SelectedTextSnippetBadge';
@@ -714,8 +716,12 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const [showVoiceLoginPrompt, setShowVoiceLoginPrompt] = useState(false);
     const [showVoiceQuotaPrompt, setShowVoiceQuotaPrompt] = useState(false);
     const [isLargeToolbarCompact, setIsLargeToolbarCompact] = useState(false);
+    const [promptSnowEnabled, setPromptSnowEnabled] = useState(
+      () => resolvePromptSnowEffectEnabled(configService.getConfig().promptSnowEffectEnabled),
+    );
 
     const promptRootRef = useRef<HTMLDivElement>(null);
+    const promptCardRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const draftKeyRef = useRef(draftKey);
     draftKeyRef.current = draftKey;
@@ -3209,8 +3215,10 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   // Sync when config is updated elsewhere (e.g. Settings panel)
   useEffect(() => {
     const syncFromConfig = () => {
-      const latest = configService.getConfig().shortcuts?.sendMessage ?? 'Enter';
-      setCurrentSendShortcut(latest);
+      const latestConfig = configService.getConfig();
+      const latestShortcut = latestConfig.shortcuts?.sendMessage ?? 'Enter';
+      setCurrentSendShortcut(latestShortcut);
+      setPromptSnowEnabled(resolvePromptSnowEffectEnabled(latestConfig.promptSnowEffectEnabled));
     };
     window.addEventListener(ConfigServiceEvent.Updated, syncFromConfig);
     return () => window.removeEventListener(ConfigServiceEvent.Updated, syncFromConfig);
@@ -4369,6 +4377,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
         />
       )}
       <div
+        ref={promptCardRef}
         className={enhancedContainerClass}
         {...(!enablePageFileDrop
           ? {
@@ -4379,6 +4388,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
             }
           : {})}
       >
+        <PromptSnowEffect
+          active={promptSnowEnabled}
+          hostRef={promptCardRef}
+          textLength={activeTextareaValue.length}
+        />
         {!enablePageFileDrop && isDraggingFiles && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[inherit] bg-primary/10 text-xs font-medium text-primary">
             {i18nService.t('coworkDropFileHint')}

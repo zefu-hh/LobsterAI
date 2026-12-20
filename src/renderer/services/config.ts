@@ -28,6 +28,7 @@ import {
   normalizeFontPreference,
   REMOVED_PROVIDER_MODELS_MIGRATION_VERSION,
   resolveArtifactAutoPreviewEnabled,
+  resolvePromptSnowEffectEnabled,
   ShortcutAction,
   type ShortcutConfig,
   SHORTCUTS_MIGRATION_VERSION,
@@ -798,6 +799,7 @@ const hydrateStoredConfig = (storedConfig: AppConfig): AppConfig => {
       CODE_FONT_SIZE_MIGRATION_VERSION,
     ),
     uiFontFamily: normalizeFontFamilyPreference(storedConfig.uiFontFamily),
+    promptSnowEffectEnabled: resolvePromptSnowEffectEnabled(storedConfig.promptSnowEffectEnabled),
     // One-time forced reset to the current default (see
     // ARTIFACT_AUTO_PREVIEW_MIGRATION_VERSION); afterwards the stored choice wins.
     artifactAutoPreviewEnabled:
@@ -905,6 +907,9 @@ class ConfigService {
         FontPreferences.CodeFontSizeMax,
       ),
       uiFontFamily: normalizeFontFamilyPreference(newConfig.uiFontFamily ?? base.uiFontFamily),
+      promptSnowEffectEnabled: resolvePromptSnowEffectEnabled(
+        newConfig.promptSnowEffectEnabled ?? base.promptSnowEffectEnabled,
+      ),
       artifactAutoPreviewEnabled: resolveArtifactAutoPreviewEnabled(
         newConfig.artifactAutoPreviewEnabled ?? base.artifactAutoPreviewEnabled,
       ),
