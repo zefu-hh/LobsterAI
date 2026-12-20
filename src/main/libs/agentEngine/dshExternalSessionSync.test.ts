@@ -590,6 +590,85 @@ describe('DshExternalSessionSync', () => {
     expect(h.bindingStore.getByDshSessionId('dsh-pre')?.syncedSeq).toBe(4);
   });
 
+  test('reconcileByCoworkSessionId skips the RPC when the binding watermark covers the DSH summary', async () => {
+    const h = createHarness();
+    h.seedSession({ id: 'cw-current', claudeSessionId: 'dsh:dsh-current', status: CoworkSessionStatusValue.Completed });
+    h.bindingStore.upsertBinding({ coworkSessionId: 'cw-current', dshSessionId: 'dsh-current', syncedSeq: 7 });
+
+    const client = new FakeDshClient();
+    client.listSessions.mockResolvedValue({
+      items: [{
+        sessionId: 'dsh-current',
+        cwd: '/work',
+        blank: false,
+        running: false,
+        updatedAt: 5000,
+        projections: { asOfSeq: 7, values: {} },
+      }],
+    });
+    h.sync.attachClient(client as unknown as DshExternalSyncClient);
+    await flushMicrotasks();
+    expect(client.getSessionEvents).not.toHaveBeenCalled();
+
+    await h.sync.reconcileByCoworkSessionId('cw-current');
+    expect(client.getSessionEvents).not.toHaveBeenCalled();
+    h.sync.dispose();
+  });
+
+  test('reconcileByCoworkSessionId still reconciles when the DSH summary is ahead of the binding', async () => {
+    const h = createHarness();
+    h.seedSession({ id: 'cw-behind', claudeSessionId: 'dsh:dsh-behind', status: CoworkSessionStatusValue.Completed });
+    h.bindingStore.upsertBinding({ coworkSessionId: 'cw-behind', dshSessionId: 'dsh-behind', syncedSeq: 2 });
+
+    const client = new FakeDshClient();
+    client.listSessions.mockResolvedValue({
+      items: [{
+        sessionId: 'dsh-behind',
+        cwd: '/work',
+        blank: false,
+        running: false,
+        updatedAt: 5000,
+        projections: { asOfSeq: 5, values: {} },
+      }],
+    });
+    client.getSessionEvents.mockResolvedValue({ records: [], hasMore: false });
+    h.sync.attachClient(client as unknown as DshExternalSyncClient);
+    await vi.waitFor(() => expect(client.getSessionEvents).toHaveBeenCalled());
+    client.getSessionEvents.mockClear();
+
+    await h.sync.reconcileByCoworkSessionId('cw-behind');
+    expect(client.getSessionEvents).toHaveBeenCalled();
+    h.sync.dispose();
+  });
+
+  test('reconcileByCoworkSessionId does not contact DSH while the client is disconnected', async () => {
+    const h = createHarness();
+    h.seedSession({ id: 'cw-offline', claudeSessionId: 'dsh:dsh-offline' });
+    h.bindingStore.upsertBinding({ coworkSessionId: 'cw-offline', dshSessionId: 'dsh-offline', syncedSeq: -1 });
+
+    const client = new FakeDshClient();
+    client.isConnected.mockReturnValue(false);
+    h.sync.attachClient(client as unknown as DshExternalSyncClient);
+    await flushMicrotasks();
+
+    await h.sync.reconcileByCoworkSessionId('cw-offline');
+    expect(client.getSessionEvents).not.toHaveBeenCalled();
+    h.sync.dispose();
+  });
+
+  test('reconcileByCoworkSessionId skips sessions without a local DSH binding', async () => {
+    const h = createHarness();
+    h.seedSession({ id: 'cw-unbound', claudeSessionId: 'dsh:dsh-unbound' });
+
+    const client = new FakeDshClient();
+    h.sync.attachClient(client as unknown as DshExternalSyncClient);
+    await flushMicrotasks();
+
+    await h.sync.reconcileByCoworkSessionId('cw-unbound');
+    expect(client.getSessionEvents).not.toHaveBeenCalled();
+    h.sync.dispose();
+  });
+
   test('handleTitleProjection preserves desktop user title on baseline and applies live updates', () => {
     const h = createHarness();
     h.seedSession({

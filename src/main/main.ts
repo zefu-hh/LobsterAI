@@ -12037,11 +12037,12 @@ if (!gotTheLock) {
 
   ipcMain.handle(CoworkIpcChannel.GetSession, async (_event, sessionId: string) => {
     try {
-      try {
-        await dshBootstrap?.externalSessionSync?.reconcileByCoworkSessionId(sessionId);
-      } catch (reconcileError) {
-        console.debug('[CoworkIPC] External DSH session catch-up skipped:', reconcileError);
-      }
+      // External DSH catch-up must not delay showing local history; the sync
+      // emits messages/status through the runtime stream when it finds new events.
+      void dshBootstrap?.externalSessionSync?.reconcileByCoworkSessionId(sessionId)
+        .catch((reconcileError: unknown) => {
+          console.debug('[CoworkIPC] External DSH session catch-up skipped:', reconcileError);
+        });
       const store = getCoworkStore();
       const readOnly = store.remote.assertHistoryReader(sessionId, getCurrentRemoteOwner());
       // Opening history must not wait for remote transport or even a degraded local Gateway.

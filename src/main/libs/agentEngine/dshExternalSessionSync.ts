@@ -624,23 +624,28 @@ export class DshExternalSessionSync {
   async reconcileByCoworkSessionId(coworkSessionId: string): Promise<void> {
     if (this.disposed || !this.client) return;
     if (this.runtimeBridge.isLocallyActiveTurn(coworkSessionId)) return;
+    if (this.client.isConnected && !this.client.isConnected()) return;
 
     const binding = this.bindingStore.getByCoworkSessionId(coworkSessionId);
-    let dshSessionId = binding?.dshSessionId ?? null;
-    if (!dshSessionId) {
-      const session = this.coworkStore.getSession(coworkSessionId, 0);
-      if (session?.claudeSessionId?.startsWith(DSH_SESSION_ID_PREFIX)) {
-        dshSessionId = stripDshSessionPrefix(session.claudeSessionId);
-      }
-    }
-    if (!dshSessionId) return;
+    if (!binding) return;
+    const dshSessionId = binding.dshSessionId;
     if (this.passiveFollowers.has(dshSessionId)) return;
+
+    const summary = this.summaryCache.get(dshSessionId);
+    if (
+      summary
+      && summary.running !== true
+      && typeof summary.projections?.asOfSeq === 'number'
+      && binding.syncedSeq >= summary.projections.asOfSeq
+    ) {
+      return;
+    }
 
     const client = this.client;
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {
       await Promise.race([
-        this.reconcileDshSession(client, dshSessionId, this.summaryCache.get(dshSessionId)),
+        this.reconcileDshSession(client, dshSessionId, summary),
         new Promise<void>((resolve) => {
           timer = setTimeout(resolve, ON_OPEN_RECONCILE_TIMEOUT_MS);
         }),
