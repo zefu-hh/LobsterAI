@@ -90,7 +90,7 @@ interface ContextMenuState {
 }
 
 const TOOLBAR_TOOLTIP_BUBBLE_CLASS =
-  'rounded-lg border border-black/10 bg-[#1F242D] px-2.5 py-1 text-[11px] font-medium text-white shadow-[0_10px_28px_rgba(15,23,42,0.22)] dark:border-white/10 dark:bg-[#2B313C]';
+  'rounded-lg border border-border bg-surface-overlay px-2.5 py-1 text-[11px] font-medium text-foreground shadow-[0_10px_28px_rgba(15,23,42,0.22)]';
 
 const ToolbarIconButton: React.FC<{
   label: string;

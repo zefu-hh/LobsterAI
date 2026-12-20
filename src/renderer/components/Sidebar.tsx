@@ -864,7 +864,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <span className="inline-flex items-center gap-1.5">
                       <span>{toggleSidebarLabel}</span>
                       {toggleSidebarShortcutHint && (
-                        <span className="text-white/55">{toggleSidebarShortcutHint}</span>
+                        <span className="text-foreground/55">{toggleSidebarShortcutHint}</span>
                       )}
                     </span>
                   )}
@@ -1174,7 +1174,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                   <span className="inline-flex items-center gap-1.5">
                     <span>{i18nService.t('settings')}</span>
                     {settingsShortcutHint && (
-                      <span className="text-white/55">{settingsShortcutHint}</span>
+                      <span className="text-foreground/55">{settingsShortcutHint}</span>
                     )}
                   </span>
                 )}

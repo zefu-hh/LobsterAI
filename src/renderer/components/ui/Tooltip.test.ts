@@ -30,8 +30,11 @@ describe('Tooltip', () => {
     expect(html).not.toContain('role="tooltip"');
   });
 
-  test('exports the dark solid bubble styling for header and toolbar tooltips', () => {
-    expect(TOOLTIP_DARK_BUBBLE_CLASS_NAME).toContain('bg-[#262626]');
-    expect(TOOLTIP_DARK_BUBBLE_CLASS_NAME).toContain('text-white');
+  test('uses theme-aware bubble styling that follows the active theme', () => {
+    expect(TOOLTIP_DARK_BUBBLE_CLASS_NAME).toContain('border-border');
+    expect(TOOLTIP_DARK_BUBBLE_CLASS_NAME).toContain('bg-surface-overlay');
+    expect(TOOLTIP_DARK_BUBBLE_CLASS_NAME).toContain('text-foreground');
+    expect(TOOLTIP_DARK_BUBBLE_CLASS_NAME).not.toContain('bg-[#');
+    expect(TOOLTIP_DARK_BUBBLE_CLASS_NAME).not.toContain('text-white');
   });
 });

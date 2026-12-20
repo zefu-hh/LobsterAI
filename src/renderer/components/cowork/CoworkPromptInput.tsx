@@ -4350,7 +4350,12 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       {!isLarge && browserAnnotationPreview}
       {!isLarge && steerPreview}
       {stopPhase && (
-        <div role="status" className={`px-4 py-1.5 text-xs ${stopping ? 'text-secondary' : 'text-warning'}`}>
+        <div
+          role="status"
+          className={`${isCompact ? 'mx-3' : 'mx-5'} rounded-b-none border border-b-0 border-border bg-surface-raised/60 px-3 py-2 text-xs ${
+            steerPreviewPortalTarget && steerPreviewItems.length > 0 ? 'rounded-t-none' : 'rounded-t-2xl'
+          } ${stopping ? 'text-secondary' : 'text-warning'}`}
+        >
           {i18nService.t(stopping ? 'coworkStopRequested' : 'coworkStopAwaitingConfirmation')}
           {steerPreviewItems.length > 0 && <span className="ml-1">{i18nService.t('coworkStopQueueHeld')}</span>}
         </div>

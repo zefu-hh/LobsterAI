@@ -31,7 +31,7 @@ const SidebarTaskSearchButton: React.FC<SidebarTaskSearchButtonProps> = ({
       content={(
         <span className="inline-flex items-center gap-1.5">
           <span>{label}</span>
-          {shortcutHint && <span className="text-white/55">{shortcutHint}</span>}
+          {shortcutHint && <span className="text-foreground/55">{shortcutHint}</span>}
         </span>
       )}
     >

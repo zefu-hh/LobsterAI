@@ -33,8 +33,8 @@ const SidebarRemoteControlButton = React.forwardRef<HTMLButtonElement, SidebarRe
         <span>{title}</span>
         {guideHint && (
           <>
-            <span className="text-white/40" aria-hidden="true">·</span>
-            <span className="text-white/80">{guideHint}</span>
+            <span className="text-foreground/40" aria-hidden="true">·</span>
+            <span className="text-foreground/80">{guideHint}</span>
           </>
         )}
       </span>

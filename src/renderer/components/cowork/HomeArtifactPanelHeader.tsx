@@ -311,7 +311,7 @@ const HomeArtifactPanelHeader: React.FC<HomeArtifactPanelHeaderProps> = ({
           <span className="inline-flex items-center gap-1.5">
             <span>{toggleArtifactPanelLabel}</span>
             {toggleArtifactPanelShortcutHint && (
-              <span className="rounded bg-white/15 px-1 py-0.5 text-[10px] leading-none text-white/80">
+              <span className="rounded bg-foreground/10 px-1 py-0.5 text-[10px] leading-none text-foreground/80">
                 {toggleArtifactPanelShortcutHint}
               </span>
             )}

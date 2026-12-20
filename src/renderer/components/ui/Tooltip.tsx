@@ -12,8 +12,9 @@ export { TooltipAlign, TooltipPosition };
 
 const TOOLTIP_SHOW_EVENT = 'lobster:tooltip-show';
 
-export const TOOLTIP_DARK_BUBBLE_CLASS_NAME =
-  'bg-[#262626] text-white dark:border dark:border-white/10 dark:bg-[#3a3a3a]';
+// Theme-aware bubble colours, matching the Tooltip default below. Kept as a single source
+// for call sites that used to force a fixed dark bubble; the name is kept for compatibility.
+export const TOOLTIP_DARK_BUBBLE_CLASS_NAME = 'border border-border bg-surface-overlay text-foreground';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 

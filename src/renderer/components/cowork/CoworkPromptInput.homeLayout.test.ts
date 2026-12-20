@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { AgentSource } from '@shared/agent/constants';
 import { AuthSessionStatus } from '@shared/auth/constants';
+import { CoworkStopPhase } from '@shared/cowork/steer';
 import {
   MediaPreferenceMode,
   type MediaSelection,
@@ -109,6 +110,8 @@ function renderPrompt(options: {
   contextUsageControl?: React.ReactNode;
   narrow?: boolean;
   mediaSelection?: MediaSelection;
+  isStreaming?: boolean;
+  stopPhase?: CoworkStopPhase;
 } = {}) {
   const base = applicationStore.getState();
   const draftKey = options.session?.id ?? '__home__';
@@ -144,6 +147,9 @@ function renderPrompt(options: {
         video: [],
       },
       mediaSelection: options.mediaSelection ? { [draftKey]: options.mediaSelection } : {},
+      stopRequests: options.stopPhase && options.session
+        ? { [options.session.id]: { id: 1, phase: options.stopPhase } }
+        : {},
     },
   };
   const store = configureStore({
@@ -157,6 +163,7 @@ function renderPrompt(options: {
       store,
       children: React.createElement(CoworkPromptInput, {
         sessionId: options.session?.id,
+        isStreaming: options.isStreaming ?? false,
         size: 'large',
         workingDirectory: webAgent.workingDirectory,
         showFolderSelector: options.showFolderSelector ?? !options.session,
@@ -377,5 +384,49 @@ describe('CoworkPromptInput unified top-cap home layout', () => {
     expect(footerHtml).toContain('2 轮 107 步 · 300 tok/s');
     expect(footerHtml).toContain('14M tok · 缓存命中 99%');
     expect(footerHtml).not.toContain('data-telemetry-metric="context"');
+  });
+
+  function stopHintTag(html: string, text: string): string {
+    const textIndex = html.indexOf(text);
+    expect(textIndex).toBeGreaterThan(-1);
+    const tagStart = html.lastIndexOf('<div', textIndex);
+    const tagEnd = html.indexOf('>', tagStart);
+    return html.slice(tagStart, tagEnd + 1);
+  }
+
+  test('renders the stop-phase hint as an attached status bar instead of bare text', () => {
+    i18nService.setLanguage('zh', { persist: false });
+    const html = renderPrompt({
+      session: activeSession,
+      isStreaming: true,
+      stopPhase: CoworkStopPhase.Unconfirmed,
+    });
+    const tag = stopHintTag(html, i18nService.t('coworkStopAwaitingConfirmation'));
+    expect(tag).toContain('role="status"');
+    expect(tag).toContain('bg-surface-raised/60');
+    expect(tag).toContain('border border-b-0 border-border');
+    expect(tag).toContain('rounded-b-none');
+    expect(tag).toContain('rounded-t-2xl');
+    expect(tag).toContain('text-warning');
+  });
+
+  test('styles the requesting stop-phase hint with secondary text and keeps it attached', () => {
+    i18nService.setLanguage('zh', { persist: false });
+    const html = renderPrompt({
+      session: activeSession,
+      isStreaming: true,
+      stopPhase: CoworkStopPhase.Requesting,
+    });
+    const tag = stopHintTag(html, i18nService.t('coworkStopRequested'));
+    expect(tag).toContain('role="status"');
+    expect(tag).toContain('bg-surface-raised/60');
+    expect(tag).toContain('border-b-0');
+    expect(tag).toContain('text-secondary');
+  });
+
+  test('does not render a stop-phase hint when no stop request is pending', () => {
+    const html = renderPrompt({ session: activeSession, isStreaming: true });
+    expect(html).not.toContain(i18nService.t('coworkStopAwaitingConfirmation'));
+    expect(html).not.toContain(i18nService.t('coworkStopRequested'));
   });
 });
