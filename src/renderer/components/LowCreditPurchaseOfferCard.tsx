@@ -111,7 +111,7 @@ const LowCreditPurchaseOfferCard: React.FC<LowCreditPurchaseOfferCardProps> = ({
   return (
     <div
       ref={elementRef}
-      className={`relative w-full min-w-0 animate-fade-in-up rounded-xl border border-black/[0.06] bg-white px-3 pb-4 pt-5 text-foreground shadow-[0_4px_16px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-background ${className}`}
+      className={`relative w-full min-w-0 animate-fade-in-up rounded-xl border border-border bg-surface px-3 pb-4 pt-5 text-foreground shadow-[0_4px_16px_rgba(0,0,0,0.12),0_1px_4px_rgba(0,0,0,0.06)] ${className}`}
       style={style}
     >
       <button
@@ -136,7 +136,7 @@ const LowCreditPurchaseOfferCard: React.FC<LowCreditPurchaseOfferCardProps> = ({
           {i18nService.t('lowCreditOfferBalance').replace('{credits}', formatCredits(balance))}
         </div>
       </div>
-      <p className="mt-1.5 text-xs leading-4 text-[#858585] dark:text-secondary">{i18nService.t('lowCreditOfferDescription')}</p>
+      <p className="mt-1.5 text-xs leading-4 text-secondary">{i18nService.t('lowCreditOfferDescription')}</p>
       <div
         className="mt-4 h-1 overflow-hidden rounded-full bg-black/15 dark:bg-white/15"
         role="progressbar"

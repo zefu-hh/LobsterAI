@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import {
   observeSkinFrameDelays,
   skinService,
 } from '../services/skin';
+import { applySkinPresentationToRoot } from '../services/skinPresentationStyle';
 import { synchronizeSkinTheme } from '../services/skinThemeAppearance';
 import {
   type ThemeMode,
@@ -53,6 +55,14 @@ export const SkinProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
 
   const hasCustomSkin = Boolean(activeSkin);
   useEffect(() => observeSkinFrameDelays(hasCustomSkin), [hasCustomSkin]);
+
+  // Publish the skin palette on <html> before paint so portals (modals,
+  // popovers, tooltips) outside SkinPresentationScope use the same theme.
+  const activePresentation = activeSkin?.presentation;
+  useLayoutEffect(() => {
+    applySkinPresentationToRoot(activePresentation);
+    return () => applySkinPresentationToRoot(undefined);
+  }, [activePresentation]);
 
   const refresh = useCallback(async () => {
     const loadSequence = loadSequenceRef.current + 1;

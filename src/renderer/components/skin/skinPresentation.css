@@ -20,7 +20,10 @@
     [data-skin-prompt-panel],
     [data-skin-management-page],
     [data-skin-update-overlay]
-  ) {
+  ),
+/* SkinProvider mirrors the active palette onto <html> so portals mounted on
+   document.body (modals, popovers, tooltips) inherit the same tokens. */
+:root[data-skin-theme="immersive_shell"] {
   --lobster-primary: var(--lobster-skin-accent);
   --lobster-primary-foreground: var(--lobster-skin-accent-foreground);
   --lobster-primary-hover: color-mix(
@@ -52,6 +55,18 @@
   --lobster-input-border: var(--lobster-skin-border);
   --lobster-scroll-thumb: color-mix(in srgb, var(--lobster-skin-accent) 48%, transparent);
   --lobster-scroll-thumb-hover: var(--lobster-skin-accent);
+  --lobster-chat-user: color-mix(
+    in srgb,
+    var(--lobster-skin-panel-raised) 86%,
+    var(--lobster-skin-accent) 14%
+  );
+  --lobster-chat-user-foreground: var(--lobster-skin-foreground);
+  --lobster-chat-bot: var(--lobster-skin-panel);
+  --lobster-chat-bot-foreground: var(--lobster-skin-foreground);
+  --lobster-gradient-1: color-mix(in srgb, var(--lobster-skin-accent) 10%, transparent);
+  --lobster-gradient-2: color-mix(in srgb, var(--lobster-skin-accent-alt) 6%, transparent);
+  --lobster-sidebar-bg: var(--lobster-skin-panel);
+  --lobster-sidebar-item-hover: color-mix(in srgb, var(--lobster-skin-accent) 10%, transparent);
 }
 
 [data-skin-presentation="immersive_shell"][data-skin-settings="true"] {

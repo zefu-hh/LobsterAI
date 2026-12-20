@@ -26,10 +26,10 @@ const SEARCH_SESSION_LIMIT = 100;
 const SEARCH_CONTENT_LIMIT = 50;
 const SEARCH_DEBOUNCE_MS = 180;
 const TASK_SEARCH_ANALYTICS_SOURCE = 'home_task_search';
-// Hits are a fixed blue (not the theme primary, which some themes make orange or pink) on a
-// faint tint, so they stand out from the gray excerpt without shifting its line rhythm.
-const SEARCH_HIT_CLASS_NAME = 'rounded-[3px] bg-[#2563EB]/[0.08] font-medium text-[#2563EB] '
-  + 'box-decoration-clone dark:bg-[#60A5FA]/[0.16] dark:text-[#7CB4FF]';
+// Hits follow the active theme accent so search results stay consistent with
+// custom themes as well as the built-in palettes.
+const SEARCH_HIT_CLASS_NAME = 'rounded-[3px] bg-primary/15 font-medium text-primary '
+  + 'box-decoration-clone';
 const SECTION_LABEL_CLASS_NAME = 'px-2.5 pb-1 pt-1.5 text-[11px] font-medium tracking-wide text-secondary/60';
 
 const getSessionAgentId = (session: CoworkSessionSummary) => {
@@ -381,7 +381,7 @@ const CoworkSearchModal: React.FC<CoworkSearchModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={i18nService.t('search')}
-        className="modal-content overflow-hidden rounded-[18px] border border-border bg-white shadow-modal dark:bg-surface"
+        className="modal-content overflow-hidden rounded-[18px] border border-border bg-surface shadow-modal"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-secondary/70" />

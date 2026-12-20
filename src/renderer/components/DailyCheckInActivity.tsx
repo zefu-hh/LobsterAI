@@ -118,7 +118,7 @@ export const DailyCheckInLoginModal: React.FC<DailyCheckInLoginModalProps> = ({
         aria-label={i18nService.t('close')}
         onClick={onClose}
       />
-      <section className="relative z-10 w-[320px] overflow-hidden rounded-2xl border border-black/10 bg-white px-5 pb-4 pt-5 text-center shadow-2xl dark:border-white/10 dark:bg-[#202124]">
+      <section className="relative z-10 w-[320px] overflow-hidden rounded-2xl border border-border bg-surface px-5 pb-4 pt-5 text-center text-foreground shadow-2xl">
         <button
           type="button"
           className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-secondary transition-colors hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
@@ -143,7 +143,7 @@ export const DailyCheckInLoginModal: React.FC<DailyCheckInLoginModalProps> = ({
           type="button"
           disabled={startingLogin}
           onClick={() => void startLogin()}
-          className="mt-5 flex h-10 w-full items-center justify-center rounded-lg bg-[#4D73E8] text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-5 flex h-10 w-full items-center justify-center rounded-lg bg-action text-sm font-semibold text-action-foreground transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {startingLogin
             ? i18nService.t('dailyCheckInStartingLogin')

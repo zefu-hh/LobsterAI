@@ -27,20 +27,20 @@ export const MigrationReportModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border bg-white p-6 shadow-2xl dark:border-neutral-700 dark:bg-neutral-900">
+      <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 text-foreground shadow-2xl">
         <h2 className="text-lg font-semibold">{t('migrationV2Title')}</h2>
         <p className="mt-1.5 text-xs opacity-75">{t('migrationV2Subtitle')}</p>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <div className="rounded-lg border p-2.5 text-center dark:border-neutral-700">
+          <div className="rounded-lg border border-border p-2.5 text-center">
             <div className="text-lg font-semibold">{report.summary.workspacesMigrated}</div>
             <div className="text-[11px] opacity-70">{t('migrationV2SummaryWorkspaces')}</div>
           </div>
-          <div className="rounded-lg border p-2.5 text-center dark:border-neutral-700">
+          <div className="rounded-lg border border-border p-2.5 text-center">
             <div className="text-lg font-semibold">{report.summary.scheduledTasksMigrated}</div>
             <div className="text-[11px] opacity-70">{t('migrationV2SummaryTasks')}</div>
           </div>
-          <div className="rounded-lg border p-2.5 text-center dark:border-neutral-700">
+          <div className="rounded-lg border border-border p-2.5 text-center">
             <div className="text-lg font-semibold">
               {(report.summary.sessionsPreSeeded ?? 0) + report.summary.sessionsPreservedForLazyBridge}
             </div>
@@ -51,7 +51,7 @@ export const MigrationReportModal: React.FC = () => {
         {report.archivedModules.length > 0 && (
           <div className="mt-4">
             <h3 className="text-xs font-medium opacity-75">{t('migrationV2ArchivedTitle')}</h3>
-            <ul className="mt-1.5 space-y-1 rounded-lg border p-2.5 text-xs dark:border-neutral-700">
+            <ul className="mt-1.5 space-y-1 rounded-lg border border-border p-2.5 text-xs">
               {report.archivedModules.map((item, idx) => (
                 <li key={`${item.category}-${idx}`} className="flex items-center justify-between gap-2">
                   <span>{item.label}</span>
@@ -81,7 +81,7 @@ export const MigrationReportModal: React.FC = () => {
           <button
             type="button"
             onClick={() => void migrationV2Service.openBackupDir()}
-            className="rounded-lg border px-3.5 py-2 text-xs font-medium hover:bg-black/5 dark:border-neutral-700 dark:hover:bg-white/10"
+            className="rounded-lg border border-border px-3.5 py-2 text-xs font-medium transition-colors hover:bg-surface-raised"
           >
             {t('migrationV2OpenBackupBtn')}
           </button>

@@ -1,30 +1,10 @@
 import './skinPresentation.css';
 
-import React, { type CSSProperties } from 'react';
+import React from 'react';
 
-import {
-  resolveSkinBackdropVisibility,
-  type SkinPresentation,
-} from '../../../shared/skin/presentation';
+import { resolveSkinBackdropVisibility } from '../../../shared/skin/presentation';
 import { useSkin } from '../../providers/SkinProvider';
-
-type SkinPresentationStyle = CSSProperties & Record<`--lobster-skin-${string}`, string>;
-
-export const buildSkinPresentationStyle = (
-  presentation: SkinPresentation,
-): SkinPresentationStyle => ({
-  '--lobster-skin-canvas': presentation.palette.canvas,
-  '--lobster-skin-panel': presentation.palette.panel,
-  '--lobster-skin-panel-raised': presentation.palette.panelRaised,
-  '--lobster-skin-accent': presentation.palette.accent,
-  '--lobster-skin-accent-foreground': presentation.palette.accentForeground,
-  '--lobster-skin-accent-alt': presentation.palette.accentAlt,
-  '--lobster-skin-foreground': presentation.palette.foreground,
-  '--lobster-skin-muted': presentation.palette.muted,
-  '--lobster-skin-border': presentation.palette.border,
-  '--lobster-skin-focus-x': `${(presentation.art?.focusX ?? 0.5) * 100}%`,
-  '--lobster-skin-focus-y': `${(presentation.art?.focusY ?? 0.5) * 100}%`,
-});
+import { buildSkinPresentationStyle } from '../../services/skinPresentationStyle';
 
 interface SkinPresentationScopeProps extends React.HTMLAttributes<HTMLDivElement> {
   enabled: boolean;
