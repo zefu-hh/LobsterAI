@@ -885,6 +885,7 @@ import {
   SKIN_PRIVILEGED_SCHEME,
   SkinRuntimeController,
 } from './skins';
+import { createSkinAwareMediaGenerationHandler } from './skins/skinMediaRouting';
 import { SqliteStore } from './sqliteStore';
 import { StartupProfiler } from './startupProfiler';
 import { createTray, destroyTray, updateTrayMenu, updateTrayReminder } from './trayManager';
@@ -7586,7 +7587,12 @@ if (!gotTheLock) {
     translate: key => t(key),
   });
 
-  getMcpRuntime().setMediaGenerationHandler(handleMediaGenerationCallback);
+  getMcpRuntime().setMediaGenerationHandler(createSkinAwareMediaGenerationHandler({
+    skinRuntime: getSkinRuntimeController(),
+    mediaHandler: handleMediaGenerationCallback,
+    resolveSessionId: extractSessionIdFromKey,
+    resolveMediaSelection: resolveMediaSelectionForSession,
+  }));
 
   const registerMediaTaskForPolling = (tracker: MediaTaskTracker) => {
     rememberMediaTaskOwnership(tracker.ownerAccountKey, tracker.taskId);
