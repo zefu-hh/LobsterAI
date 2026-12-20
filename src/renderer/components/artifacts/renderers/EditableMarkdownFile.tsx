@@ -121,9 +121,9 @@ const EditableMarkdownFile: React.FC<EditableMarkdownFileProps> = ({ artifact, s
           void document.flush();
         }
       }}>
-        {loadFailed ? renderPreview(artifact.content) : (
-          // Until the file is read, the editor shows the last known content read-only,
-          // so opening a document never swaps one layout for another.
+        {!sourceView || loadFailed ? renderPreview(state.ready ? state.content : artifact.content) : (
+          // Preview is strictly read-only: rendered Markdown is never swapped for source
+          // text on click. Editing lives exclusively in the Source tab.
           <Suspense fallback={null}>
             <MarkdownEditor
               content={state.ready ? state.content : artifact.content}
