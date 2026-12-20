@@ -364,6 +364,69 @@ describe('DshExternalSessionSync', () => {
     expect(h.sync.hasActivePassiveFollow('dsh-1')).toBe(false);
   });
 
+  // Regression for the background-job wakeup path: with tool-jobs
+  // completionDelivery=wakeup, a settled job calls Agent.followup() on the idle
+  // owner. DSH emits agent/status -> api-session/status(running), which starts
+  // this passive follow. The agent's wrap-up turn must reach the frontend and
+  // fire complete (the task-completion notification), while the tool-jobs
+  // notice itself is an internal user/message and must not render as a prompt.
+  test('streams an agent-initiated background-job wakeup turn and emits complete without rendering the tool-jobs notice', async () => {
+    const h = createHarness();
+    h.seedSession({ id: 'cw-1', claudeSessionId: 'dsh:dsh-1', title: 'Packaging task' });
+    h.bindingStore.upsertBinding({ coworkSessionId: 'cw-1', dshSessionId: 'dsh-1', syncedSeq: 5 });
+
+    const client = new FakeDshClient();
+    client.followSession.mockImplementation(async function* () {
+      yield { type: 'snapshot', header: { cwd: '/work' }, records: [] };
+      yield {
+        type: 'event',
+        event: {
+          seq: 6,
+          type: DshDurableEventType.UserMessage,
+          time: 1000,
+          data: {
+            source: { kind: 'tool-jobs', form: 'notice', summary: 'pwsh cmd [status: completed]' },
+            content: [{ type: 'text', text: 'background job pwsh-1234 done' }],
+          },
+        },
+      };
+      yield { type: 'event', event: { seq: 7, type: DshDurableEventType.TurnStart, time: 1001, data: {} } };
+      yield { type: 'assistant-stream', frame: { type: 'text-delta', chunk: { type: 'text-delta', text: '打包完成，' } } };
+      yield { type: 'assistant-stream', frame: { type: 'text-delta', chunk: { type: 'text-delta', text: '产物已核对。' } } };
+      yield { type: 'assistant-stream', frame: { type: 'end', outcome: { kind: 'committed', seq: 8 } } };
+      yield {
+        type: 'event',
+        event: {
+          seq: 8,
+          type: DshDurableEventType.AssistantMessage,
+          time: 1002,
+          data: { message: { content: [{ type: 'text', text: '打包完成，产物已核对。' }] } },
+        },
+      };
+      yield {
+        type: 'event',
+        event: { seq: 9, type: DshDurableEventType.TurnEnd, time: 1003, data: { reason: { kind: 'completed' } } },
+      };
+    });
+
+    h.sync.attachClient(client as unknown as DshExternalSyncClient);
+    await flushMicrotasks();
+    // This is what DSH emits when followup() wakes the idle owner agent.
+    client.emit('remote:api-session/status', 'dsh-1', true);
+    await vi.waitFor(() => {
+      expect(h.sessions.get('cw-1')!.status).toBe(CoworkSessionStatusValue.Completed);
+    });
+
+    const session = h.sessions.get('cw-1')!;
+    // The internal tool-jobs notice must not appear as a user prompt.
+    expect(session.messages.filter((m) => m.type === 'user')).toHaveLength(0);
+    expect(session.messages.filter((m) => m.type === 'assistant').map((m) => m.content)).toEqual(['打包完成，产物已核对。']);
+    // complete reaches main.ts, which raises the completion notification and StreamComplete.
+    expect(h.emitted.completes).toEqual([{ sessionId: 'cw-1', claudeSessionId: 'dsh:dsh-1' }]);
+    expect(h.sync.hasActivePassiveFollow('dsh-1')).toBe(false);
+    h.sync.dispose();
+  });
+
   test('ingests externally created DSH sessions, skips blank/subagent/internal sessions, and routes agent by cwd', async () => {
     const h = createHarness({
       agents: [

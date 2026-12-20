@@ -163,14 +163,18 @@
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:
               sampleOverCapGlobResults: false
-          # Keep background job completions quiet when the owner session is idle
-          # so an exiting/crashing dev server does not trigger an unobserved
-          # wakeup LLM turn; completions are still injected on the next turn
-          # and live output remains readable via job_output during active turns.
+          # Wake the owning session when a background job settles while idle:
+          # the notice opens a fresh LLM turn so the agent can collect its
+          # job_output and finish the original task, instead of leaving the
+          # user waiting until they send another prompt. The desktop observes
+          # that agent-initiated turn through dsh-external-session-sync's
+          # passive follow (api-session/status -> session/follow -> emitComplete),
+          # so it is no longer an unobserved wakeup: the conversation shows the
+          # follow-up reply and the completion notification fires as usual.
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'
             config:
-              completionDelivery: quiet
+              completionDelivery: wakeup
           # Omit `@deepseek-ai/dsh-skill-filesystem` in `preset-lobsterai`:
           # `@deepseek-ai/dsh-web-app` already disables the host-plane row, and
           # `lobster-persona-scope` owns skill discovery (LobsterAI SKILLs +
