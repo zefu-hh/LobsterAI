@@ -1,5 +1,6 @@
-// Loaded only in the Windows connector's npx process tree. npm launches cmd.exe
-// with spawn, and the pinned provider wrappers use spawn or execFileSync.
+// Loaded on Windows before every npm/npx CLI (see coworkUtil's dispatchers) and
+// propagated through NODE_OPTIONS to descendant Node processes. npm launches
+// cmd.exe with spawn, and the pinned provider wrappers use spawn or execFileSync.
 const childProcess = require('node:child_process');
 const { syncBuiltinESMExports } = require('node:module');
 
