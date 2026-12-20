@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
+import { join, resolve } from 'node:path';
 
 import { expect, test } from 'vitest';
 
@@ -9,6 +11,12 @@ import { expect, test } from 'vitest';
 const shim = resolve('resources/connector-cli/windows-hide.cjs');
 
 type Call = { method: string; args: unknown[] };
+
+function optionsOf(call: Call): Record<string, unknown> {
+  const options = call.args.find((arg) => arg !== null && typeof arg === 'object' && !Array.isArray(arg));
+  expect(options).toBeTruthy();
+  return options as Record<string, unknown>;
+}
 
 function inspect(mode: 'non-tty' | 'tty', lifecycleEvent = 'npx'): Call[] {
   const launcher = `
@@ -24,31 +32,48 @@ function inspect(mode: 'non-tty' | 'tty', lifecycleEvent = 'npx'): Call[] {
     cp.spawn = (...args) => { calls.push({ method: 'spawn', args }); return fakeChild(); };
     cp.spawnSync = (...args) => { calls.push({ method: 'spawnSync', args }); return { status: 0 }; };
     cp.execFileSync = (...args) => { calls.push({ method: 'execFileSync', args }); return Buffer.alloc(0); };
+    cp.exec = (...args) => { calls.push({ method: 'exec', args }); return fakeChild(); };
+    cp.execFile = (...args) => { calls.push({ method: 'execFile', args }); return fakeChild(); };
+    cp.execSync = (...args) => { calls.push({ method: 'execSync', args }); return Buffer.alloc(0); };
+    cp.fork = (...args) => { calls.push({ method: 'fork', args }); return fakeChild(); };
     if (${JSON.stringify(mode)} === 'tty') {
       process.stdin.isTTY = true;
       process.stdout.isTTY = true;
       process.stderr.isTTY = true;
     }
-    require(process.argv[1]);
+    require(process.argv[2]);
     const env = { npm_lifecycle_event: ${JSON.stringify(lifecycleEvent)} };
-    cp.spawn('tool.exe', ['a'], { stdio: 'inherit', env });
+    cp.spawn('tool.exe', ['a'], {});
     cp.spawn('cmd.exe', ['/c', 'x'], { stdio: 'inherit', env });
     cp.spawnSync('tool.exe', ['a'], {});
     cp.execFileSync('tool.exe', ['a'], {});
+    cp.exec('echo hi', {});
+    cp.execSync('echo hi', {});
+    cp.execFile('tool.exe', ['a'], {}, () => {});
+    cp.fork('worker.js', [], {});
     process.stdout.write(JSON.stringify(calls));
   `;
-  const output = execFileSync(process.execPath, ['-e', launcher, shim], {
-    encoding: 'utf8',
-    env: { ...process.env, NODE_OPTIONS: '' },
-  });
-  return JSON.parse(output) as Call[];
+  const dir = fs.mkdtempSync(join(os.tmpdir(), 'win-hide-shim-'));
+  const probe = join(dir, 'probe.cjs');
+  fs.writeFileSync(probe, launcher);
+  try {
+    const output = execFileSync(process.execPath, [probe, shim], {
+      encoding: 'utf8',
+      env: { ...process.env, NODE_OPTIONS: '' },
+    });
+    return JSON.parse(output) as Call[];
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
-test('forces windowsHide on spawn, spawnSync and execFileSync', () => {
+test('forces windowsHide on every child_process launch API', () => {
   const calls = inspect('non-tty');
-  expect(calls.map(call => call.method)).toEqual(['spawn', 'spawn', 'spawnSync', 'execFileSync']);
+  expect(calls.map(call => call.method)).toEqual([
+    'spawn', 'spawn', 'spawnSync', 'execFileSync', 'exec', 'execSync', 'execFile', 'fork',
+  ]);
   for (const call of calls) {
-    expect((call.args.at(-1) as { windowsHide: boolean }).windowsHide).toBe(true);
+    expect(optionsOf(call).windowsHide).toBe(true);
   }
 });
 
@@ -78,6 +103,44 @@ test('leaves stdio untouched for cmd.exe spawned outside an npm lifecycle', () =
     env: { ...process.env, NODE_OPTIONS: '' },
   });
   expect(JSON.parse(output)).toMatchObject({ stdio: 'inherit', windowsHide: true });
+});
+
+test('preserves promisified exec and execFile results and child options', () => {
+  const launcher = `
+    const cp = require('node:child_process');
+    const util = require('node:util');
+    const calls = [];
+    function fake(method) {
+      return (...args) => {
+        const callback = args.find(arg => typeof arg === 'function');
+        const options = args.find(arg => arg && typeof arg === 'object' && !Array.isArray(arg));
+        calls.push({ method, options });
+        callback(null, 'OUT-' + method, 'ERR-' + method);
+        return {};
+      };
+    }
+    cp.exec = fake('exec');
+    cp.execFile = fake('execFile');
+    require(process.argv[1]);
+    (async () => {
+      const execResult = await util.promisify(cp.exec)('echo hi', { encoding: 'utf8' });
+      const fileResult = await util.promisify(cp.execFile)('tool.exe', ['a'], { encoding: 'utf8' });
+      process.stdout.write(JSON.stringify({ calls, execResult, fileResult }));
+    })();
+  `;
+  const output = execFileSync(process.execPath, ['-e', launcher, shim], {
+    encoding: 'utf8',
+    env: { ...process.env, NODE_OPTIONS: '' },
+  });
+  const parsed = JSON.parse(output) as {
+    calls: Array<{ method: string; options: Record<string, unknown> }>;
+    execResult: { stdout: string; stderr: string };
+    fileResult: { stdout: string; stderr: string };
+  };
+  expect(parsed.calls.map(call => call.method)).toEqual(['exec', 'execFile']);
+  for (const call of parsed.calls) expect(call.options.windowsHide).toBe(true);
+  expect(parsed.execResult).toEqual({ stdout: 'OUT-exec', stderr: 'ERR-exec' });
+  expect(parsed.fileResult).toEqual({ stdout: 'OUT-execFile', stderr: 'ERR-execFile' });
 });
 
 test('never accumulates the NODE_OPTIONS preload when loaded repeatedly', () => {

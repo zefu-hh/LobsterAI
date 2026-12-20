@@ -61,6 +61,7 @@ import {
 } from '../../im/dshChannelsBridge';
 import type { ResolvePopoScheduleGroup } from '../../im/popoScheduledDelivery';
 import { listEnrichedPlugins } from '../../ipcHandlers/dshHost/handlers';
+import { windowsConnectorPreloadPath } from '../../mcp/cliMarketplaceProviders';
 import {
   decodePlainOrBase64McpOAuthToken,
   type McpOAuthFetch,
@@ -126,6 +127,7 @@ import {
   LoopbackSelfTestOutcome,
 } from '../loopbackSelfTest';
 import { appendPythonRuntimeToEnv } from '../pythonRuntime';
+import { appendNodeOptions, windowsHidePreloadArg } from '../windowsHidePreload';
 import {
   type ApprovalAllowRulePort,
   type HostToolProvider,
@@ -521,6 +523,17 @@ function resolveDshChildEnvAdditions(
     }
   } catch (error) {
     console.warn('[DshBootstrap] Failed to resolve bundled Python runtime env:', error);
+  }
+
+  if (process.platform === 'win32') {
+    try {
+      extraEnv.NODE_OPTIONS = appendNodeOptions(
+        process.env.NODE_OPTIONS,
+        windowsHidePreloadArg(windowsConnectorPreloadPath()),
+      );
+    } catch (error) {
+      console.warn('[DshBootstrap] Failed to prepare Windows child-process hide preload:', error);
+    }
   }
 
   return {
