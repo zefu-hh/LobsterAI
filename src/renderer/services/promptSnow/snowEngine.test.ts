@@ -2,16 +2,19 @@ import { describe, expect, test } from 'vitest';
 
 import {
   advanceSnowParticle,
-  buildFrostCluster,
+  buildCornerFrost,
   createSeededRandom,
   createSnowParticle,
   createSnowRidge,
   depositSnow,
-  FrostCorner,
-  placeFrostPoint,
+  FrostReferenceReach,
+  FrostSecondaryScale,
   PromptSnowConfig,
   relaxRidge,
   resolveCardTopOffsetAt,
+  resolveFrostExtent,
+  resolveFrostGrowthTarget,
+  resolveFrostScale,
   resolvePromptSnowSkyHeight,
   sampleRidgeHeight,
   thinRidge,
@@ -114,26 +117,49 @@ describe('snow ridge', () => {
   });
 });
 
-describe('frost clusters', () => {
-  test('are deterministic and stay inside the corner quadrant', () => {
-    const first = buildFrostCluster({ seed: 11, reach: 90 });
-    const second = buildFrostCluster({ seed: 11, reach: 90 });
+describe('corner frost', () => {
+  test('recedes as the prompt text grows and returns when cleared', () => {
+    expect(resolveFrostGrowthTarget(0)).toBe(1);
+    expect(resolveFrostGrowthTarget(12)).toBeCloseTo(0.53);
+    expect(resolveFrostGrowthTarget(24)).toBeCloseTo(0.06);
+    expect(resolveFrostGrowthTarget(200)).toBeCloseTo(0.06);
+  });
+
+  test('scales its footprint with card width and growth', () => {
+    expect(resolveFrostScale(900)).toBe(1);
+    expect(resolveFrostScale(119)).toBeLessThan(1);
+    expect(resolveFrostExtent(1, 1)).toBe(FrostReferenceReach);
+    expect(resolveFrostExtent(1, 0.06)).toBeLessThan(FrostReferenceReach * 0.4);
+    expect(FrostSecondaryScale).toBeLessThan(1);
+  });
+
+  test('builds deterministic ferns and ice dust inside the corner quadrant', () => {
+    const first = buildCornerFrost(11, 1, 24);
+    const second = buildCornerFrost(11, 1, 24);
     expect(first).toEqual(second);
-    expect(first.branches.length).toBeGreaterThan(10);
-    expect(first.glowRadius).toBe(90);
-    for (const branch of first.branches) {
-      for (const point of branch.points) {
-        expect(point.x).toBeGreaterThanOrEqual(0);
-        expect(point.y).toBeGreaterThanOrEqual(0);
-        expect(point.x).toBeLessThanOrEqual(90);
-        expect(point.y).toBeLessThanOrEqual(90);
+    expect(first.fronds.length).toBeGreaterThan(10);
+    expect(first.specks.length).toBe(1300);
+    for (const speck of first.specks) {
+      expect(speck.x).toBeGreaterThanOrEqual(0);
+      expect(speck.y).toBeGreaterThanOrEqual(0);
+      expect(speck.distance).toBeLessThanOrEqual(FrostReferenceReach + 1e-6);
+    }
+    for (const frond of first.fronds) {
+      expect(frond.segments.length).toBeGreaterThan(2);
+      expect(frond.near).toBeGreaterThanOrEqual(0);
+      expect(frond.near).toBeLessThanOrEqual(1);
+      for (const segment of frond.segments) {
+        expect(segment.startL).toBeGreaterThanOrEqual(0);
+        expect(segment.endL).toBeGreaterThan(segment.startL);
+        expect(segment.width).toBeGreaterThanOrEqual(0.45);
       }
     }
   });
 
-  test('places clusters inside the matching card corners', () => {
-    const point = { x: 10, y: 20 };
-    expect(placeFrostPoint(point, FrostCorner.TopRight, 300, 120)).toEqual({ x: 290, y: 20 });
-    expect(placeFrostPoint(point, FrostCorner.BottomLeft, 300, 120)).toEqual({ x: 10, y: 100 });
+  test('uses fewer crystals in the secondary corner than the primary one', () => {
+    const primary = buildCornerFrost(7, 1, 24);
+    const secondary = buildCornerFrost(23, 0.36, 24);
+    expect(secondary.fronds.length).toBeLessThan(primary.fronds.length);
+    expect(secondary.specks.length).toBeLessThan(primary.specks.length);
   });
 });

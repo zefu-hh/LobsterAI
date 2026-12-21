@@ -38,12 +38,6 @@ export const resolvePromptSnowSkyHeight = (width: number): number => (
     : PromptSnowConfig.SkyHeightWide
 );
 
-export const resolveFrostReach = (width: number, height: number): number => clamp(
-  Math.min(Math.max(width * 0.16, 58), height * 0.86, 128),
-  36,
-  140,
-);
-
 export const resolvePromptSnowParticleCount = (canvasWidth: number): number => (
   clamp(Math.round(canvasWidth / 8.5), 20, 110)
 );
@@ -253,116 +247,221 @@ export const resizeSnowRidge = (ridge: SnowRidge, width: number): SnowRidge => {
   return { ...ridge, heights: nextHeights };
 };
 
-export interface FrostPoint {
+export const FrostReferenceReach = 175;
+export const FrostReferenceWidth = 175 * (1 + 0.36);
+export const FrostSecondaryScale = 0.36;
+
+/** Frost recedes as the prompt grows; 24+ characters leave 6% of the corner. */
+export const resolveFrostGrowthTarget = (textLength: number): number => (
+  1 - clamp(textLength / 24, 0, 1) * 0.94
+);
+
+/** Scales the frost footprint with the card width, capped at its full size. */
+export const resolveFrostScale = (width: number): number => (
+  clamp((width * 0.92) / FrostReferenceWidth, 0, 1)
+);
+
+/** Radius of the frosted corner area; shrinks toward the corner as frost recedes. */
+export const resolveFrostExtent = (scale: number, growth: number): number => (
+  FrostReferenceReach * scale * (0.25 + 0.75 * clamp(growth, 0, 1))
+);
+
+export interface FrostSpeck {
   x: number;
   y: number;
+  distance: number;
+  alpha: number;
+  size: number;
 }
 
-export interface FrostBranch {
-  points: FrostPoint[];
+export interface FrostFernSegment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
   width: number;
   alpha: number;
+  /** Frond growth value at which this segment starts to appear. */
+  startL: number;
+  /** Frond growth value at which this segment is fully drawn. */
+  endL: number;
 }
 
-export interface FrostDot {
+export interface FrostFrond {
+  /** 1 at the corner, 0 at the far edge of the frosted area. */
+  near: number;
+  baseAlpha: number;
+  segments: FrostFernSegment[];
+}
+
+export interface CornerFrostGeometry {
+  specks: FrostSpeck[];
+  fronds: FrostFrond[];
+}
+
+interface FernBranchOptions {
+  random: RandomSource;
+  segments: FrostFernSegment[];
   x: number;
   y: number;
-  radius: number;
+  angle: number;
+  length: number;
+  depth: number;
   alpha: number;
-}
-
-export interface FrostCluster {
-  branches: FrostBranch[];
-  dots: FrostDot[];
-  glowRadius: number;
-}
-
-export interface FrostClusterOptions {
-  seed: number;
-  reach: number;
+  offsetL: number;
+  spanL: number;
 }
 
 /**
- * Builds one corner's crystal fan in local corner coordinates: both axes point
- * into the card (x along the horizontal edge, y along the vertical edge).
+ * Grows one feathery ice frond: a wobbling stem with paired side needles that
+ * may carry a third generation of smaller needles. Every segment records the
+ * growth window in which it appears, so the frost can creep outward smoothly.
  */
-export const buildFrostCluster = ({ seed, reach }: FrostClusterOptions): FrostCluster => {
-  const random = createSeededRandom(seed);
-  const maxReach = Math.max(24, reach);
-  const branches: FrostBranch[] = [];
-  const mainBranchCount = 9 + Math.floor(random() * 5);
-  const safePoint = (x: number, y: number): FrostPoint => ({
-    x: clamp(x, 0, maxReach),
-    y: clamp(y, 0, maxReach),
-  });
+const growFernBranch = (options: FernBranchOptions): void => {
+  const { random, segments, length, depth, alpha, offsetL, spanL } = options;
+  const stepCount = Math.max(3, Math.round(length / 4.5));
+  const stepLength = length / stepCount;
+  let x = options.x;
+  let y = options.y;
+  let angle = options.angle;
 
-  for (let branchIndex = 0; branchIndex < mainBranchCount; branchIndex += 1) {
-    const angle = ((branchIndex + 0.25 + random() * 0.5) / mainBranchCount) * (Math.PI / 2);
-    const length = maxReach * (0.32 + random() * 0.68);
-    const bend = (random() - 0.5) * 0.7;
-    const segments = 5;
-    const points: FrostPoint[] = [];
-    for (let segment = 0; segment <= segments; segment += 1) {
-      const t = segment / segments;
-      const distance = length * t;
-      const direction = angle + bend * t * t * 0.28;
-      points.push(safePoint(Math.cos(direction) * distance, Math.sin(direction) * distance));
-    }
-    branches.push({
-      points,
-      width: 0.55 + random() * 0.75,
-      alpha: 0.16 + random() * 0.3,
+  for (let step = 1; step <= stepCount; step += 1) {
+    angle += (random() - 0.5) * 0.16;
+    const nextX = x + Math.cos(angle) * stepLength;
+    const nextY = y + Math.sin(angle) * stepLength;
+    const tStart = (step - 1) / stepCount;
+    const tEnd = step / stepCount;
+    segments.push({
+      x1: x,
+      y1: y,
+      x2: nextX,
+      y2: nextY,
+      width: Math.max(0.45, (1.05 - depth * 0.28) * (1 - tEnd * 0.45)),
+      alpha: alpha * (1 - tEnd * 0.7),
+      startL: offsetL + tStart * spanL,
+      endL: offsetL + tEnd * spanL,
     });
 
-    const offshootCount = 2 + Math.floor(random() * 3);
-    for (let offshoot = 0; offshoot < offshootCount; offshoot += 1) {
-      const anchor = points[1 + Math.floor(random() * (segments - 1))];
-      const side = random() > 0.5 ? 1 : -1;
-      const sideAngle = angle + side * (0.45 + random() * 0.75);
-      const sideLength = length * (0.16 + random() * 0.28);
-      const sideSegments = 3;
-      const sidePoints: FrostPoint[] = [{ x: anchor.x, y: anchor.y }];
-      for (let segment = 1; segment <= sideSegments; segment += 1) {
-        const t = segment / sideSegments;
-        const direction = sideAngle + side * t * t * 0.35;
-        sidePoints.push(safePoint(
-          anchor.x + Math.cos(direction) * sideLength * t,
-          anchor.y + Math.sin(direction) * sideLength * t,
-        ));
-      }
-      branches.push({
-        points: sidePoints,
-        width: 0.4 + random() * 0.45,
-        alpha: 0.12 + random() * 0.22,
+    const canBranch = (depth < 1 || (depth < 2 && length > 13)) && step < stepCount;
+    if (canBranch) {
+      const weightA = random();
+      const weightB = random();
+      const childBaseLength = length * 0.36 * (1 - tEnd * 0.8);
+      const childOffset = offsetL + tEnd * spanL;
+      const childSpan = ((1 - tEnd) * spanL) / 1.15;
+      growFernBranch({
+        random,
+        segments,
+        x: nextX,
+        y: nextY,
+        angle: angle + 0.95,
+        length: childBaseLength * (0.7 + weightA * 0.6),
+        depth: depth + 1,
+        alpha: alpha * 0.8,
+        offsetL: childOffset,
+        spanL: childSpan,
+      });
+      growFernBranch({
+        random,
+        segments,
+        x: nextX,
+        y: nextY,
+        angle: angle - 0.95,
+        length: childBaseLength * (0.7 + weightB * 0.6),
+        depth: depth + 1,
+        alpha: alpha * 0.8,
+        offsetL: childOffset,
+        spanL: childSpan,
       });
     }
-  }
 
-  const dots: FrostDot[] = [];
-  const dotCount = 14 + Math.floor(random() * 12);
-  for (let dotIndex = 0; dotIndex < dotCount; dotIndex += 1) {
-    const angle = random() * (Math.PI / 2);
-    const distance = Math.sqrt(random()) * maxReach * 0.75;
-    const point = safePoint(Math.cos(angle) * distance, Math.sin(angle) * distance);
-    dots.push({
-      x: point.x,
-      y: point.y,
-      radius: 0.45 + random() * 1.1,
-      alpha: 0.1 + random() * 0.26,
+    x = nextX;
+    y = nextY;
+  }
+};
+
+/**
+ * Builds one corner's frosted region in local corner coordinates: +x runs along
+ * the horizontal card edge into the card and +y along the vertical edge.
+ */
+export const buildCornerFrost = (
+  seed: number,
+  scale: number,
+  cornerRadius: number,
+): CornerFrostGeometry => {
+  const safeScale = Math.max(0.05, scale);
+  const safeRadius = Math.max(0, cornerRadius);
+  const reach = FrostReferenceReach * safeScale;
+  const edgeStart = Math.max(0, safeRadius - 2);
+
+  const speckRandom = createSeededRandom(seed);
+  const speckCount = Math.round(1300 * safeScale);
+  const specks: FrostSpeck[] = [];
+  for (let index = 0; index < speckCount; index += 1) {
+    const distance = Math.pow(speckRandom(), 1.7) * reach;
+    const angle = speckRandom() * (Math.PI / 2);
+    specks.push({
+      x: Math.cos(angle) * distance,
+      y: Math.sin(angle) * distance,
+      distance,
+      alpha: 0.05 + speckRandom() * 0.3,
+      size: speckRandom() < 0.08 ? 1.4 : 0.8,
     });
   }
 
-  return { branches, dots, glowRadius: maxReach };
-};
+  const frondRandom = createSeededRandom(seed + 99);
+  const seeds: Array<{ x: number; y: number; angle: number; distance: number }> = [];
+  const topEdgeReach = 150 * safeScale;
+  for (let x = edgeStart; x < topEdgeReach; ) {
+    seeds.push({
+      x,
+      y: 0,
+      angle: Math.PI / 2 + (frondRandom() - 0.5) * 0.9,
+      distance: x,
+    });
+    x += 9 + frondRandom() * 7;
+  }
+  const sideEdgeReach = 84 * safeScale + 12;
+  for (let y = edgeStart; y < sideEdgeReach; ) {
+    seeds.push({
+      x: 0,
+      y,
+      angle: (frondRandom() - 0.5) * 0.9,
+      distance: y * 1.7,
+    });
+    y += 9 + frondRandom() * 7;
+  }
+  for (let index = 0; index < 2; index += 1) {
+    const arcAngle = Math.PI + ((index + 0.5) / 2) * (Math.PI / 2);
+    seeds.push({
+      x: safeRadius + Math.cos(arcAngle) * safeRadius,
+      y: safeRadius + Math.sin(arcAngle) * safeRadius,
+      angle: arcAngle + Math.PI + (frondRandom() - 0.5) * 0.4,
+      distance: 30 * safeScale,
+    });
+  }
 
-/** Maps a local frost point onto the card for the given corner. */
-export const placeFrostPoint = (
-  point: FrostPoint,
-  corner: FrostCorner,
-  width: number,
-  height: number,
-): FrostPoint => (
-  corner === FrostCorner.TopRight
-    ? { x: width - point.x, y: point.y }
-    : { x: point.x, y: height - point.y }
-);
+  const fronds: FrostFrond[] = seeds.map((frondSeed, index) => {
+    const near = 1 - clamp(frondSeed.distance / Math.max(1, topEdgeReach), 0, 1);
+    const length = (5 + 24 * Math.pow(near, 1.3))
+      * Math.sqrt(safeScale)
+      * (0.6 + frondRandom() * 0.7);
+    const baseAlpha = 0.1 + 0.3 * near;
+    const segments: FrostFernSegment[] = [];
+    growFernBranch({
+      random: createSeededRandom(seed * 13 + index * 101),
+      segments,
+      x: frondSeed.x,
+      y: frondSeed.y,
+      angle: frondSeed.angle,
+      length,
+      depth: 0,
+      alpha: baseAlpha,
+      offsetL: 0,
+      spanL: 1,
+    });
+    return { near, baseAlpha, segments };
+  });
+
+  return { specks, fronds };
+};

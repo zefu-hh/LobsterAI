@@ -2,19 +2,20 @@ import React, { useEffect, useRef } from 'react';
 
 import {
   advanceSnowParticle,
-  buildFrostCluster,
+  buildCornerFrost,
+  type CornerFrostGeometry,
   createSeededRandom,
   createSnowParticle,
   createSnowRidge,
   depositSnow,
-  type FrostCluster,
-  FrostCorner,
-  placeFrostPoint,
+  FrostSecondaryScale,
   PromptSnowConfig,
   relaxRidge,
   resizeSnowRidge,
   resolveCardTopOffsetAt,
-  resolveFrostReach,
+  resolveFrostExtent,
+  resolveFrostGrowthTarget,
+  resolveFrostScale,
   resolvePromptSnowParticleCount,
   resolvePromptSnowSkyHeight,
   respawnSnowParticle,
@@ -23,6 +24,18 @@ import {
   type SnowRidge,
   thinRidge,
 } from '../../services/promptSnow/snowEngine';
+
+interface FrostPalette {
+  hazeRgb: string;
+  hazeAlpha0: number;
+  hazeAlpha1: number;
+  speckRgb: string;
+  speckAlphaScale: number;
+  fernRgb: string;
+  fernAlphaScale: number;
+  rimRgb: string;
+  rimAlpha: number;
+}
 
 interface SnowPalette {
   dark: boolean;
@@ -33,8 +46,7 @@ interface SnowPalette {
   ridgeMid: string;
   ridgeBottom: string;
   ridgeEdge: string;
-  frost: string;
-  frostGlow: string;
+  frost: FrostPalette;
 }
 
 const LightSnowPalette: SnowPalette = {
@@ -46,8 +58,17 @@ const LightSnowPalette: SnowPalette = {
   ridgeMid: 'rgba(232, 242, 252, 0.96)',
   ridgeBottom: 'rgba(192, 216, 242, 0.95)',
   ridgeEdge: 'rgba(110, 144, 186, 0.26)',
-  frost: '110, 156, 205',
-  frostGlow: '158, 196, 236',
+  frost: {
+    hazeRgb: '110, 162, 218',
+    hazeAlpha0: 0.14,
+    hazeAlpha1: 0.055,
+    speckRgb: '74, 128, 188',
+    speckAlphaScale: 0.85,
+    fernRgb: '62, 118, 182',
+    fernAlphaScale: 1.05,
+    rimRgb: '92, 152, 216',
+    rimAlpha: 0.42,
+  },
 };
 
 const DarkSnowPalette: SnowPalette = {
@@ -59,9 +80,25 @@ const DarkSnowPalette: SnowPalette = {
   ridgeMid: 'rgba(232, 242, 255, 0.92)',
   ridgeBottom: 'rgba(198, 220, 245, 0.82)',
   ridgeEdge: 'rgba(8, 12, 22, 0.4)',
-  frost: '226, 240, 255',
-  frostGlow: '190, 220, 255',
+  frost: {
+    hazeRgb: '196, 224, 255',
+    hazeAlpha0: 0.13,
+    hazeAlpha1: 0.05,
+    speckRgb: '230, 242, 255',
+    speckAlphaScale: 1,
+    fernRgb: '226, 240, 255',
+    fernAlphaScale: 1,
+    rimRgb: '235, 246, 255',
+    rimAlpha: 0.42,
+  },
 };
+
+interface CornerRadii {
+  topLeft: number;
+  topRight: number;
+  bottomRight: number;
+  bottomLeft: number;
+}
 
 const clamp = (value: number, min: number, max: number): number => (
   Math.min(max, Math.max(min, value))
@@ -96,11 +133,110 @@ interface DustParticle {
 }
 
 interface SnowSceneController {
-  resize: (width: number, height: number, radius: number) => void;
-  typing: (changedCharacters: number) => void;
+  resize: (width: number, height: number, radii: CornerRadii) => void;
+  setTextLength: (length: number, immediate?: boolean) => void;
+  typing: () => void;
   burst: () => void;
   destroy: () => void;
 }
+
+const clipToRoundedRect = (
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  radii: CornerRadii,
+): void => {
+  const limit = Math.min(width, height) / 2;
+  const topLeft = Math.min(radii.topLeft, limit);
+  const topRight = Math.min(radii.topRight, limit);
+  const bottomRight = Math.min(radii.bottomRight, limit);
+  const bottomLeft = Math.min(radii.bottomLeft, limit);
+  ctx.beginPath();
+  ctx.moveTo(topLeft, 0);
+  ctx.lineTo(width - topRight, 0);
+  ctx.quadraticCurveTo(width, 0, width, topRight);
+  ctx.lineTo(width, height - bottomRight);
+  ctx.quadraticCurveTo(width, height, width - bottomRight, height);
+  ctx.lineTo(bottomLeft, height);
+  ctx.quadraticCurveTo(0, height, 0, height - bottomLeft);
+  ctx.lineTo(0, topLeft);
+  ctx.quadraticCurveTo(0, 0, topLeft, 0);
+  ctx.closePath();
+  ctx.clip();
+};
+
+interface CornerFrostDrawOptions {
+  cornerRadius: number;
+  scale: number;
+  growth: number;
+  geometry: CornerFrostGeometry;
+  palette: FrostPalette;
+}
+
+/**
+ * Paints one corner in its local frame: +x runs along the horizontal edge into
+ * the card and +y along the vertical edge. The look is layered like hoarfrost
+ * on glass: a soft haze, sparkling ice dust, feathery recursive ferns and a
+ * bright rim tracing the card edge.
+ */
+const drawCornerFrost = (ctx: CanvasRenderingContext2D, options: CornerFrostDrawOptions): void => {
+  const { cornerRadius, scale, growth, geometry, palette } = options;
+  const extent = resolveFrostExtent(scale, growth);
+  if (extent <= 1) return;
+
+  const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, extent);
+  haze.addColorStop(0, `rgba(${palette.hazeRgb}, ${palette.hazeAlpha0 * scale})`);
+  haze.addColorStop(0.45, `rgba(${palette.hazeRgb}, ${palette.hazeAlpha1 * scale})`);
+  haze.addColorStop(1, `rgba(${palette.hazeRgb}, 0)`);
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, extent, extent);
+
+  ctx.fillStyle = `rgb(${palette.speckRgb})`;
+  for (const speck of geometry.specks) {
+    if (speck.distance >= extent) continue;
+    const alpha = speck.alpha * (1 - speck.distance / extent) * palette.speckAlphaScale;
+    if (alpha <= 0.004) continue;
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.fillRect(speck.x, speck.y, speck.size, speck.size);
+  }
+
+  ctx.strokeStyle = `rgb(${palette.fernRgb})`;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const frond of geometry.fronds) {
+    const reveal = clamp(growth * 1.7 - (1 - frond.near) * 0.7, 0, 1);
+    if (reveal <= 0) continue;
+    for (const segment of frond.segments) {
+      if (reveal <= segment.startL) continue;
+      const fraction = reveal >= segment.endL
+        ? 1
+        : (reveal - segment.startL) / Math.max(0.0001, segment.endL - segment.startL);
+      ctx.globalAlpha = clamp(segment.alpha * palette.fernAlphaScale, 0, 1);
+      ctx.lineWidth = segment.width;
+      ctx.beginPath();
+      ctx.moveTo(segment.x1, segment.y1);
+      ctx.lineTo(
+        segment.x1 + (segment.x2 - segment.x1) * fraction,
+        segment.y1 + (segment.y2 - segment.y1) * fraction,
+      );
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  const rimRadius = Math.max(0.5, Math.min(cornerRadius, extent));
+  const rimGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, extent * 0.9);
+  rimGradient.addColorStop(0, `rgba(${palette.rimRgb}, ${palette.rimAlpha * scale})`);
+  rimGradient.addColorStop(1, `rgba(${palette.rimRgb}, 0)`);
+  ctx.strokeStyle = rimGradient;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(extent, 0.5);
+  ctx.lineTo(rimRadius, 0.5);
+  ctx.arc(rimRadius, rimRadius, Math.max(0.5, rimRadius - 0.5), -Math.PI / 2, Math.PI, true);
+  ctx.lineTo(0.5, extent);
+  ctx.stroke();
+};
 
 const createSnowScene = (
   skyCanvas: HTMLCanvasElement,
@@ -109,7 +245,13 @@ const createSnowScene = (
   const skyCtx = skyCanvas.getContext('2d');
   const frostCtx = frostCanvas.getContext('2d');
   if (!skyCtx || !frostCtx) {
-    return { resize: () => undefined, typing: () => undefined, burst: () => undefined, destroy: () => undefined };
+    return {
+      resize: () => undefined,
+      setTextLength: () => undefined,
+      typing: () => undefined,
+      burst: () => undefined,
+      destroy: () => undefined,
+    };
   }
 
   const random = createSeededRandom(PromptSnowConfig.DefaultSeed);
@@ -119,6 +261,7 @@ const createSnowScene = (
   let width = 0;
   let height = 0;
   let radius = 0;
+  let corners: CornerRadii = { topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 };
   let skyHeight: number = PromptSnowConfig.SkyHeightWide;
   let canvasWidth = 0;
   let dpr = 1;
@@ -126,23 +269,19 @@ const createSnowScene = (
   let particles: SnowParticle[] = [];
   let dust: DustParticle[] = [];
   let flakeSprite: HTMLCanvasElement | null = null;
-  let frostLayer: HTMLCanvasElement | null = null;
+  let frostGeometry: {
+    topRight: CornerFrostGeometry;
+    bottomLeft: CornerFrostGeometry;
+  } | null = null;
+  let frostGrowth = 1;
+  let frostGrowthTarget = 1;
   let palette: SnowPalette = resolveSnowPalette();
-  let frostLevel: number = PromptSnowConfig.FrostMaxLevel;
-  let lastRenderedFrostOpacity = -1;
   let elapsedSeconds = 0;
   let animationFrameId = 0;
   let lastFrameTime = 0;
   let running = false;
   let destroyed = false;
   let lastRidgeMeltAt = 0;
-
-  const syncFrostOpacity = (): void => {
-    const opacity = Math.round(frostLevel * 100) / 100;
-    if (opacity === lastRenderedFrostOpacity) return;
-    lastRenderedFrostOpacity = opacity;
-    frostCanvas.style.opacity = String(opacity);
-  };
 
   const buildFlakeSprite = (): void => {
     const size = 64;
@@ -162,98 +301,65 @@ const createSnowScene = (
     flakeSprite = sprite;
   };
 
-  const paintFrost = (): void => {
-    frostCtx.setTransform(1, 0, 0, 1, 0, 0);
-    frostCtx.clearRect(0, 0, frostCanvas.width, frostCanvas.height);
-    if (frostLayer) {
-      frostCtx.drawImage(frostLayer, 0, 0);
-    }
-  };
-
-  const renderFrostLayer = (): void => {
-    if (width <= 0 || height <= 0) return;
-    const layer = document.createElement('canvas');
-    layer.width = Math.max(1, Math.round(width * dpr));
-    layer.height = Math.max(1, Math.round(height * dpr));
-    const ctx = layer.getContext('2d');
-    if (!ctx) {
-      frostLayer = null;
+  const buildFrostGeometry = (): void => {
+    if (width <= 0 || height <= 0) {
+      frostGeometry = null;
       return;
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
-    ctx.save();
-    const cornerRadius = Math.max(0, Math.min(radius, width / 2, height / 2));
-    ctx.beginPath();
-    ctx.moveTo(cornerRadius, 0);
-    ctx.lineTo(width - cornerRadius, 0);
-    ctx.quadraticCurveTo(width, 0, width, cornerRadius);
-    ctx.lineTo(width, height - cornerRadius);
-    ctx.quadraticCurveTo(width, height, width - cornerRadius, height);
-    ctx.lineTo(cornerRadius, height);
-    ctx.quadraticCurveTo(0, height, 0, height - cornerRadius);
-    ctx.lineTo(0, cornerRadius);
-    ctx.quadraticCurveTo(0, 0, cornerRadius, 0);
-    ctx.closePath();
-    ctx.clip();
-
-    const reach = resolveFrostReach(width, height);
-    const clusters: Array<{ corner: FrostCorner; cluster: FrostCluster }> = [
-      {
-        corner: FrostCorner.TopRight,
-        cluster: buildFrostCluster({ seed: PromptSnowConfig.DefaultSeed + 17, reach }),
-      },
-      {
-        corner: FrostCorner.BottomLeft,
-        cluster: buildFrostCluster({ seed: PromptSnowConfig.DefaultSeed + 41, reach: reach * 0.82 }),
-      },
-    ];
-
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const { corner, cluster } of clusters) {
-      const originX = corner === FrostCorner.TopRight ? width : 0;
-      const originY = corner === FrostCorner.TopRight ? 0 : height;
-      const glow = ctx.createRadialGradient(
-        originX,
-        originY,
-        0,
-        originX,
-        originY,
-        cluster.glowRadius,
-      );
-      glow.addColorStop(0, `rgba(${palette.frostGlow}, 0.32)`);
-      glow.addColorStop(0.45, `rgba(${palette.frostGlow}, 0.11)`);
-      glow.addColorStop(1, `rgba(${palette.frostGlow}, 0)`);
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-
-      for (const branch of cluster.branches) {
-        const placed = branch.points.map(point => placeFrostPoint(point, corner, width, height));
-        if (placed.length === 0) continue;
-        ctx.beginPath();
-        ctx.moveTo(placed[0].x, placed[0].y);
-        for (let index = 1; index < placed.length; index += 1) {
-          ctx.lineTo(placed[index].x, placed[index].y);
-        }
-        ctx.strokeStyle = `rgba(${palette.frost}, ${branch.alpha})`;
-        ctx.lineWidth = branch.width;
-        ctx.stroke();
-      }
-
-      for (const dot of cluster.dots) {
-        const placed = placeFrostPoint(dot, corner, width, height);
-        ctx.beginPath();
-        ctx.arc(placed.x, placed.y, dot.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${palette.frost}, ${dot.alpha})`;
-        ctx.fill();
-      }
+    const scale = resolveFrostScale(width);
+    if (scale <= 0) {
+      frostGeometry = null;
+      return;
     }
-    ctx.restore();
+    frostGeometry = {
+      topRight: buildCornerFrost(
+        PromptSnowConfig.DefaultSeed + 7,
+        scale,
+        corners.topRight,
+      ),
+      bottomLeft: buildCornerFrost(
+        PromptSnowConfig.DefaultSeed + 23,
+        scale * FrostSecondaryScale,
+        corners.bottomLeft,
+      ),
+    };
+  };
 
-    frostLayer = layer;
-    paintFrost();
+  const renderFrost = (): void => {
+    if (destroyed) return;
+    frostCtx.setTransform(1, 0, 0, 1, 0, 0);
+    frostCtx.clearRect(0, 0, frostCanvas.width, frostCanvas.height);
+    if (!frostGeometry || width <= 0 || height <= 0) return;
+    frostCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const scale = resolveFrostScale(width);
+    frostCtx.save();
+    clipToRoundedRect(frostCtx, width, height, corners);
+
+    frostCtx.save();
+    frostCtx.translate(width, 0);
+    frostCtx.scale(-1, 1);
+    drawCornerFrost(frostCtx, {
+      cornerRadius: corners.topRight,
+      scale,
+      growth: frostGrowth,
+      geometry: frostGeometry.topRight,
+      palette: palette.frost,
+    });
+    frostCtx.restore();
+
+    frostCtx.save();
+    frostCtx.translate(0, height);
+    frostCtx.scale(1, -1);
+    drawCornerFrost(frostCtx, {
+      cornerRadius: corners.bottomLeft,
+      scale: scale * FrostSecondaryScale,
+      growth: frostGrowth,
+      geometry: frostGeometry.bottomLeft,
+      palette: palette.frost,
+    });
+    frostCtx.restore();
+
+    frostCtx.restore();
   };
 
   const drawRidge = (ctx: CanvasRenderingContext2D): void => {
@@ -380,6 +486,16 @@ const createSnowScene = (
     });
   };
 
+  const updateFrostGrowth = (deltaSeconds: number): boolean => {
+    if (Math.abs(frostGrowth - frostGrowthTarget) <= 0.002) return false;
+    const rate = frostGrowthTarget > frostGrowth ? 1.1 : 3.4;
+    frostGrowth += (frostGrowthTarget - frostGrowth) * Math.min(1, deltaSeconds * rate);
+    if (Math.abs(frostGrowth - frostGrowthTarget) <= 0.002) {
+      frostGrowth = frostGrowthTarget;
+    }
+    return true;
+  };
+
   const updateScene = (deltaSeconds: number): void => {
     elapsedSeconds += deltaSeconds;
     relaxRidge(ridge, deltaSeconds, elapsedSeconds);
@@ -424,12 +540,8 @@ const createSnowScene = (
       puff.y += puff.vy * deltaSeconds;
     }
 
-    if (frostLevel < PromptSnowConfig.FrostMaxLevel) {
-      frostLevel = Math.min(
-        PromptSnowConfig.FrostMaxLevel,
-        frostLevel + deltaSeconds * PromptSnowConfig.FrostRecoverPerSecond,
-      );
-      syncFrostOpacity();
+    if (updateFrostGrowth(deltaSeconds)) {
+      renderFrost();
     }
   };
 
@@ -466,13 +578,16 @@ const createSnowScene = (
     }
   };
 
-  const typing = (changedCharacters: number): void => {
-    if (destroyed || width <= 0) return;
-    const normalizedDelta = clamp(changedCharacters, 1, 80);
-    const frostMelt = Math.min(0.82, 0.11 + normalizedDelta * 0.002);
-    frostLevel = Math.max(PromptSnowConfig.FrostMinLevel, frostLevel * (1 - frostMelt));
-    syncFrostOpacity();
+  const setTextLength = (length: number, immediate = false): void => {
+    frostGrowthTarget = resolveFrostGrowthTarget(length);
+    if (immediate || reducedMotion) {
+      frostGrowth = frostGrowthTarget;
+      renderFrost();
+    }
+  };
 
+  const typing = (): void => {
+    if (destroyed || width <= 0) return;
     const now = nowMs();
     if (now - lastRidgeMeltAt >= PromptSnowConfig.TypingMeltIntervalMs) {
       lastRidgeMeltAt = now;
@@ -499,9 +614,6 @@ const createSnowScene = (
   const burst = (): void => {
     if (destroyed || width <= 0) return;
     thinRidge(ridge, 0.04);
-    frostLevel = Math.max(PromptSnowConfig.FrostMinLevel, frostLevel * 0.55);
-    syncFrostOpacity();
-
     const burstCount = clamp(Math.round(width / 26), 14, 34);
     for (let index = 0; index < burstCount; index += 1) {
       const cardX = random() * width;
@@ -524,16 +636,25 @@ const createSnowScene = (
     if (reducedMotion || !running) drawFrame();
   };
 
-  const resize = (nextWidth: number, nextHeight: number, nextRadius: number): void => {
+  const resize = (nextWidth: number, nextHeight: number, nextRadii: CornerRadii): void => {
     if (destroyed) return;
     if (nextWidth <= 0 || nextHeight <= 0) return;
     const safeWidth = Math.round(nextWidth);
     const safeHeight = Math.round(nextHeight);
-    const safeRadius = Math.max(0, Math.round(nextRadius));
+    const safeRadii: CornerRadii = {
+      topLeft: Math.max(0, Math.round(nextRadii.topLeft)),
+      topRight: Math.max(0, Math.round(nextRadii.topRight)),
+      bottomRight: Math.max(0, Math.round(nextRadii.bottomRight)),
+      bottomLeft: Math.max(0, Math.round(nextRadii.bottomLeft)),
+    };
+    const sameRadii = safeRadii.topLeft === corners.topLeft
+      && safeRadii.topRight === corners.topRight
+      && safeRadii.bottomRight === corners.bottomRight
+      && safeRadii.bottomLeft === corners.bottomLeft;
     if (
       safeWidth === width
       && safeHeight === height
-      && safeRadius === radius
+      && sameRadii
       && canvasWidth > 0
     ) {
       return;
@@ -541,7 +662,8 @@ const createSnowScene = (
     const previousWidth = width;
     width = safeWidth;
     height = safeHeight;
-    radius = safeRadius;
+    corners = safeRadii;
+    radius = safeRadii.topLeft;
     skyHeight = resolvePromptSnowSkyHeight(width);
     canvasWidth = width + PromptSnowConfig.SidePadding * 2;
 
@@ -586,8 +708,8 @@ const createSnowScene = (
     }
 
     buildFlakeSprite();
-    renderFrostLayer();
-    syncFrostOpacity();
+    buildFrostGeometry();
+    renderFrost();
     drawFrame();
     startLoop();
   };
@@ -597,7 +719,7 @@ const createSnowScene = (
     if (nextPalette.dark === palette.dark) return;
     palette = nextPalette;
     buildFlakeSprite();
-    renderFrostLayer();
+    renderFrost();
     drawFrame();
   });
   themeObserver.observe(document.documentElement, {
@@ -613,7 +735,7 @@ const createSnowScene = (
     themeObserver.disconnect();
   };
 
-  return { resize, typing, burst, destroy };
+  return { resize, setTextLength, typing, burst, destroy };
 };
 
 export interface PromptSnowEffectProps {
@@ -632,6 +754,8 @@ const PromptSnowEffect: React.FC<PromptSnowEffectProps> = ({
   const frostCanvasRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<SnowSceneController | null>(null);
   const previousTextLengthRef = useRef(textLength);
+  const latestTextLengthRef = useRef(textLength);
+  latestTextLengthRef.current = textLength;
 
   useEffect(() => {
     if (!active) return undefined;
@@ -642,16 +766,25 @@ const PromptSnowEffect: React.FC<PromptSnowEffectProps> = ({
 
     const controller = createSnowScene(skyCanvas, frostCanvas);
     controllerRef.current = controller;
+    const readRadius = (value: string): number => {
+      const parsed = Number.parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
     const syncSize = (): void => {
       const computed = window.getComputedStyle(host);
-      const parsedRadius = Number.parseFloat(computed.borderTopLeftRadius);
       controller.resize(
         host.clientWidth,
         host.clientHeight,
-        Number.isFinite(parsedRadius) ? parsedRadius : 0,
+        {
+          topLeft: readRadius(computed.borderTopLeftRadius),
+          topRight: readRadius(computed.borderTopRightRadius),
+          bottomRight: readRadius(computed.borderBottomRightRadius),
+          bottomLeft: readRadius(computed.borderBottomLeftRadius),
+        },
       );
     };
     syncSize();
+    controller.setTextLength(latestTextLengthRef.current, true);
     const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(syncSize) : null;
     resizeObserver?.observe(host);
     window.addEventListener('resize', syncSize);
@@ -666,14 +799,16 @@ const PromptSnowEffect: React.FC<PromptSnowEffectProps> = ({
   useEffect(() => {
     const previousLength = previousTextLengthRef.current;
     previousTextLengthRef.current = textLength;
-    if (!active || previousLength === textLength) return;
+    if (!active) return;
     const controller = controllerRef.current;
     if (!controller) return;
+    controller.setTextLength(textLength);
+    if (previousLength === textLength) return;
     if (textLength === 0 && previousLength > 0) {
       controller.burst();
       return;
     }
-    controller.typing(Math.abs(textLength - previousLength));
+    controller.typing();
   }, [active, textLength]);
 
   if (!active) return null;
