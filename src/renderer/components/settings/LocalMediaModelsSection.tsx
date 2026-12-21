@@ -424,6 +424,7 @@ const LocalMediaModelsSection: React.FC<LocalMediaModelsSectionProps> = ({ onCon
         <Modal
           onClose={closeEditor}
           onEscape={closeEditor}
+          overlayClassName="fixed inset-0 z-50 flex items-center justify-center bg-background/90 px-4 py-4 backdrop-blur-[2px]"
           className="w-full max-w-md rounded-2xl border border-border bg-background shadow-modal"
         >
           <form
