@@ -700,6 +700,9 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const [mentionPickerPosition, setMentionPickerPosition] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
     const [textareaScrollTop, setTextareaScrollTop] = useState(0);
     const [showAddMenu, setShowAddMenu] = useState(false);
+    const [addMenuStyle, setAddMenuStyle] = useState<React.CSSProperties>(() => ({
+      position: 'fixed',
+    }));
     const [showSkillsPopover, setShowSkillsPopover] = useState(false);
     // The expert, kit and media submenus; the skills submenu keeps its own flag.
     const [foldedTool, setFoldedTool] = useState<PromptFoldedTool | null>(null);
@@ -1363,11 +1366,35 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
 
   // Submenus open on the side of the add menu with room for them: in a narrow
   // card beside the screen edge, that is toward the middle of the screen.
+  // The menu is portaled above the prompt's snow/frost canvases but keeps the
+  // exact trigger-relative position (left edge, 8px above the + button).
+  useLayoutEffect(() => {
+    if (!showAddMenu) return undefined;
+    const syncPosition = () => {
+      const button = addMenuButtonRef.current;
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      setAddMenuStyle({
+        position: 'fixed',
+        left: rect.left,
+        bottom: window.innerHeight - rect.top + 8,
+        zIndex: 10000,
+      });
+    };
+    syncPosition();
+    window.addEventListener('resize', syncPosition);
+    window.addEventListener('scroll', syncPosition, true);
+    return () => {
+      window.removeEventListener('resize', syncPosition);
+      window.removeEventListener('scroll', syncPosition, true);
+    };
+  }, [showAddMenu]);
+
   useLayoutEffect(() => {
     if (!showAddMenu) return;
     const rect = addMenuRef.current?.getBoundingClientRect();
     if (rect) setSubmenuSide(resolvePromptSubmenuSide(rect, window.innerWidth));
-  }, [showAddMenu]);
+  }, [addMenuStyle, showAddMenu]);
 
   useEffect(() => {
     modelPatchRequestIdRef.current += 1;
@@ -3357,7 +3384,10 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
         onLoginRequired={narrow ? () => setShowChatLoginExperiencePrompt(true) : undefined}
         dropdownDirection="up"
         alignDropdownToTriggerEnd={useHomeContextLayout || showReadOnlyContext}
-        portal={showReadOnlyContext}
+        /* The prompt card's snow/frost canvases sit above its content stacking
+           context; portal the home model menu (still anchored to the trigger)
+           so those effects cannot paint across the popover surface. */
+        portal={showReadOnlyContext || useHomeContextLayout}
         triggerMaxWidthClassName={largeModelTriggerMaxWidthClassName}
         hideCustomProviderName={false}
         disabled={modelSelectorDisabled}
@@ -3434,33 +3464,19 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     </div>
   ) : null;
 
-  const addMenuAction = !remoteManaged ? (
-    <div className="relative">
-      <button
-        ref={addMenuButtonRef}
-        type="button"
-        onClick={handleOpenAddMenu}
-        className={`flex h-[34px] w-[34px] items-center justify-center rounded-lg transition-colors ${
-          showAddMenu ? 'bg-surface-raised text-foreground' : 'text-secondary hover:bg-surface-raised hover:text-foreground'
-        }`}
-        title={i18nService.t('add')}
-        aria-label={i18nService.t('add')}
-        aria-haspopup="menu"
-        aria-expanded={showAddMenu || showSkillsPopover}
-      >
-        <PromptAddIcon className="h-5 w-5" />
-      </button>
-
-      {/* A narrow prompt keeps the menu mounted: its media picker restores the saved models. */}
-      {(showAddMenu || narrow) && (
-        <div
-          ref={addMenuRef}
-          hidden={!showAddMenu}
-          className="absolute bottom-full left-0 z-50 mb-2 w-48 origin-bottom-left animate-scale-in rounded-xl border border-border bg-surface py-1 shadow-popover"
-          role="menu"
-          onMouseEnter={cancelCloseSkillsPopover}
-          onMouseLeave={scheduleCloseSkillsPopover}
-        >
+  // A narrow prompt keeps the menu mounted: its media picker restores the
+  // saved models. Portal it to body so the prompt's snow/frost canvases cannot
+  // paint over the opaque menu surface.
+  const addMenu = (showAddMenu || narrow) ? (
+    <div
+      ref={addMenuRef}
+      hidden={!showAddMenu}
+      style={addMenuStyle}
+      className="fixed z-[10000] w-48 origin-bottom-left animate-scale-in rounded-xl border border-border bg-surface py-1 shadow-popover"
+      role="menu"
+      onMouseEnter={cancelCloseSkillsPopover}
+      onMouseLeave={scheduleCloseSkillsPopover}
+    >
           <button
             type="button"
             onClick={handleAddFile}
@@ -3566,8 +3582,30 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
             onMouseEnter={cancelCloseSkillsPopover}
             onMouseLeave={scheduleCloseSkillsPopover}
           />
-        </div>
-      )}
+    </div>
+  ) : null;
+
+  const addMenuPortal = addMenu && typeof document !== 'undefined'
+    ? createPortal(addMenu, document.body)
+    : addMenu;
+
+  const addMenuAction = !remoteManaged ? (
+    <div className="relative">
+      <button
+        ref={addMenuButtonRef}
+        type="button"
+        onClick={handleOpenAddMenu}
+        className={`flex h-[34px] w-[34px] items-center justify-center rounded-lg transition-colors ${
+          showAddMenu ? 'bg-surface-raised text-foreground' : 'text-secondary hover:bg-surface-raised hover:text-foreground'
+        }`}
+        title={i18nService.t('add')}
+        aria-label={i18nService.t('add')}
+        aria-haspopup="menu"
+        aria-expanded={showAddMenu || showSkillsPopover}
+      >
+        <PromptAddIcon className="h-5 w-5" />
+      </button>
+      {addMenuPortal}
     </div>
   ) : null;
 
