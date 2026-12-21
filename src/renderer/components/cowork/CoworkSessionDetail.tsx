@@ -205,7 +205,6 @@ import Tooltip, {
 import { MAC_TRAFFIC_LIGHT_INSET_CLASS } from '../window/windowZoom';
 import { resolveAgentModelSelection, useAgentSelectedModel } from './agentModelSelection';
 import {
-  ARTIFACT_HEADER_TRANSITION_MIN_WIDTH,
   ARTIFACT_PANEL_MIN_WIDTH_RATIO,
   ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH,
   ARTIFACT_PANEL_TRANSITION_MS,
@@ -2779,11 +2778,9 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
     };
   }, [clearAutoPreviewArtifactSettleTimer]);
 
-  useEffect(() => {
-    let animationFrame: number | undefined;
+  useLayoutEffect(() => {
     let transitionTimeout: number | undefined;
     const wasOpen = previousArtifactPanelOpenRef.current;
-
     previousArtifactPanelOpenRef.current = isPanelOpen;
 
     if (wasOpen === isPanelOpen) {
@@ -2791,18 +2788,15 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
     }
 
     if (isPanelOpen) {
+      // Mount and reveal before the next paint; the shell's mount animation
+      // fades in with opacity while the layout settles in a single pass.
       setShouldRenderArtifactPanel(true);
-      setIsArtifactPanelVisible(false);
-      setIsArtifactPanelTransitioning(true);
-      animationFrame = window.requestAnimationFrame(() => {
-        animationFrame = window.requestAnimationFrame(() => {
-          setIsArtifactPanelVisible(true);
-          transitionTimeout = window.setTimeout(() => {
-            setIsArtifactPanelTransitioning(false);
-          }, ARTIFACT_PANEL_TRANSITION_MS);
-        });
-      });
+      setIsArtifactPanelVisible(true);
+      setIsArtifactPanelTransitioning(false);
     } else {
+      // The closing panel becomes an absolute overlay immediately so the chat
+      // area can expand now, then fades out and unmounts after the animation.
+      setIsArtifactPanelExpanded(false);
       setIsArtifactPanelTransitioning(true);
       setIsArtifactPanelVisible(false);
       transitionTimeout = window.setTimeout(() => {
@@ -2812,9 +2806,6 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
     }
 
     return () => {
-      if (animationFrame !== undefined) {
-        window.cancelAnimationFrame(animationFrame);
-      }
       if (transitionTimeout !== undefined) {
         window.clearTimeout(transitionTimeout);
       }
@@ -7263,16 +7254,15 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
   const artifactPanelContentWidth = isArtifactPanelExpanded
     ? expandedArtifactPanelContentWidth
     : defaultArtifactPanelContentWidth;
-  const artifactPanelFrameWidth = isArtifactPanelVisible
+  const artifactPanelFrameWidth = isArtifactPanelVisible || isArtifactPanelTransitioning
     ? artifactPanelContentWidth + ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH
     : 0;
   const artifactHeaderWidth = isArtifactPanelVisible
     ? isArtifactPanelExpanded && contentRowWidth > 0
       ? contentRowWidth
       : Math.max(0, artifactPanelFrameWidth - ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH)
-    : isArtifactPanelTransitioning && !isArtifactPanelExpanded
-      ? ARTIFACT_HEADER_TRANSITION_MIN_WIDTH
-      : undefined;
+    : undefined;
+  const isArtifactPanelClosing = isArtifactPanelTransitioning && !isArtifactPanelVisible;
   const artifactPanelRenderMinWidth = isArtifactPanelExpanded
     ? expandedArtifactPanelContentWidth
     : artifactPanelMinWidth;
@@ -7690,18 +7680,16 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
 
         {/* Right side: Artifact panel tabs & panel controls */}
         <div
-          className={`flex h-full shrink-0 items-center justify-end gap-1 ${
-            isArtifactPanelTransitioning && !isArtifactPanelExpanded
-              ? 'overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none'
+          className={`flex h-full shrink-0 items-center justify-end gap-1 overflow-hidden ${
+            isArtifactPanelVisible && !isArtifactPanelExpanded
+              ? 'artifact-panel-enter'
               : ''
           } ${
             isArtifactPanelVisible
               ? isArtifactPanelExpanded
                 ? '-mr-4 pr-4'
                 : '-mr-4 border-l border-border pr-4'
-              : isArtifactPanelTransitioning && !isArtifactPanelExpanded
-                ? '-mr-4 pr-4'
-                : ''
+              : ''
           }`}
           style={artifactHeaderWidth !== undefined ? { width: artifactHeaderWidth } : undefined}
         >
@@ -8504,12 +8492,14 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
         className={`${
           artifactPanelIsOverlay
             ? 'absolute inset-x-0 top-0 z-40 overflow-hidden bg-background'
-            : 'h-full shrink-0 overflow-hidden'
+            : isArtifactPanelClosing
+              ? 'artifact-panel-exit absolute bottom-0 right-0 top-0 z-40 overflow-hidden bg-background shadow-2xl'
+              : 'h-full shrink-0 overflow-hidden'
         } ${
-          isArtifactPanelTransitioning
-            ? 'transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none'
+          isArtifactPanelVisible && !artifactPanelIsOverlay
+            ? 'artifact-panel-enter'
             : ''
-        } ${isArtifactPanelVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        } ${!isArtifactPanelVisible && !isArtifactPanelClosing ? 'pointer-events-none opacity-0' : ''}`}
         style={artifactPanelIsOverlay
           ? {
               bottom: artifactPanelOverlayBottom,

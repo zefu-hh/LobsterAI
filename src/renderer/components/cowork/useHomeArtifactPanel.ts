@@ -219,11 +219,9 @@ export function useHomeArtifactPanel({
     return next;
   }, []);
 
-  useEffect(() => {
-    let animationFrame: number | undefined;
+  useLayoutEffect(() => {
     let transitionTimeout: number | undefined;
     const wasOpen = previousArtifactPanelOpenRef.current;
-
     previousArtifactPanelOpenRef.current = isPanelOpen;
 
     if (wasOpen === isPanelOpen) {
@@ -232,17 +230,10 @@ export function useHomeArtifactPanel({
 
     if (isPanelOpen) {
       setShouldRenderArtifactPanel(true);
-      setIsArtifactPanelVisible(false);
-      setIsArtifactPanelTransitioning(true);
-      animationFrame = window.requestAnimationFrame(() => {
-        animationFrame = window.requestAnimationFrame(() => {
-          setIsArtifactPanelVisible(true);
-          transitionTimeout = window.setTimeout(() => {
-            setIsArtifactPanelTransitioning(false);
-          }, ARTIFACT_PANEL_TRANSITION_MS);
-        });
-      });
+      setIsArtifactPanelVisible(true);
+      setIsArtifactPanelTransitioning(false);
     } else {
+      setIsArtifactPanelExpanded(false);
       setIsArtifactPanelTransitioning(true);
       setIsArtifactPanelVisible(false);
       transitionTimeout = window.setTimeout(() => {
@@ -252,9 +243,6 @@ export function useHomeArtifactPanel({
     }
 
     return () => {
-      if (animationFrame !== undefined) {
-        window.cancelAnimationFrame(animationFrame);
-      }
       if (transitionTimeout !== undefined) {
         window.clearTimeout(transitionTimeout);
       }

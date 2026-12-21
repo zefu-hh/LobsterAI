@@ -1433,12 +1433,20 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                   className={`${
                     homePanel.layout.artifactPanelIsOverlay
                       ? 'absolute inset-x-0 top-0 z-40 overflow-hidden bg-background'
-                      : 'h-full shrink-0 overflow-hidden'
+                      : homePanel.isArtifactPanelTransitioning && !homePanel.isArtifactPanelVisible
+                        ? 'artifact-panel-exit absolute bottom-0 right-0 top-0 z-40 overflow-hidden bg-background shadow-2xl'
+                        : 'h-full shrink-0 overflow-hidden'
                   } ${
-                    homePanel.isArtifactPanelTransitioning
-                      ? 'transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none'
+                    homePanel.isArtifactPanelVisible
+                    && !homePanel.layout.artifactPanelIsOverlay
+                      ? 'artifact-panel-enter'
                       : ''
-                  } ${homePanel.isArtifactPanelVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                  } ${
+                    !homePanel.isArtifactPanelVisible
+                    && !homePanel.isArtifactPanelTransitioning
+                      ? 'pointer-events-none opacity-0'
+                      : ''
+                  }`}
                   style={homePanel.layout.artifactPanelIsOverlay
                     ? {
                         bottom: homePanel.layout.artifactPanelOverlayBottom,

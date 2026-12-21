@@ -5,7 +5,6 @@ import { describe, expect, test, vi } from 'vitest';
 import { i18nService } from '../../services/i18n';
 import { ArtifactSpecialTab, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '../../store/slices/artifactSlice';
 import {
-  ARTIFACT_HEADER_TRANSITION_MIN_WIDTH,
   ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH,
   ArtifactPanelIcon,
   computeArtifactPanelLayout,
@@ -70,7 +69,9 @@ describe('artifactPanelChrome layout and fallback logic', () => {
       isExpandedPromptInputHidden: false,
       promptInputAreaHeight: 140,
     });
-    expect(transitioning.artifactHeaderWidth).toBe(ARTIFACT_HEADER_TRANSITION_MIN_WIDTH);
+    expect(transitioning.artifactHeaderWidth).toBeUndefined();
+    expect(transitioning.artifactPanelFrameWidth).toBe(560 + ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH);
+    expect(transitioning.artifactPanelInnerWidth).toBe(560 + ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH);
 
     const split = computeArtifactPanelLayout({
       panelWidth: 560,

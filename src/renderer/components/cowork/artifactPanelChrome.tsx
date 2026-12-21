@@ -13,8 +13,6 @@ export const CoworkArtifactScope = {
 export type CoworkArtifactScope = typeof CoworkArtifactScope[keyof typeof CoworkArtifactScope];
 
 export const ARTIFACT_PANEL_TRANSITION_MS = 200;
-/** Width of the right-side panel controls (expand + toggle + right gutter) while transitioning. */
-export const ARTIFACT_HEADER_TRANSITION_MIN_WIDTH = 88;
 export const ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH = 4;
 export const COWORK_DETAIL_MIN_WIDTH = 480;
 export const ARTIFACT_PANEL_MIN_WIDTH_RATIO = 1 / 6;
@@ -78,16 +76,17 @@ export function computeArtifactPanelLayout(
   const artifactPanelContentWidth = input.isArtifactPanelExpanded
     ? expandedArtifactPanelContentWidth
     : defaultArtifactPanelContentWidth;
-  const artifactPanelFrameWidth = input.isArtifactPanelVisible
+  // Keep the panel's final width while it fades out as an absolute overlay:
+  // removing it from layout immediately lets the chat area resize in one pass
+  // instead of reflowing on every animation frame.
+  const artifactPanelFrameWidth = input.isArtifactPanelVisible || input.isArtifactPanelTransitioning
     ? artifactPanelContentWidth + ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH
     : 0;
   const artifactHeaderWidth = input.isArtifactPanelVisible
     ? input.isArtifactPanelExpanded && input.contentRowWidth > 0
       ? input.contentRowWidth
       : Math.max(0, artifactPanelFrameWidth - ARTIFACT_PANEL_RESIZE_HANDLE_WIDTH)
-    : input.isArtifactPanelTransitioning && !input.isArtifactPanelExpanded
-      ? ARTIFACT_HEADER_TRANSITION_MIN_WIDTH
-      : undefined;
+    : undefined;
   const artifactPanelRenderMinWidth = input.isArtifactPanelExpanded
     ? expandedArtifactPanelContentWidth
     : input.artifactPanelMinWidth;

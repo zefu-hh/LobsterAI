@@ -65,4 +65,7 @@ const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({ artifact, selectedT
   }
 };
 
-export default ArtifactRenderer;
+const MemoizedArtifactRenderer = React.memo(ArtifactRenderer);
+MemoizedArtifactRenderer.displayName = 'ArtifactRenderer';
+
+export default MemoizedArtifactRenderer;

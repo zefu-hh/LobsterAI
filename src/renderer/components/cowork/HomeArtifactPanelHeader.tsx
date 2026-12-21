@@ -71,7 +71,6 @@ export interface HomeArtifactPanelHeaderProps {
 const HomeArtifactPanelHeader: React.FC<HomeArtifactPanelHeaderProps> = ({
   isPanelOpen,
   isArtifactPanelVisible,
-  isArtifactPanelTransitioning,
   isArtifactPanelExpanded,
   artifactHeaderWidth,
   needsMacTrafficLightInsetWhenExpanded = false,
@@ -118,18 +117,16 @@ const HomeArtifactPanelHeader: React.FC<HomeArtifactPanelHeaderProps> = ({
 
   return (
     <div
-      className={`flex h-full shrink-0 items-center justify-end gap-1 ${
-        isArtifactPanelTransitioning && !isArtifactPanelExpanded
-          ? 'overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none'
+      className={`flex h-full shrink-0 items-center justify-end gap-1 overflow-hidden ${
+        isArtifactPanelVisible && !isArtifactPanelExpanded
+          ? 'artifact-panel-enter'
           : ''
       } ${
         isArtifactPanelVisible
           ? isArtifactPanelExpanded
             ? '-mr-4 bg-background pr-4'
             : '-mr-4 border-l border-border bg-background pr-4'
-          : isArtifactPanelTransitioning && !isArtifactPanelExpanded
-            ? '-mr-4 pr-4'
-            : ''
+          : ''
       }`}
       style={artifactHeaderWidth !== undefined ? { width: artifactHeaderWidth } : undefined}
     >
