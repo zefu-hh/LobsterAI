@@ -6,7 +6,7 @@ import {
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { MediaType } from '../../../shared/media/defaultPolicy';
 import {
@@ -74,6 +74,13 @@ const LocalMediaModelsSection: React.FC<LocalMediaModelsSectionProps> = ({ onCon
     makeDefault: boolean;
   } | null>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const [modalPortalContainer, setModalPortalContainer] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (loading) return;
+    setModalPortalContainer(sectionRef.current?.closest<HTMLElement>('[data-skin-settings="true"]') ?? null);
+  }, [loading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -256,7 +263,7 @@ const LocalMediaModelsSection: React.FC<LocalMediaModelsSectionProps> = ({ onCon
   const isDraftImage = editor?.draft.mediaType === MediaType.Image;
 
   return (
-    <div className="space-y-4">
+    <div ref={sectionRef} className="space-y-4">
       <div>
         <h3 className={`${SETTINGS_SECTION_TITLE_TEXT} font-semibold text-foreground`}>
           {i18nService.t('localMediaModelsTitle')}
@@ -424,15 +431,18 @@ const LocalMediaModelsSection: React.FC<LocalMediaModelsSectionProps> = ({ onCon
         <Modal
           onClose={closeEditor}
           onEscape={closeEditor}
-          overlayClassName="fixed inset-0 z-50 flex items-center justify-center bg-background/90 px-4 py-4 backdrop-blur-[2px]"
-          className="w-full max-w-md rounded-2xl border border-border bg-background shadow-modal"
+          portalContainer={modalPortalContainer}
+          overlayClassName={modalPortalContainer
+            ? 'absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-background/90 px-4 py-4 backdrop-blur-[2px]'
+            : 'fixed inset-0 z-50 flex items-center justify-center bg-background/90 px-4 py-4 backdrop-blur-[2px]'}
+          className="flex max-h-full min-h-0 w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-modal"
         >
           <form
             onSubmit={(event) => {
               event.preventDefault();
               void saveEditor();
             }}
-            className="flex max-h-[80vh] flex-col"
+            className="flex min-h-0 flex-1 flex-col"
           >
             <div className="flex shrink-0 items-center justify-between px-4 pb-3 pt-4">
               <h4 className="text-sm font-semibold text-foreground">
@@ -657,19 +667,19 @@ const LocalMediaModelsSection: React.FC<LocalMediaModelsSectionProps> = ({ onCon
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <div className="flex shrink-0 justify-end space-x-2 border-t border-border bg-background px-4 py-3">
               <button
                 type="button"
                 onClick={closeEditor}
                 disabled={saving}
-                className="rounded-xl border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-raised disabled:opacity-50"
+                className="rounded-xl border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-surface-raised disabled:opacity-50"
               >
                 {i18nService.t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-action px-3 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-50"
+                className="rounded-xl bg-action px-3 py-1.5 text-xs font-medium text-action-foreground transition-colors hover:bg-action-hover active:scale-[0.98] disabled:opacity-50"
               >
                 {i18nService.t('localMediaSave')}
               </button>

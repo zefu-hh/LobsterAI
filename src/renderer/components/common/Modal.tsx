@@ -20,6 +20,8 @@ interface ModalProps {
   onEscape?: () => void;
   className?: string;
   overlayClassName?: string;
+  /** Optional element to portal into instead of document.body (e.g., a settings panel). */
+  portalContainer?: HTMLElement | null;
   onClick?: React.MouseEventHandler<HTMLDivElement>;
   children: React.ReactNode;
 }
@@ -36,6 +38,7 @@ const Modal: React.FC<ModalProps> = ({
   onEscape,
   className,
   overlayClassName,
+  portalContainer,
   onClick,
   children,
 }) => {
@@ -104,7 +107,7 @@ const Modal: React.FC<ModalProps> = ({
     return modal;
   }
 
-  return createPortal(modal, document.body);
+  return createPortal(modal, portalContainer ?? document.body);
 };
 
 export default Modal;
