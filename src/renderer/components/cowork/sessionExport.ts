@@ -56,6 +56,11 @@ export function buildCoworkSessionMarkdown(
         lines.push(`### ${t('coworkSelectedTextExportHeading')}`);
         lines.push('');
         for (const snippet of msg.metadata.selectedTextSnippets) {
+          const comment = snippet.comment?.trim();
+          if (comment) {
+            lines.push(`**${comment}**`);
+            lines.push('');
+          }
           lines.push(...snippet.text.split('\n').map(line => `> ${line}`));
           lines.push('');
         }

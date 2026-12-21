@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import {
-  type CoworkSelectedTextSnippet,
-  CoworkSelectedTextSource,
-} from '../../../shared/cowork/selectedText';
+import type { CoworkSelectedTextSnippet } from '../../../shared/cowork/selectedText';
 import { i18nService } from '../../services/i18n';
 import SelectedTextIcon from '../icons/SelectedTextIcon';
 import XMarkIcon from '../icons/XMarkIcon';
 import { type PopoverPlacement, resolvePopoverPlacement } from './popoverPlacement';
+import { getSelectedTextSnippetSourceLabel } from './selectedTextPresentation';
 
 interface SelectedTextSnippetBadgeProps {
   snippets: CoworkSelectedTextSnippet[];
@@ -61,17 +59,9 @@ const SelectedTextSnippetBadge: React.FC<SelectedTextSnippetBadgeProps> = ({
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [expanded]);
 
-  const getSourceLabel = (snippet: CoworkSelectedTextSnippet): string => {
-    const sourceType = snippet.sourceType ?? snippet.sourceMessageType;
-    if (snippet.sourceTitle?.trim()) return snippet.sourceTitle.trim();
-    if (sourceType === CoworkSelectedTextSource.ArtifactMarkdown) {
-      return i18nService.t('coworkSelectedTextArtifactMarkdownSource');
-    }
-    if (sourceType === CoworkSelectedTextSource.ArtifactText) {
-      return i18nService.t('coworkSelectedTextArtifactTextSource');
-    }
-    return '';
-  };
+  const getSourceLabel = (snippet: CoworkSelectedTextSnippet): string => (
+    getSelectedTextSnippetSourceLabel(snippet)
+  );
 
   if (snippets.length === 0) return null;
   const canRemove = Boolean(onClear || onRemove);
@@ -164,11 +154,13 @@ const SelectedTextSnippetBadge: React.FC<SelectedTextSnippetBadgeProps> = ({
                   }}
                   disabled={!onLocate || !snippet.sourceMessageId}
                   className="min-w-0 flex-1 text-left disabled:cursor-default"
-                  title={[getSourceLabel(snippet), snippet.text].filter(Boolean).join('\n')}
+                  title={[snippet.comment?.trim(), getSourceLabel(snippet), snippet.text]
+                    .filter(Boolean)
+                    .join('\n')}
                 >
-                  {getSourceLabel(snippet) && (
+                  {(snippet.comment?.trim() || getSourceLabel(snippet)) && (
                     <div className="mb-0.5 truncate text-[11px] font-medium text-foreground">
-                      {getSourceLabel(snippet)}
+                      {snippet.comment?.trim() || getSourceLabel(snippet)}
                     </div>
                   )}
                   <div className="truncate">{snippet.text}</div>

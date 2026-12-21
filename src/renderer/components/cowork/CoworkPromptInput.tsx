@@ -258,7 +258,8 @@ import {
 import PromptSnowEffect from './PromptSnowEffect';
 import { buildSelectedKitContextPrompt } from './selectedKitContextPrompt';
 import { buildSelectedSkillRoutingPrompt } from './selectedSkillRoutingPrompt';
-import SelectedTextSnippetBadge from './SelectedTextSnippetBadge';
+import { updateSelectedTextSnippetComment } from './selectedTextPresentation';
+import SelectedTextReferenceCards from './SelectedTextReferenceCards';
 import { matchesSendShortcut } from './sendShortcut';
 import { usePersistAgentModelSelection } from './usePersistAgentModelSelection';
 import { useCoworkVoiceInput } from './voiceInput/useCoworkVoiceInput';
@@ -1789,9 +1790,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       && !remoteManaged;
     if (shouldQueueFollowUp) {
       const followUpText = planSlashPrompt ?? trimmedValue;
-      if ((!followUpText && attachments.length === 0 && browserAnnotationBatches.length === 0) || disabled || modelChangePending) {
+      if ((!followUpText && attachments.length === 0 && browserAnnotationBatches.length === 0
+        && selectedTextSnippets.length === 0) || disabled || modelChangePending) {
         reportPromptControl('submit_blocked', {
           blockedReason: !followUpText && attachments.length === 0 && browserAnnotationBatches.length === 0
+            && selectedTextSnippets.length === 0
             ? 'empty_follow_up'
             : disabled
               ? 'disabled'
@@ -1967,9 +1970,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       showToast(i18nService.t('coworkSessionStillRunning'));
       return;
     }
-    if ((!trimmedValue && attachments.length === 0 && browserAnnotationBatches.length === 0) || disabled || modelChangePending) {
+    if ((!trimmedValue && attachments.length === 0 && browserAnnotationBatches.length === 0
+      && selectedTextSnippets.length === 0) || disabled || modelChangePending) {
       reportPromptControl('submit_blocked', {
         blockedReason: !trimmedValue && attachments.length === 0 && browserAnnotationBatches.length === 0
+          && selectedTextSnippets.length === 0
           ? 'empty'
           : disabled
             ? 'disabled'
@@ -3179,7 +3184,8 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     && !modelChangePending
     && !selectedModelUnavailable
     && (effectiveModelIsAvailable || resolveSubmitModelAccessPrompt() === ModelAccessPromptKind.Login)
-    && (!!activeTextareaValue.trim() || (!steerInputActive && (hasAttachments || browserAnnotationBatches.length > 0)));
+    && (!!activeTextareaValue.trim() || (!steerInputActive && (hasAttachments || browserAnnotationBatches.length > 0
+      || selectedTextSnippets.length > 0)));
   const enhancedContainerClass = !enablePageFileDrop && isDraggingFiles
     ? `${containerClass} ring-2 ring-primary/50 border-primary/60`
     : containerClass;
@@ -3717,9 +3723,14 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
 
   const selectedTextSnippetPreview = selectedTextSnippets.length > 0 ? (
     <div className={`${isCompact ? 'px-3 pt-2' : 'px-4 pt-3'}`}>
-      <SelectedTextSnippetBadge
+      <SelectedTextReferenceCards
         snippets={selectedTextSnippets}
-        onClear={() => dispatch(clearDraftSelectedTextSnippets(draftKey))}
+        onUpdateComment={(snippetId, comment) => {
+          dispatch(setDraftSelectedTextSnippets({
+            draftKey,
+            snippets: updateSelectedTextSnippetComment(selectedTextSnippets, snippetId, comment),
+          }));
+        }}
         onRemove={(snippetId) => dispatch(removeDraftSelectedTextSnippet({ draftKey, snippetId }))}
       />
     </div>

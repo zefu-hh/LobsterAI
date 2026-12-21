@@ -25,12 +25,16 @@ const SelectedTextActionToolbar: React.FC<SelectedTextActionToolbarProps> = ({
     <button
       type="button"
       onClick={onAddToChat}
+      title={`${i18nService.t('coworkSelectedTextAddToChat')} (Enter)`}
       className="inline-flex min-w-0 items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-raised"
     >
       <ChatBubbleLeftIcon className="h-3.5 w-3.5 shrink-0 text-secondary" />
       <span className="truncate whitespace-nowrap">
         {i18nService.t('coworkSelectedTextAddToChat')}
       </span>
+      <kbd className="ml-0.5 shrink-0 rounded border border-border px-1 text-[10px] font-normal leading-4 text-muted">
+        Enter
+      </kbd>
     </button>
     <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
     <button

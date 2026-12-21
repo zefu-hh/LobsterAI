@@ -18,10 +18,13 @@ export type CoworkSelectedTextSource =
 export const COWORK_SELECTED_TEXT_MAX_SNIPPETS = 8;
 export const COWORK_SELECTED_TEXT_MAX_CHARS_PER_SNIPPET = 4_000;
 export const COWORK_SELECTED_TEXT_MAX_TOTAL_CHARS = 12_000;
+export const COWORK_SELECTED_TEXT_MAX_COMMENT_CHARS = 500;
 
 export interface CoworkSelectedTextSnippet {
   id: string;
   text: string;
+  /** Optional user comment attached to this excerpt (the Codex-style reference title). */
+  comment?: string;
   sourceMessageId?: string;
   sourceMessageType?: CoworkSelectedTextSource;
   sourceId?: string;
@@ -83,6 +86,7 @@ const normalizeSnippet = (value: unknown): CoworkSelectedTextSnippet | null => {
 
   const startOffset = normalizeOptionalOffset(value.startOffset);
   const endOffset = normalizeOptionalOffset(value.endOffset);
+  const comment = normalizeOptionalText(value.comment, COWORK_SELECTED_TEXT_MAX_COMMENT_CHARS);
   const sourceTitle = normalizeOptionalText(value.sourceTitle);
   const sourcePath = normalizeOptionalText(value.sourcePath, 2048);
   const artifactId = normalizeOptionalText(value.artifactId);
@@ -93,6 +97,7 @@ const normalizeSnippet = (value: unknown): CoworkSelectedTextSnippet | null => {
     return {
       id,
       text,
+      ...(comment ? { comment } : {}),
       sourceMessageId: sourceMessageId || normalizedSourceId,
       sourceMessageType: CoworkSelectedTextSource.AssistantMessage,
       sourceId: normalizedSourceId,
@@ -115,6 +120,7 @@ const normalizeSnippet = (value: unknown): CoworkSelectedTextSnippet | null => {
     return {
       id,
       text,
+      ...(comment ? { comment } : {}),
       sourceId: normalizedSourceId,
       sourceType,
       ...(artifactId ? { artifactId } : {}),
@@ -208,6 +214,10 @@ export const buildSelectedTextPromptSection = (
     lines.push('', getSnippetHeading(snippet, index));
     if (snippet.sourcePath?.trim()) {
       lines.push(`Source path: ${snippet.sourcePath.trim()}`);
+    }
+    const comment = snippet.comment?.trim().replace(/\s*\r?\n\s*/g, ' ');
+    if (comment) {
+      lines.push(`User comment: ${comment}`);
     }
     lines.push(quoteExcerpt(snippet.text), `[/Excerpt ${index + 1}]`);
   }

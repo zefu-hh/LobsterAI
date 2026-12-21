@@ -31,6 +31,7 @@ import type {
   CoworkSearchMessagePage,
 } from '../../../shared/cowork/search';
 import {
+  COWORK_SELECTED_TEXT_MAX_COMMENT_CHARS,
   type CoworkSelectedTextSnippet,
   CoworkSelectedTextSource,
   normalizeCoworkSelectedTextSnippets,
@@ -118,7 +119,9 @@ import {
   addDraftSelectedTextSnippet,
   getManualCompactionStartedAt,
   PlanConfirmationState,
+  removeDraftSelectedTextSnippet,
   setDraftCollaborationMode,
+  setDraftSelectedTextSnippets,
   setPlanConfirmationAwaiting,
   setPlanConfirmationHandled,
 } from '../../store/slices/coworkSlice';
@@ -318,6 +321,12 @@ import { parseProposedPlanBlock } from './proposedPlanParser';
 import { buildSelectedKitContextPrompt } from './selectedKitContextPrompt';
 import { buildSelectedSkillRoutingPrompt } from './selectedSkillRoutingPrompt';
 import SelectedTextActionToolbar from './SelectedTextActionToolbar';
+import {
+  getSelectionTextOffsets,
+  PENDING_SELECTED_TEXT_ANNOTATION_ID,
+} from './selectedTextAnnotations';
+import SelectedTextCommentPopover from './SelectedTextCommentPopover';
+import { updateSelectedTextSnippetComment } from './selectedTextPresentation';
 import SessionContextPopover from './SessionContextPopover';
 import {
   readLiveTelemetryVisible,
@@ -871,6 +880,8 @@ type SelectedAssistantTextRange = {
   text: string;
   sourceMessageId: string;
   rect: DOMRect;
+  startOffset?: number;
+  endOffset?: number;
 };
 
 const showToast = (message: string): void => {
@@ -983,10 +994,12 @@ const getSelectedAssistantTextRange = (): SelectedAssistantTextRange | null => {
   if (!sourceMessageId || startMessage !== endMessage || !text) {
     return null;
   }
+  const offsets = startMessage ? getSelectionTextOffsets(startMessage, range) : null;
   return {
     text,
     sourceMessageId,
     rect: getSelectionAnchorRect(range),
+    ...(offsets ? { startOffset: offsets.start, endOffset: offsets.end } : {}),
   };
 };
 
@@ -1012,6 +1025,24 @@ const getSelectedTextActionTop = (
   const rawTop = container.scrollTop + rect.top - containerRect.top - 42;
   const minTop = container.scrollTop + 8;
   const maxTop = container.scrollTop + container.clientHeight - 48;
+  return Math.min(maxTop, Math.max(minTop, rawTop));
+};
+
+const SELECTED_TEXT_COMMENT_HALF_WIDTH = 190;
+
+const getSelectedTextCommentLeft = (rect: DOMRect, container: HTMLDivElement): number => {
+  const containerRect = container.getBoundingClientRect();
+  const selectionCenterX = rect.left - containerRect.left + rect.width / 2;
+  const availableHalfWidth = Math.max(0, (container.clientWidth - 16) / 2);
+  const halfWidth = Math.min(SELECTED_TEXT_COMMENT_HALF_WIDTH, availableHalfWidth);
+  return Math.min(container.clientWidth - halfWidth, Math.max(halfWidth, selectionCenterX));
+};
+
+const getSelectedTextCommentTop = (rect: DOMRect, container: HTMLDivElement): number => {
+  const containerRect = container.getBoundingClientRect();
+  const rawTop = container.scrollTop + rect.top - containerRect.top - 76;
+  const minTop = container.scrollTop + 8;
+  const maxTop = container.scrollTop + container.clientHeight - 76;
   return Math.min(maxTop, Math.max(minTop, rawTop));
 };
 
@@ -1514,7 +1545,44 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
     sourceMessageId: string;
     left: number;
     top: number;
+    commentLeft: number;
+    commentTop: number;
+    startOffset?: number;
+    endOffset?: number;
   } | null>(null);
+  const [selectedTextCommentOpen, setSelectedTextCommentOpen] = useState(false);
+  const [selectedTextComment, setSelectedTextComment] = useState('');
+  const selectedTextAnnotationsByMessageId = useMemo(() => {
+    const map = new Map<string, CoworkSelectedTextSnippet[]>();
+    const pushAnnotation = (messageId: string, snippet: CoworkSelectedTextSnippet) => {
+      const existing = map.get(messageId);
+      if (existing) existing.push(snippet);
+      else map.set(messageId, [snippet]);
+    };
+    for (const snippet of selectedDraftSnippets) {
+      const sourceType = snippet.sourceType ?? snippet.sourceMessageType;
+      if (sourceType !== CoworkSelectedTextSource.AssistantMessage) continue;
+      const messageId = snippet.sourceMessageId ?? snippet.sourceId;
+      if (!messageId) continue;
+      pushAnnotation(messageId, snippet);
+    }
+    if (selectedTextAction && selectedTextCommentOpen) {
+      const messageId = selectedTextAction.sourceMessageId;
+      pushAnnotation(messageId, {
+        id: PENDING_SELECTED_TEXT_ANNOTATION_ID,
+        text: selectedTextAction.text,
+        sourceMessageId: messageId,
+        sourceMessageType: CoworkSelectedTextSource.AssistantMessage,
+        sourceId: messageId,
+        sourceType: CoworkSelectedTextSource.AssistantMessage,
+        createdAt: 0,
+        ...(selectedTextAction.startOffset !== undefined && selectedTextAction.endOffset !== undefined
+          ? { startOffset: selectedTextAction.startOffset, endOffset: selectedTextAction.endOffset }
+          : {}),
+      });
+    }
+    return map;
+  }, [selectedDraftSnippets, selectedTextAction, selectedTextCommentOpen]);
   const nextMessageOffset = (currentSession?.messagesOffset ?? 0) + messagesLength;
   const { pendingNewerPageRef, loadNewerMessages } = useNewerMessagePage(sessionId, nextMessageOffset);
   const scrollToBottomIntentRef = useRef(false);
@@ -1581,6 +1649,8 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
       window.getSelection()?.removeAllRanges();
     }
     setSelectedTextAction(null);
+    setSelectedTextCommentOpen(false);
+    setSelectedTextComment('');
   }, []);
 
   const syncSelectedTextActionPosition = useCallback((options: {
@@ -1603,7 +1673,14 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
       sourceMessageId: selectedRange.sourceMessageId,
       left: getSelectedTextActionLeft(selectedRange.rect, container),
       top: getSelectedTextActionTop(selectedRange.rect, container),
+      commentLeft: getSelectedTextCommentLeft(selectedRange.rect, container),
+      commentTop: getSelectedTextCommentTop(selectedRange.rect, container),
+      ...(selectedRange.startOffset !== undefined && selectedRange.endOffset !== undefined
+        ? { startOffset: selectedRange.startOffset, endOffset: selectedRange.endOffset }
+        : {}),
     });
+    setSelectedTextCommentOpen(false);
+    setSelectedTextComment('');
   }, [closeSelectedTextAction]);
 
   const sessionEntryRestoreState = useMemo(() => {
@@ -2240,7 +2317,10 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
     );
   }, [currentSession?.id, dispatch, latestProposedPlan]);
 
-  const handleAssistantTextSelection = useCallback(() => {
+  const handleAssistantTextSelection = useCallback((event?: React.MouseEvent<HTMLDivElement>) => {
+    if (event?.target instanceof Element && event.target.closest('[data-cowork-selected-text-action]')) {
+      return;
+    }
     if (remoteManaged) return;
     if (Date.now() < suppressSelectedTextActionUntilRef.current) {
       return;
@@ -2249,8 +2329,8 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
     syncSelectedTextActionPosition({ closeWhenMissing: true });
   }, [remoteManaged, syncSelectedTextActionPosition]);
 
-  const addSelectedTextSnippetToDraft = useCallback((snippet: CoworkSelectedTextSnippet) => {
-    if (!currentSession?.id) return;
+  const addSelectedTextSnippetToDraft = useCallback((snippet: CoworkSelectedTextSnippet): boolean => {
+    if (!currentSession?.id) return false;
     const sourceType = snippet.sourceType ?? snippet.sourceMessageType ?? 'unknown';
     const sourceLabel = snippet.sourceTitle?.trim()
       || snippet.sourceId
@@ -2275,15 +2355,16 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
       window.dispatchEvent(new CustomEvent('app:showToast', {
         detail: i18nService.t(SELECTED_TEXT_ERROR_I18N_KEYS[result.error]),
       }));
-      return;
+      return false;
     }
-    dispatch(addDraftSelectedTextSnippet({ draftKey: currentSession.id, snippet }));
+    const normalizedSnippet = result.snippets[result.snippets.length - 1];
+    dispatch(addDraftSelectedTextSnippet({ draftKey: currentSession.id, snippet: normalizedSnippet }));
     reportConversationNavigationAction({
       actionType: 'selected_text_add_to_prompt',
       params: {
         ...getConversationControlAnalyticsParams(),
         sourceType,
-        selectedTextLengthBucket: bucketLength(snippet.text.length),
+        selectedTextLengthBucket: bucketLength(normalizedSnippet.text.length),
         selectedSnippetCount: result.snippets.length,
         selectedTextTotalLengthBucket: bucketLength(result.snippets.reduce((total, item) => total + item.text.length, 0)),
       },
@@ -2295,21 +2376,65 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
     );
     // Focus after selection cleanup so it cannot clear the textarea caret.
     requestAnimationFrame(() => promptInputRef.current?.focus());
+    return true;
   }, [currentSession?.id, dispatch, getConversationControlAnalyticsParams, selectedDraftSnippets]);
 
-  const handleAddSelectedText = useCallback(() => {
+  const handleOpenSelectedTextComment = useCallback(() => {
     if (!selectedTextAction) return;
-    addSelectedTextSnippetToDraft({
+    setSelectedTextCommentOpen(true);
+    setSelectedTextComment('');
+  }, [selectedTextAction]);
+
+  const handleConfirmSelectedTextComment = useCallback(() => {
+    if (!selectedTextAction) return;
+    const comment = selectedTextComment.trim();
+    const added = addSelectedTextSnippetToDraft({
       id: `selected-text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       text: selectedTextAction.text,
+      ...(comment ? { comment } : {}),
+      ...(selectedTextAction.startOffset !== undefined && selectedTextAction.endOffset !== undefined
+        ? { startOffset: selectedTextAction.startOffset, endOffset: selectedTextAction.endOffset }
+        : {}),
       sourceMessageId: selectedTextAction.sourceMessageId,
       sourceMessageType: CoworkSelectedTextSource.AssistantMessage,
       sourceId: selectedTextAction.sourceMessageId,
       sourceType: CoworkSelectedTextSource.AssistantMessage,
       createdAt: Date.now(),
     });
+    if (!added) return;
     closeSelectedTextAction({ clearSelection: true });
-  }, [addSelectedTextSnippetToDraft, closeSelectedTextAction, selectedTextAction]);
+  }, [addSelectedTextSnippetToDraft, closeSelectedTextAction, selectedTextAction, selectedTextComment]);
+
+  const handleUpdateSelectedTextComment = useCallback((snippetId: string, comment: string) => {
+    if (!currentSession?.id) return;
+    dispatch(setDraftSelectedTextSnippets({
+      draftKey: currentSession.id,
+      snippets: updateSelectedTextSnippetComment(selectedDraftSnippets, snippetId, comment),
+    }));
+  }, [currentSession?.id, dispatch, selectedDraftSnippets]);
+
+  const handleRemoveSelectedTextSnippet = useCallback((snippetId: string) => {
+    if (!currentSession?.id) return;
+    dispatch(removeDraftSelectedTextSnippet({ draftKey: currentSession.id, snippetId }));
+  }, [currentSession?.id, dispatch]);
+
+  useEffect(() => {
+    if (!selectedTextAction || selectedTextCommentOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return;
+      if (event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest(
+        'input, textarea, select, button, a, [contenteditable="true"], [contenteditable=""], [role="textbox"]',
+      )) {
+        return;
+      }
+      event.preventDefault();
+      handleOpenSelectedTextComment();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [handleOpenSelectedTextComment, selectedTextAction, selectedTextCommentOpen]);
 
   const handleLocateSelectedText = useCallback((sourceMessageId: string) => {
     const container = scrollContainerRef.current;
@@ -7395,6 +7520,9 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
                 hasRunningSubagents={turnHasRunningSubagents}
                 continuationMessageId={continuationMessageId}
                 onContinueGeneration={handleContinueGeneration}
+                selectedTextAnnotationsByMessageId={exportImageProgress ? undefined : selectedTextAnnotationsByMessageId}
+                onUpdateSelectedTextComment={handleUpdateSelectedTextComment}
+                onRemoveSelectedTextSnippet={handleRemoveSelectedTextSnippet}
                 onSwitchModel={handleSwitchModel}
                 hideRecoveryErrorMessages={recoveryPresentation.hasAnyRecovery}
               />
@@ -8002,12 +8130,24 @@ const CoworkSessionDetail: React.FC<CoworkSessionDetailProps> = ({
           style={{ scrollbarGutter: 'stable both-edges' }}
         >
           {selectedTextAction && !exportImageProgress && (
-            <SelectedTextActionToolbar
-              left={selectedTextAction.left}
-              top={selectedTextAction.top}
-              onAddToChat={handleAddSelectedText}
-              onAskInSideChat={handleOpenSelectedTextInSideChat}
-            />
+            selectedTextCommentOpen ? (
+              <SelectedTextCommentPopover
+                left={selectedTextAction.commentLeft}
+                top={selectedTextAction.commentTop}
+                value={selectedTextComment}
+                maxLength={COWORK_SELECTED_TEXT_MAX_COMMENT_CHARS}
+                onChange={setSelectedTextComment}
+                onSubmit={handleConfirmSelectedTextComment}
+                onCancel={() => closeSelectedTextAction({ clearSelection: true })}
+              />
+            ) : (
+              <SelectedTextActionToolbar
+                left={selectedTextAction.left}
+                top={selectedTextAction.top}
+                onAddToChat={handleOpenSelectedTextComment}
+                onAskInSideChat={handleOpenSelectedTextInSideChat}
+              />
+            )
           )}
           <div ref={setConversationContentElement}>
             {messageEdit.pending && (

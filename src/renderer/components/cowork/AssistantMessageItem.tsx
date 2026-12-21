@@ -1,6 +1,6 @@
 import './assistantMessageMeta.css';
 
-import { ClockIcon, EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
+import { ClockIcon, EllipsisHorizontalIcon, TrashIcon } from '@heroicons/react/24/outline';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -9,6 +9,10 @@ import {
   type CoworkGoal,
   formatCoworkGoalCompletionDuration,
 } from '../../../shared/cowork/goal';
+import {
+  COWORK_SELECTED_TEXT_MAX_COMMENT_CHARS,
+  type CoworkSelectedTextSnippet,
+} from '../../../shared/cowork/selectedText';
 import { ModelPresetId, parseModelPresetId } from '../../../shared/modelPresets/constants';
 import { i18nService } from '../../services/i18n';
 import type { CoworkMessage, CoworkMessageMetadata } from '../../types/cowork';
@@ -33,6 +37,10 @@ import MessageSpeechButton from './messageSpeech/MessageSpeechButton';
 import { resolveFixedPopoverPlacement, resolvePopoverBoundaryBounds } from './popoverPlacement';
 import ProposedPlanBlock from './ProposedPlanBlock';
 import { parseProposedPlanBlock } from './proposedPlanParser';
+import {
+  PENDING_SELECTED_TEXT_ANNOTATION_ID,
+  resolveSelectedTextAnnotationRange,
+} from './selectedTextAnnotations';
 
 export { MessageCopyButton as CopyButton } from './MessageActionButton';
 
@@ -334,6 +342,16 @@ export const getGoalCompletionLabel = (completedGoal?: CoworkGoal | null): strin
 
 // ── AssistantMessageItem ─────────────────────────────────────────────────────
 
+const EMPTY_SELECTED_TEXT_ANNOTATIONS: CoworkSelectedTextSnippet[] = [];
+
+interface SelectedTextAnnotationBadge {
+  id: string;
+  index: number;
+  left: number;
+  top: number;
+  popoverLeft: number;
+}
+
 const AssistantMessageItemImpl: React.FC<{
   message: CoworkMessage;
   resolveLocalFilePath?: (href: string, text: string) => string | null;
@@ -351,6 +369,9 @@ const AssistantMessageItemImpl: React.FC<{
   onAdjustPlan?: (messageId: string) => void;
   forceSearchExpanded?: boolean;
   isStreaming?: boolean;
+  selectedTextAnnotations?: CoworkSelectedTextSnippet[];
+  onUpdateSelectedTextComment?: (snippetId: string, comment: string) => void;
+  onRemoveSelectedTextSnippet?: (snippetId: string) => void;
 }> = ({
   message,
   resolveLocalFilePath,
@@ -367,11 +388,30 @@ const AssistantMessageItemImpl: React.FC<{
   onAdjustPlan,
   forceSearchExpanded = false,
   isStreaming = false,
+  selectedTextAnnotations,
+  onUpdateSelectedTextComment,
+  onRemoveSelectedTextSnippet,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const messageRef = useRef(message);
   messageRef.current = message;
   const [previewGallery, setPreviewGallery] = useState<ImagePreviewGalleryState | null>(null);
+  const annotations = selectedTextAnnotations ?? EMPTY_SELECTED_TEXT_ANNOTATIONS;
+  const annotationsRef = useRef(annotations);
+  annotationsRef.current = annotations;
+  const annotationSignature = annotations
+    .map(snippet => [
+      snippet.id,
+      snippet.comment ?? '',
+      snippet.startOffset ?? '',
+      snippet.endOffset ?? '',
+      snippet.text,
+    ].join('\u0000'))
+    .join('\u0001');
+  const [annotationBadges, setAnnotationBadges] = useState<SelectedTextAnnotationBadge[]>([]);
+  const [editingAnnotationId, setEditingAnnotationId] = useState<string | null>(null);
+  const [annotationCommentDraft, setAnnotationCommentDraft] = useState('');
+  const annotationInputRef = useRef<HTMLInputElement>(null);
   const rawContent = mapDisplayText ? mapDisplayText(message.content) : message.content;
   const { proposedPlan, displayContent, copyContent } = getAssistantMessageParts(rawContent);
   const goalCompletionLabel = getGoalCompletionLabel(completedGoal);
@@ -402,6 +442,142 @@ const AssistantMessageItemImpl: React.FC<{
       `Ignored ${proposedPlan.ignoredInlineOpenTagCount} inline proposed plan tag mention(s) before block in message ${message.id}.`,
     );
   }, [message.id, proposedPlan.ignoredInlineOpenTagCount]);
+  const measureAnnotations = useCallback(() => {
+    const root = containerRef.current;
+    const current = annotationsRef.current;
+    if (!root) return;
+    if (current.length === 0) {
+      setAnnotationBadges(previous => (previous.length === 0 ? previous : []));
+      return;
+    }
+    const rootRect = root.getBoundingClientRect();
+    const badges: SelectedTextAnnotationBadge[] = [];
+    current.forEach((snippet, index) => {
+      const range = resolveSelectedTextAnnotationRange(root, snippet);
+      if (!range) return;
+      const rects = Array.from(range.getClientRects())
+        .filter(rect => rect.width > 0 && rect.height > 0);
+      const anchorRect = rects[rects.length - 1] ?? range.getBoundingClientRect();
+      if (anchorRect.width === 0 && anchorRect.height === 0) return;
+      const left = Math.max(0, Math.min(anchorRect.right - rootRect.left - 2, Math.max(0, root.clientWidth - 16)));
+      const top = Math.max(0, anchorRect.top - rootRect.top - 9);
+      badges.push({
+        id: snippet.id,
+        index: index + 1,
+        left,
+        top,
+        popoverLeft: Math.max(0, Math.min(left - 12, Math.max(0, root.clientWidth - 340))),
+      });
+    });
+    setAnnotationBadges((previous) => {
+      if (
+        previous.length === badges.length
+        && previous.every((badge, index) => (
+          badge.id === badges[index].id
+          && badge.index === badges[index].index
+          && badge.left === badges[index].left
+          && badge.top === badges[index].top
+          && badge.popoverLeft === badges[index].popoverLeft
+        ))
+      ) {
+        return previous;
+      }
+      return badges;
+    });
+  }, []);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(measureAnnotations);
+    return () => window.cancelAnimationFrame(frame);
+  }, [annotationSignature, displayContent, isStreaming, measureAnnotations]);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root || typeof ResizeObserver === 'undefined') return undefined;
+    let frame: number | null = null;
+    const observer = new ResizeObserver(() => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        measureAnnotations();
+      });
+    });
+    observer.observe(root);
+    return () => {
+      observer.disconnect();
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [measureAnnotations]);
+
+  useEffect(() => {
+    if (editingAnnotationId && !annotations.some(snippet => snippet.id === editingAnnotationId)) {
+      setEditingAnnotationId(null);
+      setAnnotationCommentDraft('');
+    }
+  }, [annotations, editingAnnotationId]);
+
+  useEffect(() => {
+    if (!editingAnnotationId) return undefined;
+    const close = () => {
+      setEditingAnnotationId(null);
+      setAnnotationCommentDraft('');
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-cowork-selected-text-annotation="true"]')) {
+        return;
+      }
+      close();
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [editingAnnotationId]);
+
+  useEffect(() => {
+    if (!editingAnnotationId) return;
+    const input = annotationInputRef.current;
+    if (!input) return;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [editingAnnotationId]);
+
+  const closeAnnotationEditor = useCallback(() => {
+    setEditingAnnotationId(null);
+    setAnnotationCommentDraft('');
+  }, []);
+
+  const openAnnotationEditor = useCallback((snippet: CoworkSelectedTextSnippet) => {
+    if (snippet.id === PENDING_SELECTED_TEXT_ANNOTATION_ID) return;
+    if (!onUpdateSelectedTextComment && !onRemoveSelectedTextSnippet) return;
+    setEditingAnnotationId(snippet.id);
+    setAnnotationCommentDraft(snippet.comment ?? '');
+  }, [onRemoveSelectedTextSnippet, onUpdateSelectedTextComment]);
+
+  const saveAnnotationComment = useCallback(() => {
+    if (!editingAnnotationId) return;
+    onUpdateSelectedTextComment?.(editingAnnotationId, annotationCommentDraft.trim());
+    closeAnnotationEditor();
+  }, [annotationCommentDraft, closeAnnotationEditor, editingAnnotationId, onUpdateSelectedTextComment]);
+
+  const removeAnnotation = useCallback(() => {
+    if (!editingAnnotationId) return;
+    onRemoveSelectedTextSnippet?.(editingAnnotationId);
+    closeAnnotationEditor();
+  }, [closeAnnotationEditor, editingAnnotationId, onRemoveSelectedTextSnippet]);
+
+  const editingAnnotation = editingAnnotationId
+    ? annotations.find(snippet => snippet.id === editingAnnotationId) ?? null
+    : null;
+  const editingAnnotationBadge = editingAnnotationId
+    ? annotationBadges.find(badge => badge.id === editingAnnotationId) ?? null
+    : null;
   const metaRow = showCopyButton ? (
     <AssistantMessageMeta
       message={message}
@@ -459,6 +635,96 @@ const AssistantMessageItemImpl: React.FC<{
         onIndexChange={(index) => setPreviewGallery((current) => (current ? { ...current, index } : null))}
         onClose={() => setPreviewGallery(null)}
       />
+      {annotationBadges.map((badge) => {
+        const snippet = annotations.find(item => item.id === badge.id);
+        if (!snippet) return null;
+        const isPending = snippet.id === PENDING_SELECTED_TEXT_ANNOTATION_ID;
+        return (
+          <button
+            key={snippet.id}
+            type="button"
+            data-cowork-selected-text-annotation="true"
+            data-cowork-selected-text-annotation-badge="true"
+            disabled={isPending}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.stopPropagation();
+              openAnnotationEditor(snippet);
+            }}
+            style={{ left: badge.left, top: badge.top }}
+            title={snippet.comment?.trim() || i18nService.t('coworkSelectedTextReference')}
+            aria-label={`${i18nService.t('coworkSelectedTextReference')} ${badge.index}`}
+            className={`absolute z-30 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#2563eb] px-1 text-[10px] font-semibold leading-none text-white shadow-subtle transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+              isPending ? 'pointer-events-none cursor-default' : 'hover:scale-105'
+            }`}
+          >
+            {badge.index}
+          </button>
+        );
+      })}
+      {editingAnnotation && editingAnnotationBadge && (
+        <div
+          data-cowork-selected-text-annotation="true"
+          data-cowork-selected-text-annotation-editor="true"
+          onMouseUp={(event) => event.stopPropagation()}
+          className="absolute z-40 w-[min(340px,100%)] animate-scale-in rounded-2xl border border-border bg-surface-raised p-1.5 shadow-popover"
+          style={{
+            left: editingAnnotationBadge.popoverLeft,
+            top: Math.max(0, editingAnnotationBadge.top + 24),
+          }}
+        >
+          <div className="rounded-xl bg-surface px-3 py-2">
+            <input
+              ref={annotationInputRef}
+              type="text"
+              value={annotationCommentDraft}
+              maxLength={COWORK_SELECTED_TEXT_MAX_COMMENT_CHARS}
+              onChange={(event) => setAnnotationCommentDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  saveAnnotationComment();
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  closeAnnotationEditor();
+                }
+              }}
+              placeholder={i18nService.t('coworkSelectedTextCommentPlaceholder')}
+              aria-label={i18nService.t('coworkSelectedTextCommentPlaceholder')}
+              className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
+            />
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2 px-1 pb-0.5">
+            <button
+              type="button"
+              onClick={removeAnnotation}
+              title={i18nService.t('coworkSelectedTextRemove')}
+              aria-label={i18nService.t('coworkSelectedTextRemove')}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-red-500 dark:hover:text-red-400"
+            >
+              <TrashIcon className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={closeAnnotationEditor}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-secondary transition-colors hover:bg-surface hover:text-foreground"
+              >
+                {i18nService.t('cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={saveAnnotationComment}
+                className="rounded-full border border-black/10 bg-white px-4 py-1.5 text-xs font-medium text-neutral-900 shadow-subtle transition-colors hover:bg-neutral-100"
+              >
+                {i18nService.t('save')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

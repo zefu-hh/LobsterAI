@@ -13,6 +13,7 @@ import {
 } from '../../../shared/cowork/errorDetail';
 import type { CoworkGoal } from '../../../shared/cowork/goal';
 import { gatewayFailureLabel, getGatewayErrorCode, getGatewayHttpCode } from '../../../shared/cowork/modelGateway';
+import type { CoworkSelectedTextSnippet } from '../../../shared/cowork/selectedText';
 import { hasLayerDecompositionWarning } from '../../../shared/media/warnings';
 import purchaseOfferFirstBadge from '../../assets/purchase-offer-first.svg';
 import purchaseOfferLimitedBadge from '../../assets/purchase-offer-limited.svg';
@@ -555,6 +556,9 @@ const AssistantTurnBlock: React.FC<{
   onSwitchModel?: () => void;
   /** Hide transient recoveryRequired system cards when the docked SessionRecoveryNotice is shown. */
   hideRecoveryErrorMessages?: boolean;
+  selectedTextAnnotationsByMessageId?: ReadonlyMap<string, CoworkSelectedTextSnippet[]>;
+  onUpdateSelectedTextComment?: (snippetId: string, comment: string) => void;
+  onRemoveSelectedTextSnippet?: (snippetId: string) => void;
 }> = ({
   turn,
   mediaTaskPresentations,
@@ -587,6 +591,9 @@ const AssistantTurnBlock: React.FC<{
   onContinueGeneration,
   onSwitchModel,
   hideRecoveryErrorMessages = false,
+  selectedTextAnnotationsByMessageId,
+  onUpdateSelectedTextComment,
+  onRemoveSelectedTextSnippet,
 }) => {
   const creditQuotaSnapshot = useSelector((state: RootState) => state.auth.creditQuotaSnapshot);
   const hideCreditQuotaBanner = !creditQuotaSnapshot || creditQuotaSnapshot.creditsRemaining > 0;
@@ -1037,6 +1044,9 @@ const AssistantTurnBlock: React.FC<{
           onAdjustPlan={onAdjustPlan}
           forceSearchExpanded={searchTargetMessageId === item.message.id}
           isStreaming={isStreamingTurn && Boolean(item.message.metadata?.isStreaming)}
+          selectedTextAnnotations={selectedTextAnnotationsByMessageId?.get(item.message.id)}
+          onUpdateSelectedTextComment={onUpdateSelectedTextComment}
+          onRemoveSelectedTextSnippet={onRemoveSelectedTextSnippet}
         />
       );
     }
