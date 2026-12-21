@@ -176,7 +176,6 @@
 [data-skin-presentation="immersive_shell"] [data-skin-sidebar]
   :is([aria-current="page"], [aria-selected="true"]) {
   background-color: color-mix(in srgb, var(--lobster-skin-accent) 16%, transparent) !important;
-  box-shadow: inset 2px 0 var(--lobster-skin-accent);
 }
 
 [data-skin-presentation="immersive_shell"] [data-skin-home-copy] h2 {
