@@ -5336,7 +5336,7 @@ const ArtifactPanel: React.FC<ArtifactPanelProps> = ({
         style={isPanelExpanded
           ? { width: '100%', maxWidth: 'none' }
           : { width: constrainedPanelWidth, maxWidth: constrainedMaxPanelWidth }}
-        className={`${selectedArtifact && isWorkspaceDiffArtifact(selectedArtifact) ? 'bg-white dark:bg-[#181818]' : 'bg-background'} flex flex-col h-full overflow-hidden relative ${
+        className={`bg-background flex flex-col h-full overflow-hidden relative ${
           isPanelExpanded ? 'min-w-0 flex-1' : 'shrink border-l border-border'
         }`}
       >
@@ -5629,7 +5629,7 @@ const ArtifactPanel: React.FC<ArtifactPanelProps> = ({
                 )}
 
                 {htmlShareDialog.url && (
-                  <div className="mt-5 rounded-sm border border-[#edf0f4] bg-[#f5f6f8] px-4 py-4 dark:border-white/10 dark:bg-white/5">
+                  <div className="mt-5 rounded-lg border border-border bg-surface px-4 py-4">
                     <div className="min-w-0 break-words text-base leading-6 text-foreground">
                       {htmlShareDialog.url}
                     </div>

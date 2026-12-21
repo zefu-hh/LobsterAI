@@ -118,9 +118,9 @@ export const DocxPreview: React.FC<{ artifact: Pick<Artifact, 'filePath' | 'cont
   }
 
   return (
-    <div className="relative h-full flex flex-col overflow-hidden bg-[#f5f5f5]">
+    <div className="relative h-full flex flex-col overflow-hidden bg-background">
       {rendered && pageCount > 0 && (
-        <div className="shrink-0 border-b border-[#e0e0e0] px-3 py-1.5 text-xs text-[#999]">
+        <div className="shrink-0 border-b border-border px-3 py-1.5 text-xs text-secondary">
           <span>{pageCount} {t('artifactPdfPageCount')}</span>
         </div>
       )}

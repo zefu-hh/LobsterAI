@@ -122,8 +122,8 @@ const PdfCanvasSubRenderer: React.FC<{ artifact: Artifact }> = ({ artifact }) =>
   const zoomedRenderWidth = Math.max(120, Math.floor(renderWidth * zoomFactor));
 
   return (
-    <div className="relative h-full flex flex-col overflow-hidden bg-[#f5f5f5]">
-      <div className="shrink-0 border-b border-[#e0e0e0] px-3 py-1.5 text-xs text-[#999]">
+    <div className="relative h-full flex flex-col overflow-hidden bg-background">
+      <div className="shrink-0 border-b border-border px-3 py-1.5 text-xs text-secondary">
         <span>{pageCount} {t('artifactPdfPageCount')}</span>
       </div>
       <div ref={containerRef} className="flex-1 overflow-auto p-6" onWheel={handleWheelZoom}>
@@ -260,7 +260,7 @@ const NativePdfSubRenderer: React.FC<{ artifact: Artifact; onFallback: () => voi
   }, [artifact.contentVersion, artifact.filePath, onFallback]);
 
   return (
-    <div className="relative h-full flex flex-col overflow-hidden bg-[#f5f5f5]">
+    <div className="relative h-full flex flex-col overflow-hidden bg-background">
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center text-muted text-sm">
           {t('artifactDocumentLoading')}

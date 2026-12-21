@@ -76,43 +76,28 @@ const CODE_TAG_HIGHLIGHTER = tagHighlighter([
   { tag: t.invalid, class: CodeTokenKind.Invalid },
 ]);
 
-export const CODE_TOKEN_STYLES_LIGHT: Record<CodeTokenKind, React.CSSProperties> = {
-  [CodeTokenKind.Keyword]: { color: '#a626a4' },
-  [CodeTokenKind.Name]: { color: '#e45649' },
-  [CodeTokenKind.Function]: { color: '#4078f2' },
-  [CodeTokenKind.Constant]: { color: '#986801' },
-  [CodeTokenKind.Definition]: { color: '#383a42' },
-  [CodeTokenKind.Type]: { color: '#c18401' },
-  [CodeTokenKind.Operator]: { color: '#0184bc' },
-  [CodeTokenKind.Comment]: { color: '#a0a1a7' },
+/** Theme-aware token palette shared by chat snippets and highlighted diff lines. */
+export const CODE_TOKEN_STYLES: Record<CodeTokenKind, React.CSSProperties> = {
+  [CodeTokenKind.Keyword]: { color: 'var(--code-keyword)' },
+  [CodeTokenKind.Name]: { color: 'var(--code-name)' },
+  [CodeTokenKind.Function]: { color: 'var(--code-function)' },
+  [CodeTokenKind.Constant]: { color: 'var(--code-constant)' },
+  [CodeTokenKind.Definition]: { color: 'var(--code-fg)' },
+  [CodeTokenKind.Type]: { color: 'var(--code-type)' },
+  [CodeTokenKind.Operator]: { color: 'var(--code-operator)' },
+  [CodeTokenKind.Comment]: { color: 'var(--code-comment)' },
   [CodeTokenKind.Strong]: { fontWeight: 'bold' },
   [CodeTokenKind.Emphasis]: { fontStyle: 'italic' },
   [CodeTokenKind.Strikethrough]: { textDecoration: 'line-through' },
-  [CodeTokenKind.Link]: { color: '#a0a1a7', textDecoration: 'underline' },
-  [CodeTokenKind.Heading]: { fontWeight: 'bold', color: '#e45649' },
-  [CodeTokenKind.Atom]: { color: '#986801' },
-  [CodeTokenKind.String]: { color: '#50a14f' },
-  [CodeTokenKind.Invalid]: { color: '#ca1243' },
+  [CodeTokenKind.Link]: { color: 'var(--code-link)', textDecoration: 'underline' },
+  [CodeTokenKind.Heading]: { fontWeight: 'bold', color: 'var(--code-heading)' },
+  [CodeTokenKind.Atom]: { color: 'var(--code-constant)' },
+  [CodeTokenKind.String]: { color: 'var(--code-string)' },
+  [CodeTokenKind.Invalid]: { color: 'var(--code-invalid)' },
 };
 
-export const CODE_TOKEN_STYLES_DARK: Record<CodeTokenKind, React.CSSProperties> = {
-  [CodeTokenKind.Keyword]: { color: '#c678dd' },
-  [CodeTokenKind.Name]: { color: '#e06c75' },
-  [CodeTokenKind.Function]: { color: '#61afef' },
-  [CodeTokenKind.Constant]: { color: '#d19a66' },
-  [CodeTokenKind.Definition]: { color: '#abb2bf' },
-  [CodeTokenKind.Type]: { color: '#e5c07b' },
-  [CodeTokenKind.Operator]: { color: '#56b6c2' },
-  [CodeTokenKind.Comment]: { color: '#7d8799' },
-  [CodeTokenKind.Strong]: { fontWeight: 'bold' },
-  [CodeTokenKind.Emphasis]: { fontStyle: 'italic' },
-  [CodeTokenKind.Strikethrough]: { textDecoration: 'line-through' },
-  [CodeTokenKind.Link]: { color: '#7d8799', textDecoration: 'underline' },
-  [CodeTokenKind.Heading]: { fontWeight: 'bold', color: '#e06c75' },
-  [CodeTokenKind.Atom]: { color: '#d19a66' },
-  [CodeTokenKind.String]: { color: '#98c379' },
-  [CodeTokenKind.Invalid]: { color: '#ffffff' },
-};
+export const CODE_TOKEN_STYLES_LIGHT = CODE_TOKEN_STYLES;
+export const CODE_TOKEN_STYLES_DARK = CODE_TOKEN_STYLES;
 
 const VALID_TOKEN_KINDS = new Set<string>(Object.values(CodeTokenKind));
 

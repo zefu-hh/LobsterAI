@@ -1,30 +1,16 @@
-/* Preview-card neutrals are intentionally independent of accent and skin surfaces. */
+/* Disclosure controls share the active theme and skin tokens with library cards. */
 .library-disclosure-scope {
-  --library-disclosure-background: #fafafa;
-  --library-disclosure-border: #dedede;
-  --library-disclosure-foreground: #626262;
-  --library-disclosure-icon: #797979;
-  --library-disclosure-hover: #f1f1f1;
-  --library-disclosure-hover-border: #d3d3d3;
-  --library-disclosure-hover-foreground: #383838;
-  --library-disclosure-pressed: #e9e9e9;
-  --library-disclosure-pressed-border: #c9c9c9;
-  --library-disclosure-focus: #858585;
-  --library-disclosure-muted: #707070;
-}
-
-.dark .library-disclosure-scope {
-  --library-disclosure-background: #292929;
-  --library-disclosure-border: #484848;
-  --library-disclosure-foreground: #c2c2c2;
-  --library-disclosure-icon: #b3b3b3;
-  --library-disclosure-hover: #333333;
-  --library-disclosure-hover-border: #555555;
-  --library-disclosure-hover-foreground: #eeeeee;
-  --library-disclosure-pressed: #3b3b3b;
-  --library-disclosure-pressed-border: #626262;
-  --library-disclosure-focus: #a3a3a3;
-  --library-disclosure-muted: #aaaaaa;
+  --library-disclosure-background: var(--lobster-surface, #fafafa);
+  --library-disclosure-border: var(--lobster-border, #dedede);
+  --library-disclosure-foreground: var(--lobster-text-secondary, #626262);
+  --library-disclosure-icon: var(--lobster-text-secondary, #797979);
+  --library-disclosure-hover: var(--lobster-surface-raised, #f1f1f1);
+  --library-disclosure-hover-border: color-mix(in srgb, var(--lobster-primary, #3b82f6) 34%, var(--lobster-border, #dedede));
+  --library-disclosure-hover-foreground: var(--lobster-text-primary, #383838);
+  --library-disclosure-pressed: color-mix(in srgb, var(--lobster-surface-raised, #f1f1f1) 78%, var(--lobster-primary, #3b82f6) 22%);
+  --library-disclosure-pressed-border: color-mix(in srgb, var(--lobster-primary, #3b82f6) 48%, var(--lobster-border, #dedede));
+  --library-disclosure-focus: var(--lobster-primary, #858585);
+  --library-disclosure-muted: var(--lobster-text-muted, #707070);
 }
 
 .library-disclosure-button {
@@ -89,7 +75,7 @@
   height: 14px;
   flex-shrink: 0;
   border: 1.5px solid var(--library-disclosure-border);
-  border-top-color: var(--library-disclosure-foreground);
+  border-top-color: var(--library-disclosure-focus);
   border-radius: 50%;
   animation: library-disclosure-spin 800ms linear infinite;
 }

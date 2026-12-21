@@ -1,11 +1,10 @@
-import { HighlightStyle, type LanguageSupport, syntaxHighlighting } from '@codemirror/language';
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
+import { type LanguageSupport, syntaxHighlighting } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { CheckIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
-import { tags as highlightTags } from '@lezer/highlight';
 import CodeMirror from '@uiw/react-codemirror';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { themeCodeHighlightStyle } from '@/codeHighlight/codeMirrorTheme';
 import { loadCodeLanguage, resolveCodeLanguage } from '@/codeHighlight/language';
 import { copyTextToClipboard } from '@/services/clipboard';
 import { i18nService } from '@/services/i18n';
@@ -50,25 +49,6 @@ function formatBytes(bytes: number | undefined): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const oneLightHighlightStyle = HighlightStyle.define([
-  { tag: highlightTags.keyword, color: '#a626a4' },
-  { tag: [highlightTags.name, highlightTags.deleted, highlightTags.character, highlightTags.propertyName, highlightTags.macroName], color: '#c43e33' },
-  { tag: [highlightTags.function(highlightTags.variableName), highlightTags.labelName], color: '#4078f2' },
-  { tag: [highlightTags.color, highlightTags.constant(highlightTags.name), highlightTags.standard(highlightTags.name)], color: '#986801' },
-  { tag: [highlightTags.definition(highlightTags.name), highlightTags.separator], color: '#383a42' },
-  { tag: [highlightTags.typeName, highlightTags.className, highlightTags.number, highlightTags.changed, highlightTags.annotation, highlightTags.modifier, highlightTags.self, highlightTags.namespace], color: '#0b6bcb' },
-  { tag: [highlightTags.operator, highlightTags.operatorKeyword, highlightTags.url, highlightTags.escape, highlightTags.regexp, highlightTags.link, highlightTags.special(highlightTags.string)], color: '#0184bc' },
-  { tag: [highlightTags.meta, highlightTags.comment], color: '#8a9099' },
-  { tag: highlightTags.strong, fontWeight: 'bold' },
-  { tag: highlightTags.emphasis, fontStyle: 'italic' },
-  { tag: highlightTags.strikethrough, textDecoration: 'line-through' },
-  { tag: highlightTags.link, color: '#8a9099', textDecoration: 'underline' },
-  { tag: highlightTags.heading, fontWeight: 'bold', color: '#e45649' },
-  { tag: [highlightTags.atom, highlightTags.bool, highlightTags.special(highlightTags.variableName)], color: '#986801' },
-  { tag: [highlightTags.processingInstruction, highlightTags.string, highlightTags.inserted], color: '#2b8a3e' },
-  { tag: highlightTags.invalid, color: '#ca1243' },
-]);
-
 const baseTheme = EditorView.theme({
   '&': {
     height: '100%',
@@ -95,19 +75,56 @@ const baseTheme = EditorView.theme({
     minWidth: '28px',
     padding: '0 4px 0 0',
   },
+  '.cm-panels': {
+    backgroundColor: 'var(--lobster-surface-raised)',
+    color: 'var(--lobster-foreground)',
+    borderColor: 'var(--lobster-border)',
+  },
+  '.cm-panels.cm-panels-top': {
+    borderBottom: '1px solid var(--lobster-border)',
+  },
+  '.cm-panels.cm-panels-bottom': {
+    borderTop: '1px solid var(--lobster-border)',
+  },
+  '.cm-textfield': {
+    backgroundColor: 'var(--lobster-surface)',
+    color: 'var(--lobster-foreground)',
+    border: '1px solid var(--lobster-border)',
+  },
+  '.cm-button': {
+    backgroundImage: 'none',
+    backgroundColor: 'var(--lobster-surface)',
+    color: 'var(--lobster-foreground)',
+    border: '1px solid var(--lobster-border)',
+  },
+  '.cm-button:hover': {
+    backgroundColor: 'var(--lobster-surface-raised)',
+  },
+  '.cm-searchMatch': {
+    backgroundColor: 'color-mix(in srgb, var(--lobster-warning) 28%, transparent)',
+    outline: '1px solid color-mix(in srgb, var(--lobster-warning) 55%, transparent)',
+  },
+  '.cm-searchMatch.cm-searchMatch-selected': {
+    backgroundColor: 'color-mix(in srgb, var(--lobster-primary) 34%, transparent)',
+  },
+  '.cm-tooltip': {
+    backgroundColor: 'var(--lobster-surface-raised)',
+    color: 'var(--lobster-foreground)',
+    border: '1px solid var(--lobster-border)',
+  },
 });
 
 const lightTheme = EditorView.theme({
   '&': {
     backgroundColor: 'transparent',
-    color: '#24292f',
+    color: 'var(--lobster-text-primary, #24292f)',
   },
   '.cm-editor, .cm-scroller': {
     backgroundColor: 'transparent',
   },
   '.cm-gutters': {
     backgroundColor: 'transparent',
-    color: '#9ca3af',
+    color: 'var(--lobster-text-muted, #9ca3af)',
   },
   '.cm-activeLineGutter': {
     backgroundColor: 'transparent',
@@ -117,14 +134,14 @@ const lightTheme = EditorView.theme({
 const darkTheme = EditorView.theme({
   '&': {
     backgroundColor: 'transparent',
-    color: '#abb2bf',
+    color: 'var(--lobster-text-primary, #abb2bf)',
   },
   '.cm-editor, .cm-scroller': {
     backgroundColor: 'transparent',
   },
   '.cm-gutters': {
     backgroundColor: 'transparent',
-    color: '#6f7785',
+    color: 'var(--lobster-text-muted, #6f7785)',
   },
   '.cm-activeLineGutter': {
     backgroundColor: 'transparent',
@@ -259,7 +276,7 @@ const CodeRenderer: React.FC<CodeRendererProps> = ({ artifact }) => {
   const extensions = useMemo(() => [
     baseTheme,
     isDark ? darkTheme : lightTheme,
-    syntaxHighlighting(isDark ? oneDarkHighlightStyle : oneLightHighlightStyle, { fallback: true }),
+    syntaxHighlighting(themeCodeHighlightStyle),
     EditorView.editable.of(false),
     ...(wrapLines ? [EditorView.lineWrapping] : []),
     ...(languageSupport ? [languageSupport] : []),
@@ -369,7 +386,7 @@ const CodeRenderer: React.FC<CodeRendererProps> = ({ artifact }) => {
           className="h-full"
           value={displayContent}
           height="100%"
-          theme={isDark ? 'dark' : 'light'}
+          theme="none"
           extensions={extensions}
           editable={false}
           readOnly

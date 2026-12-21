@@ -58,11 +58,9 @@
   padding: 0 4px;
 }
 .lobster-office-toolbar-divider { width: 1px; height: 16px; background: rgba(128, 128, 128, .2); margin: 0 3px; }
-.lobster-office-footer { font-size: 11px; color: rgba(36, 36, 36, .68); border-top: 1px solid rgba(128, 128, 128, .18); min-height: 30px; padding: 4px 12px; }
-.dark .lobster-office-footer { color: rgba(225, 225, 225, .68); }
+.lobster-office-footer { font-size: 11px; color: var(--lobster-text-secondary, rgba(36, 36, 36, .68)); border-top: 1px solid rgba(128, 128, 128, .18); min-height: 30px; padding: 4px 12px; }
 .lobster-office-notice { padding: 10px 12px; font-size: 12px; background: rgba(245, 158, 11, .09); flex-shrink: 0; }
-.dark .lobster-office-editor { color: #e1e1e1; }
-.dark .lobster-office-toolbar select option { background: #26292d; color: #e1e1e1; }
+.dark .lobster-office-toolbar select option { background: var(--lobster-surface, #26292d); color: var(--lobster-text-primary, #e1e1e1); }
 
 /* Split buttons: the button repeats the usual action, the arrow opens the menu or palette. */
 .lobster-office-split { display: inline-flex; align-items: center; }
@@ -78,13 +76,13 @@
   padding: 8px 10px 10px;
   border: 1px solid rgba(128, 128, 128, .25);
   border-radius: 8px;
-  background: var(--lobster-bg, #fff);
-  color: #1f2328;
+  background: var(--lobster-surface, #fff);
+  color: var(--lobster-text-primary, #1f2328);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
   font-size: 12px;
   box-sizing: border-box;
 }
-.dark .lobster-office-popover { background: #26292d; color: #e1e1e1; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.dark .lobster-office-popover { background: var(--lobster-surface, #26292d); color: var(--lobster-text-primary, #e1e1e1); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .lobster-office-popover .lobster-office-menu-item { padding: 5px 8px; border-radius: 5px; text-align: left; font-size: 12px; white-space: nowrap; }
 .lobster-office-popover .lobster-office-menu-item:hover { background: rgba(128, 128, 128, .14); }
 

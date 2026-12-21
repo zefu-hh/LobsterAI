@@ -217,7 +217,7 @@
 }
 
 /* ---- Page mount, footer, table grid, and picture overlay ------------------------------------ */
-.lobster-word-mount { flex: 1; min-height: 0; position: relative; overflow: auto; background: #e9eaec; overscroll-behavior: contain; }
+.lobster-word-mount { flex: 1; min-height: 0; position: relative; overflow: auto; background: var(--lobster-surface-raised, #e9eaec); overscroll-behavior: contain; }
 /* Holds the scrolled pages and, above them, "Add to chat" for the selected text. */
 .lobster-word-frame { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .lobster-word-mount.docx-editor__scroll-container { display: block; scrollbar-gutter: auto; }
@@ -234,14 +234,12 @@
   font-size: var(--lobster-word-preedit-size) !important;
 }
 .lobster-word-surface .docx-page { background: white; box-shadow: 0 1px 5px rgba(0, 0, 0, .12); }
-.dark .lobster-word-mount { background: #26292d; }
 
 /* Insert table grid and the table tools menu; the popovers render on the page body. */
 .lobster-word-table-size { text-align: center; opacity: .8; }
 .lobster-word-table-grid { display: grid; outline: none; }
-.lobster-word-table-cell { width: 16px; height: 16px; box-sizing: border-box; border: 1px solid rgba(128, 128, 128, .45); border-radius: 2px; background: #fff; cursor: pointer; }
+.lobster-word-table-cell { width: 16px; height: 16px; box-sizing: border-box; border: 1px solid rgba(128, 128, 128, .45); border-radius: 2px; background: var(--lobster-surface, #fff); cursor: pointer; }
 .lobster-word-table-cell[aria-selected="true"] { border-color: #277bc3; background: rgba(30, 120, 220, .28); }
-.dark .lobster-word-table-cell:not([aria-selected="true"]) { background: #1f2124; }
 
 /* The selected picture's frame and resize handles, over the pages and scrolled with them. */
 .lobster-word-image-overlay { position: absolute; inset: 0; z-index: 5; pointer-events: none; }

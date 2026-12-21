@@ -181,7 +181,7 @@ export const SheetFallbackRenderer: React.FC<SheetFallbackRendererProps> = ({ da
   const totalWidth = rowHeaderWidth + currentSheet.colWidths.reduce((sum, width) => sum + width * zoomFactor, 0);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-white text-[#383a42]">
+    <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
       <div ref={parentRef} className="flex-1 overflow-auto" onWheel={handleWheelZoom}>
         <div style={{ width: totalWidth, minWidth: '100%' }}>
           <ColumnHeaders
@@ -206,7 +206,7 @@ export const SheetFallbackRenderer: React.FC<SheetFallbackRendererProps> = ({ da
       </div>
 
       {/* Excel-native bottom sheet bar shared with the fallback preview */}
-      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-t border-[#e0e0e0] bg-[#f5f6f8] px-2">
+      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-t border-border bg-surface px-2">
         <div className="flex h-full min-w-0 flex-1 items-end gap-0.5 overflow-x-auto" role="tablist" aria-label={t('sheetTabsRegion')}>
           {sheets.map((sheet, i) => {
             const isActive = i === activeSheet;
@@ -219,8 +219,8 @@ export const SheetFallbackRenderer: React.FC<SheetFallbackRendererProps> = ({ da
                 onClick={() => setActiveSheet(i)}
                 className={`h-7 shrink-0 whitespace-nowrap rounded-t px-2.5 text-xs transition-colors ${
                   isActive
-                    ? 'border-x border-b-2 border-x-[#e0e0e0] border-b-[#217346] bg-white font-semibold text-[#217346]'
-                    : 'text-[#666] hover:bg-black/5 hover:text-[#383a42]'
+                    ? 'border-x border-b-2 border-x-border border-b-primary bg-background font-semibold text-primary'
+                    : 'text-secondary hover:bg-foreground/5 hover:text-foreground'
                 }`}
               >
                 {sheet.name}
@@ -228,7 +228,7 @@ export const SheetFallbackRenderer: React.FC<SheetFallbackRendererProps> = ({ da
             );
           })}
         </div>
-        <div className="shrink-0 border-l border-[#e0e0e0] pl-2 text-[11px] tabular-nums text-[#777]">
+        <div className="shrink-0 border-l border-border pl-2 text-[11px] tabular-nums text-muted">
           {currentSheet.rows.length.toLocaleString()} {t('artifactRowCount')}
         </div>
       </div>
@@ -254,12 +254,12 @@ function ColumnHeaders({
   autoFitColWidths: number[];
 }) {
   return (
-    <div className="sticky top-0 z-10 flex border-b border-[#d8d8d8] bg-[#f3f4f6]" style={{ height: colHeaderHeight }}>
-      <div className="shrink-0 border-r border-[#d8d8d8]" style={{ width: rowHeaderWidth }} />
+    <div className="sticky top-0 z-10 flex border-b border-border bg-surface-raised" style={{ height: colHeaderHeight }}>
+      <div className="shrink-0 border-r border-border" style={{ width: rowHeaderWidth }} />
       {colWidths.map((colWidth, i) => (
         <div
           key={i}
-          className="relative flex shrink-0 items-center justify-center border-r border-[#d8d8d8] text-[11px] font-medium text-[#666]"
+          className="relative flex shrink-0 items-center justify-center border-r border-border text-[11px] font-medium text-secondary"
           style={{ width: colWidth * zoomFactor, fontSize: 11 * zoomFactor, lineHeight: `${colHeaderHeight}px` }}
         >
           {columnName(i)}
@@ -272,7 +272,7 @@ function ColumnHeaders({
             aria-valuenow={Math.round(colWidth)}
             tabIndex={0}
             title={t('artifactResizeColumn')}
-            className="absolute right-[-4px] top-0 z-10 h-full w-2 cursor-col-resize touch-none select-none hover:bg-[#217346]/20 focus:bg-[#217346]/25 focus:outline-none"
+            className="absolute right-[-4px] top-0 z-10 h-full w-2 cursor-col-resize touch-none select-none hover:bg-primary/20 focus:bg-primary/25 focus:outline-none"
             onPointerDown={event => startColumnResize(event, i, colWidth, zoomFactor, onColumnResize)}
             onDoubleClick={event => {
               event.preventDefault();
@@ -315,7 +315,7 @@ const VirtualRows: React.FC<{
         return (
           <div
             key={virtualRow.index}
-            className="absolute left-0 top-0 flex border-b border-[#e0e0e0]/70 text-xs"
+            className="absolute left-0 top-0 flex border-b border-border/70 text-xs"
             style={{
               transform: `translateY(${virtualRow.start}px)`,
               height: rowHeight,
@@ -323,7 +323,7 @@ const VirtualRows: React.FC<{
             }}
           >
             <div
-              className="sticky left-0 z-[1] flex shrink-0 items-center justify-center border-r border-[#d8d8d8] bg-[#f7f7f7] text-[11px] text-[#777]"
+              className="sticky left-0 z-[1] flex shrink-0 items-center justify-center border-r border-border bg-surface-raised text-[11px] text-secondary"
               style={{ width: rowHeaderWidth, fontSize: 11 * zoomFactor, lineHeight: `${rowHeight}px` }}
             >
               {virtualRow.index + 1}
@@ -335,7 +335,7 @@ const VirtualRows: React.FC<{
               return (
                 <div
                   key={ci}
-                  className="flex shrink-0 items-start overflow-hidden whitespace-normal break-words border-r border-[#e0e0e0]/50 px-2 py-1"
+                  className="flex shrink-0 items-start overflow-hidden whitespace-normal break-words border-r border-border/50 px-2 py-1"
                   style={{
                     width: getSpanWidth(colWidths, ci, colSpan, zoomFactor),
                     height: getSpanHeight(rowHeights, virtualRow.index, rowSpan, defaultRowHeight),

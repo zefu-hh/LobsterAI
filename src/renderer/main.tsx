@@ -7,9 +7,11 @@ import { Provider } from 'react-redux';
 import App from './App';
 import WindowZoomIndicator from './components/window/WindowZoomIndicator';
 import { installCleanRichTextCopy } from './services/clipboardRichText';
+import { installStartupSplashDismissal } from './services/startupSplash';
 import { store } from './store';
 
 installCleanRichTextCopy(document);
+installStartupSplashDismissal();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

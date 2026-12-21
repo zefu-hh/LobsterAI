@@ -98,6 +98,7 @@ import { selectIsEnterpriseAccount } from './features/enterpriseAccount/selector
 import { SkinProvider } from './providers/SkinProvider';
 import { agentService } from './services/agent';
 import { apiService } from './services/api';
+import { signalAppBootReady } from './services/appBootSignal';
 import { applyAppConfigToStore } from './services/appConfigModels';
 import { AppDeepLinkEvent, type AppDeepLinkTarget, RemoteControlDeepLink } from './services/appDeepLink';
 import { authService } from './services/auth';
@@ -675,6 +676,12 @@ const App: React.FC = () => {
     hasInitialized.current = true;
     void runInitPass(InitPassMode.Startup);
   }, [runInitPass]);
+
+  useEffect(() => {
+    if (isInitialized && !isForcedLoginLoading) {
+      signalAppBootReady();
+    }
+  }, [isInitialized, isForcedLoginLoading]);
 
   useEffect(() => () => {
     if (initRetryTimerRef.current !== null) {

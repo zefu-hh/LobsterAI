@@ -1,12 +1,14 @@
 .workspace-diff {
-  --diff-border: #e8e8e8; --diff-muted: #848589; --diff-bg: #fff; --diff-raised: #f4f4f4;
+  --diff-border: var(--lobster-border, #e8e8e8);
+  --diff-muted: var(--lobster-text-secondary, #848589);
+  --diff-bg: var(--lobster-background, #fff);
+  --diff-raised: var(--lobster-surface-raised, #f4f4f4);
   --diff-add-bg: #eaf7e8; --diff-remove-bg: #fceced; --diff-add-fg: #21983d; --diff-remove-fg: #d84651;
   width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden;
-  color: #303030; background: var(--diff-bg); font-size: 12px;
+  color: var(--lobster-text-primary, #303030); background: var(--diff-bg); font-size: 12px;
 }
 .dark .workspace-diff {
-  --diff-border: #353638; --diff-muted: #96999e; --diff-bg: #202124; --diff-raised: #2b2c2f;
-  --diff-add-bg: #203729; --diff-remove-bg: #3d292d; --diff-add-fg: #73c98b; --diff-remove-fg: #f18c94; color: #dedede;
+  --diff-add-bg: #203729; --diff-remove-bg: #3d292d; --diff-add-fg: #73c98b; --diff-remove-fg: #f18c94;
 }
 .workspace-diff button, .workspace-diff input { font: inherit; }
 .workspace-diff button:focus-visible, .workspace-diff input:focus-visible, .workspace-diff-code-scroll:focus-visible { outline: 2px solid var(--lobster-primary, #3b82f6); outline-offset: -2px; }

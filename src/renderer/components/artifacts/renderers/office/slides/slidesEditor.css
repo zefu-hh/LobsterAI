@@ -245,7 +245,7 @@
   color: inherit;
   flex-shrink: 0;
 }
-.dark .lobster-slides-format-pill select option { background: #26292d; color: #e1e1e1; }
+.dark .lobster-slides-format-pill select option { background: var(--lobster-surface, #26292d); color: var(--lobster-text-primary, #e1e1e1); }
 .lobster-slides-font-select { width: 82px; max-width: 88px; }
 .lobster-slides-size-select { width: 64px; max-width: 72px; }
 .lobster-slides-format-pill .lobster-office-split > button:first-child { width: 22px; }
@@ -329,10 +329,9 @@
   box-sizing: border-box;
   overflow: auto;
   overscroll-behavior: contain;
-  background: #f5f6f8;
+  background: var(--lobster-background, #f5f6f8);
   outline: none;
 }
-.dark .lobster-slides-stage { background: #1c1e22; }
 .lobster-slides-canvas {
   position: relative;
   flex-shrink: 0;

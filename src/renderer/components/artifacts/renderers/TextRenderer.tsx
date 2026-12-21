@@ -11,20 +11,6 @@ import {
 
 const t = (key: string) => i18nService.t(key);
 
-function useIsDark() {
-  const [isDark, setIsDark] = useState(() =>
-    document.documentElement.classList.contains('dark')
-  );
-  useEffect(() => {
-    const observer = new MutationObserver(() => {
-      setIsDark(document.documentElement.classList.contains('dark'));
-    });
-    observer.observe(document.documentElement, { attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
-  return isDark;
-}
-
 function detectCsv(content: string, fileName?: string): boolean {
   if (fileName?.endsWith('.csv')) return true;
   const lines = content.split('\n').slice(0, 5);
@@ -47,7 +33,6 @@ interface TextRendererProps {
 }
 
 const TextRenderer: React.FC<TextRendererProps> = ({ artifact, selectedTextContext }) => {
-  const isDark = useIsDark();
   const [showTable, setShowTable] = useState(false);
   const [loadedText, setLoadedText] = useState<{ key: string; content: string; truncated: boolean; error?: string } | null>(null);
   const needsFileLoad = !artifact.content && Boolean(artifact.filePath);
@@ -140,9 +125,7 @@ const TextRenderer: React.FC<TextRendererProps> = ({ artifact, selectedTextConte
                 {csvData[0]?.map((cell, i) => (
                   <th
                     key={i}
-                    className={`px-3 py-1.5 text-left font-medium border-b border-border sticky top-0 ${
-                      isDark ? 'bg-[#282c34] text-[#abb2bf]' : 'bg-[#f0f2f5] text-[#383a42]'
-                    }`}
+                    className="px-3 py-1.5 text-left font-medium border-b border-border sticky top-0 bg-surface-raised text-foreground"
                   >
                     {cell}
                   </th>
@@ -151,7 +134,7 @@ const TextRenderer: React.FC<TextRendererProps> = ({ artifact, selectedTextConte
             </thead>
             <tbody>
               {csvData.slice(1).map((row, ri) => (
-                <tr key={ri} className={ri % 2 === 0 ? '' : (isDark ? 'bg-white/[0.02]' : 'bg-black/[0.02]')}>
+                <tr key={ri} className={ri % 2 === 0 ? '' : 'bg-foreground/[0.025]'}>
                   {row.map((cell, ci) => (
                     <td key={ci} className="px-3 py-1 border-b border-border/50 whitespace-nowrap">
                       {cell}
@@ -162,9 +145,7 @@ const TextRenderer: React.FC<TextRendererProps> = ({ artifact, selectedTextConte
             </tbody>
           </table>
         ) : (
-          <pre className={`text-code font-mono p-4 m-0 whitespace-pre-wrap break-words min-h-full ${
-            isDark ? 'bg-[#282c34] text-[#abb2bf]' : 'bg-[#f0f2f5] text-[#383a42]'
-          }`}>
+          <pre className="text-code font-mono p-4 m-0 whitespace-pre-wrap break-words min-h-full bg-background text-foreground">
             {usePlainPre ? effectiveContent : lines.map((line, i) => (
               <span key={i} className="flex">
                 <span className="select-none text-muted/50 pr-4 text-right inline-block" style={{ minWidth: `${lineNumWidth + 1}ch` }}>

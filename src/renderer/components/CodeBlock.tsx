@@ -3,7 +3,6 @@ import {
   bracketMatching,
   foldGutter,
   foldKeymap,
-  HighlightStyle,
   LanguageDescription,
   LanguageSupport,
   syntaxHighlighting,
@@ -22,7 +21,6 @@ import {
   setSearchQuery,
 } from '@codemirror/search';
 import { Compartment, EditorState,Extension, Prec } from '@codemirror/state';
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
 import {
   crosshairCursor,
   drawSelection,
@@ -32,18 +30,17 @@ import {
   Panel,
   rectangularSelection,
 } from '@codemirror/view';
-import { tags as t } from '@lezer/highlight';
 import { indentationMarkers } from '@replit/codemirror-indentation-markers';
 import CodeMirror from '@uiw/react-codemirror';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { themeCodeHighlightStyle } from '../codeHighlight/codeMirrorTheme';
 import { copyTextToClipboard } from '../services/clipboard';
 import { i18nService } from '../services/i18n';
 import {
   canHighlightCode,
-  CODE_TOKEN_STYLES_DARK,
-  CODE_TOKEN_STYLES_LIGHT,
+  CODE_TOKEN_STYLES,
   type CodeTokenKind,
   DiffLineKind,
   highlightCodeToSpans,
@@ -753,31 +750,6 @@ function buildSearchPanel(view: EditorView): Panel {
 // CodeMirror theme extensions (module-level, stable references)
 // ---------------------------------------------------------------------------
 
-/**
- * One Light palette — the light-mode companion of the One Dark palette used in
- * dark mode. Mirrors the tag structure of oneDarkHighlightStyle so both modes
- * colorize exactly the same tokens, and its blue (#4078f2) sits close to the
- * app primary (#3B82F6).
- */
-const oneLightHighlightStyle = HighlightStyle.define([
-  { tag: t.keyword, color: '#a626a4' },
-  { tag: [t.name, t.deleted, t.character, t.propertyName, t.macroName], color: '#e45649' },
-  { tag: [t.function(t.variableName), t.labelName], color: '#4078f2' },
-  { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: '#986801' },
-  { tag: [t.definition(t.name), t.separator], color: '#383a42' },
-  { tag: [t.typeName, t.className, t.number, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: '#c18401' },
-  { tag: [t.operator, t.operatorKeyword, t.url, t.escape, t.regexp, t.link, t.special(t.string)], color: '#0184bc' },
-  { tag: [t.meta, t.comment], color: '#a0a1a7' },
-  { tag: t.strong, fontWeight: 'bold' },
-  { tag: t.emphasis, fontStyle: 'italic' },
-  { tag: t.strikethrough, textDecoration: 'line-through' },
-  { tag: t.link, color: '#a0a1a7', textDecoration: 'underline' },
-  { tag: t.heading, fontWeight: 'bold', color: '#e45649' },
-  { tag: [t.atom, t.bool, t.special(t.variableName)], color: '#986801' },
-  { tag: [t.processingInstruction, t.string, t.inserted], color: '#50a14f' },
-  { tag: t.invalid, color: '#ca1243' },
-]);
-
 const baseTheme = EditorView.theme({
   '&': {
     fontSize: 'var(--lobster-code-font-size)',
@@ -921,7 +893,7 @@ const baseTheme = EditorView.theme({
 });
 
 const darkThemeExt = EditorView.theme({
-  '&': { backgroundColor: 'transparent', color: '#abb2bf' },
+  '&': { backgroundColor: 'transparent', color: 'var(--lobster-text-primary)' },
   '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--lobster-text-muted)' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
     backgroundColor: 'color-mix(in srgb, var(--lobster-primary) 30%, transparent) !important',
@@ -947,12 +919,12 @@ const compactSnippetTheme = Prec.highest(EditorView.theme({
   '.cm-content': { padding: '2px 0 12px' },
 }));
 
-/** Syntax highlighting must follow the theme: One Dark on dark, One Light on light. */
-const syntaxHighlightExt = (isDark: boolean): Extension =>
-  syntaxHighlighting(isDark ? oneDarkHighlightStyle : oneLightHighlightStyle);
+/** Syntax highlighting uses theme tokens so it follows every theme and skin. */
+const syntaxHighlightExt = (): Extension =>
+  syntaxHighlighting(themeCodeHighlightStyle);
 
 const lightThemeExt = EditorView.theme({
-  '&': { backgroundColor: 'transparent', color: '#383a42' },
+  '&': { backgroundColor: 'transparent', color: 'var(--lobster-text-primary)' },
   '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--lobster-text-muted)' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
     backgroundColor: 'color-mix(in srgb, var(--lobster-primary) 16%, transparent) !important',
@@ -1301,7 +1273,7 @@ const DiffView: React.FC<DiffViewProps> = ({ original, modified, langSupport, is
       baseTheme,
       compactSnippetTheme,
       isDark ? darkThemeExt : lightThemeExt,
-      syntaxHighlightExt(isDark),
+      syntaxHighlightExt(),
       EditorView.editable.of(false),
       unifiedMergeView({
         original,
@@ -1417,7 +1389,7 @@ function useCodeMirrorView({
 
     const initialTheme: Extension = [
       isDark ? darkThemeExt : lightThemeExt,
-      syntaxHighlightExt(isDark),
+      syntaxHighlightExt(),
     ];
     const initialWrap = wrap ? EditorView.lineWrapping : [];
     const initialLang: Extension = langSupport ?? [];
@@ -1490,7 +1462,7 @@ function useCodeMirrorView({
     view.dispatch({
       effects: themeCompartment.current.reconfigure([
         isDark ? darkThemeExt : lightThemeExt,
-        syntaxHighlightExt(isDark),
+        syntaxHighlightExt(),
       ]),
     });
   }, [isDark]);
@@ -1597,11 +1569,10 @@ const DIFF_LINE_CLASS_NAMES: Record<DiffLineKind, string> = {
 const renderDiffLines = (
   lines: readonly UnifiedDiffLine[],
   langSupport: LanguageSupport | null,
-  isDark: boolean,
   canHighlight: boolean,
 ): React.ReactNode => {
   const parser = canHighlight ? (langSupport?.language.parser ?? null) : null;
-  const palette = isDark ? CODE_TOKEN_STYLES_DARK : CODE_TOKEN_STYLES_LIGHT;
+  const palette = CODE_TOKEN_STYLES;
   return lines.map((line, index) => {
     const lineClass = DIFF_LINE_CLASS_NAMES[line.kind];
     const shouldHighlightBody = parser !== null
@@ -1838,8 +1809,7 @@ const CodeBlockImpl: React.FC<CodeBlockProps> = ({
       : 'diff'
     : match[1];
 
-  const palette = isDark ? CODE_TOKEN_STYLES_DARK : CODE_TOKEN_STYLES_LIGHT;
-  const codeBaseColorStyle = isDark ? { color: '#abb2bf' } : { color: '#383a42' };
+  const palette = CODE_TOKEN_STYLES;
 
   return (
     <div
@@ -1927,7 +1897,7 @@ const CodeBlockImpl: React.FC<CodeBlockProps> = ({
         <div className="m-0 overflow-x-auto text-code">
           <code
             data-code-block="true"
-            style={codeBaseColorStyle}
+            style={{ color: 'var(--code-fg)' }}
             className={`block pb-3 pt-0.5 font-mono leading-[1.55] ${
               diffLines ? 'px-0' : 'px-3.5'
             } ${
@@ -1935,7 +1905,7 @@ const CodeBlockImpl: React.FC<CodeBlockProps> = ({
             }`}
           >
             {diffLines
-              ? renderDiffLines(diffLines, langSupport, isDark, hasEnteredViewport && canHighlightCode(trimmedCodeText))
+              ? renderDiffLines(diffLines, langSupport, hasEnteredViewport && canHighlightCode(trimmedCodeText))
               : highlightedSpans
                 ? renderHighlightedSpans(highlightedSpans, palette)
                 : trimmedCodeText}

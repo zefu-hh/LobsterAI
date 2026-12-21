@@ -227,7 +227,7 @@
   font-size: 12px;
   padding: 0 5px;
 }
-.dark .lobster-sheet-overflow-font option { background: #26292d; color: #e1e1e1; }
+.dark .lobster-sheet-overflow-font option { background: var(--lobster-surface, #26292d); color: var(--lobster-text-primary, #e1e1e1); }
 .lobster-sheet-overflow-icon-row {
   display: flex;
   flex-wrap: wrap;
@@ -279,10 +279,6 @@
   background: var(--lobster-surface, #f5f6f8);
   font-size: 12px;
   user-select: none;
-}
-.dark .lobster-sheet-tabbar {
-  background: #1b1d21;
-  border-top-color: rgba(255, 255, 255, .12);
 }
 .lobster-sheet-tabbar-nav {
   display: flex;
@@ -545,7 +541,7 @@
 .lobster-sheet-chart-settings {
   position: fixed;
   z-index: 1100;
-  color: #1f2328;
+  color: var(--lobster-text-primary, #1f2328);
   width: 250px;
   max-height: 70vh;
   overflow-y: auto;
@@ -555,7 +551,7 @@
   padding: 10px 12px 12px;
   border: 1px solid rgba(128, 128, 128, .25);
   border-radius: 8px;
-  background: var(--lobster-bg, #fff);
+  background: var(--lobster-surface, #fff);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
   font-size: 12px;
 }
@@ -578,8 +574,8 @@
 .lobster-sheet-chart-settings .lobster-sheet-chart-color { justify-content: flex-start; }
 .lobster-sheet-chart-color input[type="color"] { width: 26px; height: 20px; padding: 0; border: 1px solid rgba(128, 128, 128, .3); border-radius: 4px; background: none; }
 .lobster-sheet-chart-color span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dark .lobster-sheet-chart-settings { background: #26292d; color: #e1e1e1; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
-.dark .lobster-sheet-chart-settings select option { background: #26292d; color: #e1e1e1; }
+.dark .lobster-sheet-chart-settings { background: var(--lobster-surface, #26292d); color: var(--lobster-text-primary, #e1e1e1); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.dark .lobster-sheet-chart-settings select option { background: var(--lobster-surface, #26292d); color: var(--lobster-text-primary, #e1e1e1); }
 
 /* ---- Univer surface, charts, validation prompts, and Add-to-chat pill ------------------------- */
 .lobster-sheet-mount { flex: 1; min-height: 0; position: relative; overflow: hidden; }
@@ -667,17 +663,17 @@
   padding: 4px 10px 4px 8px;
   border: 1px solid rgba(128, 128, 128, .28);
   border-radius: 999px;
-  background: var(--lobster-bg, #fff);
-  color: #1f2328;
+  background: var(--lobster-surface, #fff);
+  color: var(--lobster-text-primary, #1f2328);
   box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
-.lobster-sheet-chat-action:hover { background: #f3f5f8; }
-.dark .lobster-sheet-chat-action { background: #26292d; color: #e1e1e1; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
-.dark .lobster-sheet-chat-action:hover { background: #30343a; }
+.lobster-sheet-chat-action:hover { background: var(--lobster-surface-raised, #f3f5f8); }
+.dark .lobster-sheet-chat-action { background: var(--lobster-surface, #26292d); color: var(--lobster-text-primary, #e1e1e1); box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.dark .lobster-sheet-chat-action:hover { background: var(--lobster-surface-raised, #30343a); }
 /* The chat's selected-text icon is drawn faint; menus draw icons at full strength. */
 .lobster-sheet-chat-icon { display: inline-flex; flex-shrink: 0; width: 1em; height: 1em; }
 .lobster-sheet-chat-icon svg { width: 100%; height: 100%; }

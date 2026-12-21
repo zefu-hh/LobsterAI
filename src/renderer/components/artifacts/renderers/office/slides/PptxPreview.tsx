@@ -430,7 +430,7 @@ const LegacyPptxSubRenderer: React.FC<{ artifact: Artifact }> = ({ artifact }) =
         iframeDoc.open();
         iframeDoc.write(`<!DOCTYPE html><html><head><style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
-          html, body { width: 100%; min-height: 100%; background: #f3f4f6; }
+          html, body { width: 100%; min-height: 100%; background: transparent; }
           body { padding: 16px; overflow-y: auto; }
           #pptx-layout { width: 100%; min-height: 100px; }
           #pptx-thumbnails { display: none; }
@@ -764,7 +764,7 @@ const PptxHtmlFallback: React.FC<{ artifact: Artifact; data: ArrayBuffer }> = ({
       <div className="px-3 py-1.5 text-xs text-muted border-b border-border shrink-0">
         {t('artifactSlideCount').replace('{count}', String(slideHtmls.length))}
       </div>
-      <div className="flex-1 overflow-auto p-4 space-y-4 bg-[#f3f4f6]">
+      <div className="flex-1 overflow-auto p-4 space-y-4 bg-background">
         {slideHtmls.map((html, i) => (
           <div key={i} className="shadow-lg rounded overflow-hidden">
             <iframe

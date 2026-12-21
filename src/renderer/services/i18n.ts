@@ -1675,6 +1675,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     failedToSaveSettings: '保存设置失败',
 
     // 加载状态
+    bootSplashStatus: '正在启动 LuxAI…',
     loading: '加载中...',
 
     // 侧边栏
@@ -8387,6 +8388,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     failedToSaveSettings: 'Failed to save settings',
 
     // Loading State
+    bootSplashStatus: 'Starting LuxAI…',
     loading: 'Loading...',
 
     // Sidebar

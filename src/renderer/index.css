@@ -1,6 +1,7 @@
 /* Theme system: CSS variable definitions for all 12 themes */
 @import './theme/css/themes.css';
 @import './theme/css/base.css';
+@import './codeHighlight/theme.css';
 
 @tailwind base;
 @tailwind components;
