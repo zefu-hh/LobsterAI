@@ -7162,7 +7162,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     remoteResetIdentityAction: 'Regenerate local credentials',
     remoteResettingIdentity: 'Regenerating…',
     remoteResetIdentityModalTitle: 'Regenerate local sync credentials',
-    remoteResetIdentityModalIntro: 'LobsterAI will try lossless recovery first. If the original system encryption key can no longer be recovered, new local credentials will be created and cloud sync will be turned on:',
+    remoteResetIdentityModalIntro: 'LuxAI will try lossless recovery first. If the original system encryption key can no longer be recovered, new local credentials will be created and cloud sync will be turned on:',
     remoteResetIdentityModalPointPreserve: 'Local conversations, files, and custom Agents are preserved, with an automatic database backup created first.',
     remoteResetIdentityModalPointSync: 'Previously cloud-synced conversations become read-only history, while new tasks automatically sync to the cloud (phone remote access remains off until you turn it on).',
     remoteResetIdentityModalPointOldDevice: 'If an old offline entry for this computer still appears in your device list or phone app, you can remove it manually.',
