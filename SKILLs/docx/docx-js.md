@@ -89,8 +89,8 @@ const doc = new Document({
 });
 ```
 
-**Fonts for Chinese or mixed-language documents (LobsterAI):**
-- A plain `font: "Arial"` also names Arial as the East Asian font. Arial has no Chinese glyphs, so every Chinese character then falls back to whatever font the reader's app picks, and the same file looks different in Word, WPS and LobsterAI's editor.
+**Fonts for Chinese or mixed-language documents (LuxAI):**
+- A plain `font: "Arial"` also names Arial as the East Asian font. Arial has no Chinese glyphs, so every Chinese character then falls back to whatever font the reader's app picks, and the same file looks different in Word, WPS and LuxAI's editor.
 - Always set the East Asian font explicitly, in the default run and in every style that sets a font:
   ```javascript
   const bodyFont = { ascii: "Arial", hAnsi: "Arial", cs: "Arial", eastAsia: "Microsoft YaHei" };

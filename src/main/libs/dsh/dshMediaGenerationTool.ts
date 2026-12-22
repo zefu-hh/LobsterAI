@@ -36,7 +36,7 @@ const imageTool: DshHostToolDescriptor = {
       prompt: { type: 'string', description: 'Describe the requested image or edit.' },
       model: { type: 'string', description: 'The selected image model ID.' },
       imageOperation: { type: 'string', enum: [...Object.values(ImageProcessingOperation), REMOVE_WATERMARK_OPERATION], description: 'Process one existing image. Pick one operation. For a named third-party watermark (e.g. WorkBuddy), use erase_watermark and identify the mark and its location in the prompt. Matting returns a transparent PNG. remove_watermark is the legacy LuxAI watermark edit.' },
-      eraseTarget: { type: 'string', enum: [LOBSTERAI_WATERMARK_TARGET], description: 'With erase, try the free LuxAI template for LobsterAI or unspecified watermarks. A template mismatch uses the selected image-editing model at its normal price.' },
+      eraseTarget: { type: 'string', enum: [LOBSTERAI_WATERMARK_TARGET], description: 'With erase, try the free LuxAI template for LuxAI or unspecified watermarks. A template mismatch uses the selected image-editing model at its normal price.' },
       image: { type: 'string', description: 'Reference image file path or URL.' },
       images: { type: 'array', items: { type: 'string' }, description: 'Reference image file paths or URLs.' },
       size: { type: 'string' },
@@ -110,7 +110,7 @@ export function buildDshMediaTurnInstruction(
   const useVideo = video && selection.videoPreference !== MediaPreferenceMode.Off
     && (selection.mode === MediaSelectionMode.Video || selection.mode === MediaSelectionMode.Auto);
   const instructions = [
-    'For a LobsterAI or unspecified watermark, use erase with eraseTarget lobsterai_watermark. A match is free, even with image generation off. On template mismatch the desktop handles the model edit in the same call. For a known third-party mark such as WorkBuddy, use erase_watermark directly. Use the saved image if a link has expired. Track any returned task ID.',
+    'For a LuxAI or unspecified watermark, use erase with eraseTarget lobsterai_watermark. A match is free, even with image generation off. On template mismatch the desktop handles the model edit in the same call. For a known third-party mark such as WorkBuddy, use erase_watermark directly. Use the saved image if a link has expired. Track any returned task ID.',
     useImage ? `For an explicit request to generate or edit an image, use ${MediaGenerationTool.Image} with the locally configured image model ${JSON.stringify(image)}. Generation calls the configured provider directly with the user's own API key.`
       : `No image model is configured locally. Tell the user to add one in Settings > Model > Local media models before generating images. Do not use ${MediaGenerationTool.Image}.`,
     useVideo ? `For an explicit video generation request, use ${MediaGenerationTool.Video} with the locally configured video model ${JSON.stringify(video)}. List its capabilities before generation. A video task returns a task ID; poll it with action=status until it succeeds.`

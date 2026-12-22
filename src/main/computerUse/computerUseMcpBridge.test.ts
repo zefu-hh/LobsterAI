@@ -297,7 +297,7 @@ describe('Computer Use MCP bridge (macOS behavior)', () => {
 
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain('did not allow Computer Use to operate "Notes"');
-    expect(bridge.askRequests[0].questions?.[0].question).toBe('Allow LobsterAI to use "Notes"?');
+    expect(bridge.askRequests[0].questions?.[0].question).toBe('Allow LuxAI to use "Notes"?');
     expect(bridge.clientCalls().some(call => call.method === 'click')).toBe(false);
   });
 

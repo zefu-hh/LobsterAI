@@ -59,7 +59,7 @@ version: 2.9.0
 ### 编辑与其他制作路径
 
 1. **编辑已有 `.pptx`（改文字、样式、坐标、增删/排序页面、改备注、选区"改这里"）**
-   - **优先使用 LobsterAI 实时编辑工具 `ppt_read` + `ppt_edit`**（若工具未挂载，调用 `lobster_enable_tools({ capabilities: ["ppt"] })` 或已随本技能自动解锁）。
+   - **优先使用 LuxAI 实时编辑工具 `ppt_read` + `ppt_edit`**（若工具未挂载，调用 `lobster_enable_tools({ capabilities: ["ppt"] })` 或已随本技能自动解锁）。
    - 修改会在右侧编辑器实时生效、保留原有主题/动画/未改动元素并自动保存：
      1. 先调 `ppt_read({ path, slides? })` 获取 `revision`、各页内容形状 `shapeId`、图表系列和数据点（含类别、数值）及用户当前 `selection`。
      - 修订数据、摘要或说明时，默认读取全稿内容并保护版式；若也要求左图右结论，通过图表的 `textShapeIdsToRight` 核对右侧文字。已满足布局时在 `ppt_edit` 同样传 `preserveLayout: true`，原位更新指标卡。需修改格式、移动形状或增删页面时，读写显式传 `preserveLayout: false`；可按页读取完整坐标。对核实无关的同值引用，可在第一次批改时一并给出精确的 `keepReferences`。

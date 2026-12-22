@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Headless HTML slide visual preview & overflow checker for LobsterAI PPTX skill.
+ * Headless HTML slide visual preview & overflow checker for LuxAI PPTX skill.
  *
  * Uses Playwright (headless Chromium) + Sharp already bundled under SKILLs/pptx/node_modules.
  * Produces zero desktop windows, requires no LibreOffice/Keynote/WPS, and renders a

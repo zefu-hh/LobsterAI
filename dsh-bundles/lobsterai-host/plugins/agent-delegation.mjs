@@ -5,7 +5,7 @@
  * unified `subagent` tool (mirroring Claude Code's `Agent(subagent_type)` and
  * Codex's `spawn_agent(agent_type)`):
  * 1. When `agent_id` is passed (and !== `"self"`), routes to that configured
- *    LobsterAI specialist agent (with its own persona, long-term memory,
+ *    LuxAI specialist agent (with its own persona, long-term memory,
  *    skills, working directory, and model), binds `delegatedChildAgents` +
  *    persists via Electron Main's bridge for cold resume, and enforces remote
  *    allowlist authorization.
@@ -62,7 +62,7 @@ function isExistingDirectory(dirPath) {
 }
 
 /**
- * Collect LobsterAI agent IDs across the calling session and all its ancestors
+ * Collect LuxAI agent IDs across the calling session and all its ancestors
  * to block self-delegation and A -> B -> A cycles.
  */
 function collectAncestorAgentIds(ctx, state, agent) {
@@ -160,18 +160,18 @@ async function resolveTargetAgentModelOptions(ctx, targetAgent, signal) {
       try {
         await llm.resolveCallConfig({ provider, model }, signal);
         ctx.logger.warn(
-          `[LobsterAI:AgentDelegation] target agent "${targetAgent.id}" reasoningEffort "${effort}" rejected for ${provider}/${model}; retrying without reasoningEffort`,
+          `[LuxAI:AgentDelegation] target agent "${targetAgent.id}" reasoningEffort "${effort}" rejected for ${provider}/${model}; retrying without reasoningEffort`,
         );
         return { provider, model };
       } catch (fallbackErr) {
         ctx.logger.warn(
-          `[LobsterAI:AgentDelegation] target agent "${targetAgent.id}" model ${provider}/${model} unavailable; falling back to parent model: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)}`,
+          `[LuxAI:AgentDelegation] target agent "${targetAgent.id}" model ${provider}/${model} unavailable; falling back to parent model: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)}`,
         );
         return undefined;
       }
     }
     ctx.logger.warn(
-      `[LobsterAI:AgentDelegation] target agent "${targetAgent.id}" model ${provider}/${model} unavailable; falling back to parent model: ${error instanceof Error ? error.message : String(error)}`,
+      `[LuxAI:AgentDelegation] target agent "${targetAgent.id}" model ${provider}/${model} unavailable; falling back to parent model: ${error instanceof Error ? error.message : String(error)}`,
     );
     return undefined;
   }
@@ -221,7 +221,7 @@ export function apply(ctx) {
         resolvedCwd = targetAgent.workingDirectory.trim();
       } else {
         ctx.logger.warn(
-          `[LobsterAI:AgentDelegation] target agent "${targetAgent.id}" workingDirectory does not exist: "${targetAgent.workingDirectory}"; inheriting parent cwd`,
+          `[LuxAI:AgentDelegation] target agent "${targetAgent.id}" workingDirectory does not exist: "${targetAgent.workingDirectory}"; inheriting parent cwd`,
         );
       }
     }
@@ -275,7 +275,7 @@ export function apply(ctx) {
       } catch (error) {
         if (requireGuard || error?.message === 'SETTINGS_OPERATION_PENDING') throw error;
         ctx.logger.warn(
-          `[LobsterAI:AgentDelegation] failed to ${action} durable subagent binding for "${childId}": ${error instanceof Error ? error.message : String(error)}`,
+          `[LuxAI:AgentDelegation] failed to ${action} durable subagent binding for "${childId}": ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     };
@@ -469,7 +469,7 @@ export function apply(ctx) {
   const legacyDelegateTool = defineTool({
     name: DELEGATE_AGENT_TOOL_NAME,
     description:
-      'Delegate a self-contained task to another configured LobsterAI specialist agent '
+      'Delegate a self-contained task to another configured LuxAI specialist agent '
       + '(legacy alias for `subagent` with `agent_id`).',
     parameters: {
       agent_id: {
@@ -532,7 +532,7 @@ export function apply(ctx) {
   const listCollaboratorsTool = defineTool({
     name: LIST_COLLABORATORS_TOOL_NAME,
     description:
-      `List all configured LobsterAI specialist agents that this agent is allowed to delegate tasks to via \`${SUBAGENT_TOOL_NAME}\` (with \`agent_id\`).`,
+      `List all configured LuxAI specialist agents that this agent is allowed to delegate tasks to via \`${SUBAGENT_TOOL_NAME}\` (with \`agent_id\`).`,
     parameters: {},
     isConcurrencySafe: () => true,
     output: {

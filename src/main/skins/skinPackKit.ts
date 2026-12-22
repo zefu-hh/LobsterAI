@@ -22,7 +22,7 @@ const SKIN_CREATOR_SKILL_METADATA: KitSkillMetadata = {
 };
 
 const SKIN_PACK_STARTER_PROMPT = {
-  en: 'Create a custom AI skin for LuxAI using {primary and accent colors} as the palette, centered on {theme or character}, set in {scene and mood}, and designed for {use case or purpose}. Generate a coordinated backdrop, emblem, and interface colors from this idea, then apply them to LobsterAI.',
+  en: 'Create a custom AI skin for LuxAI using {primary and accent colors} as the palette, centered on {theme or character}, set in {scene and mood}, and designed for {use case or purpose}. Generate a coordinated backdrop, emblem, and interface colors from this idea, then apply them to LuxAI.',
   zh: '请为 LuxAI 创建一套以 {主色与辅助色} 为主色调、以 {主题或人物} 为视觉中心的 AI 皮肤；画面呈现 {场景与氛围}，并适合 {使用场景或用途}。请据此生成协调的背景、徽记和界面配色，并自动应用到 LuxAI。',
 };
 

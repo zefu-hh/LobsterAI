@@ -229,7 +229,7 @@ async function readSelfPid() {
     const pid = Number((await response.json())?.pid);
     return Number.isInteger(pid) && pid > 0 ? pid : null;
   } catch (error) {
-    console.error('[computer-use] could not read the LuxAI process id, matching LobsterAI by name only: '
+    console.error('[computer-use] could not read the LuxAI process id, matching LuxAI by name only: '
       + (error instanceof Error ? error.message : String(error)));
     return null;
   }
@@ -302,7 +302,7 @@ const STRINGS = {
   en: {
     title: 'Computer Use',
     subtitle: 'LuxAI wants to use an app on your computer',
-    question: (app) => 'Allow LobsterAI to use "' + app + '"?',
+    question: (app) => 'Allow LuxAI to use "' + app + '"?',
     allow: 'Allow',
     allowDescription: IS_MAC
       ? 'Lets LuxAI view and operate this app for this session. Steps that cannot run in the background briefly take over the mouse and keyboard. Press Esc to stop at any time.'
@@ -431,7 +431,7 @@ async function ensureAppApproved(appLabel, details = {}) {
     throw new Error('Computer Use is not allowed to control "' + displayName + '". Password managers, terminals, system authentication dialogs, and similar sensitive apps are blocked for safety.');
   }
   if (isSelfApp(label, details.pid)) {
-    throw new Error('Computer Use cannot operate LuxAI itself. Work with other apps, or ask the user to do this step in LobsterAI.');
+    throw new Error('Computer Use cannot operate LuxAI itself. Work with other apps, or ask the user to do this step in LuxAI.');
   }
   const keys = [appKey(label), bundleId ? appKey(bundleId) : ''].filter(Boolean);
   if (!keys.some(key => approvedApps.has(key))) {

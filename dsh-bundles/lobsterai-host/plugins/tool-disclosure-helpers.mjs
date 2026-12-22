@@ -1,5 +1,5 @@
 /**
- * Pure helpers for progressive on-demand disclosure of LobsterAI's built-in
+ * Pure helpers for progressive on-demand disclosure of LuxAI's built-in
  * heavy MCP tool groups (`computer-use`, `browser`, `word`, `excel`, `ppt`)
  * and scoped host tools (`html-render`, `skin-manage`), combined with
  * user-configured per-server MCP `toolFilter` denials and Goal-mode gating.
@@ -57,7 +57,7 @@ export const PROGRESSIVE_TOOL_GROUPS = Object.freeze([
     id: 'skin-manage',
     toolNames: ['lobsterai_skin_manage'],
     skills: ['skin-creator'],
-    label: 'LobsterAI 皮肤草稿创建、资源注册与应用',
+    label: 'LuxAI 皮肤草稿创建、资源注册与应用',
   },
 ]);
 

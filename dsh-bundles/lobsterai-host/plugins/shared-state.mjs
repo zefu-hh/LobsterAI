@@ -43,7 +43,7 @@ export function getHostState(ctx) {
       /** @type {string[]} */
       agentOrder: [],
       /**
-       * Durable child DSH session -> delegated LobsterAI target agent mapping
+       * Durable child DSH session -> delegated LuxAI target agent mapping
        * (`{ targetAgentId, parentDshSessionId?, rootCoworkSessionId?, workspaceDir? }`).
        * Kept separate from `sessionContexts` so cold resumes and follow-ups
        * always pick up the parent's latest `traceId` while keeping target persona/skills.
@@ -74,7 +74,7 @@ export function getHostState(ctx) {
        */
       mcpToolFilters: new Map(),
       /**
-       * Normalized DSH server names currently registered via LobsterAI `syncMcpServers`.
+       * Normalized DSH server names currently registered via LuxAI `syncMcpServers`.
        * @type {Set<string>}
        */
       mcpRegisteredServers: new Set(),
@@ -178,7 +178,7 @@ function findAncestorBoundContext(ctx, state, sessionId) {
 }
 
 /**
- * Resolve LobsterAI session context for a root session, a cross-agent delegated
+ * Resolve LuxAI session context for a root session, a cross-agent delegated
  * subagent (live or cold-resumed), or an ordinary same-agent native subagent.
  * An ordinary fork has its own Cowork context (`origin !== 'subagent'`).
  */
@@ -240,7 +240,7 @@ export function resolveSessionContext(ctx, state, sessionId) {
 
 /**
  * Resolve the active project working directory (`workspaceDir`) for a session,
- * preferring the bound LobsterAI session context and falling back to DSH's own
+ * preferring the bound LuxAI session context and falling back to DSH's own
  * session header `cwd`.
  */
 export function resolveSessionWorkspaceDir(ctx, state, sessionId, bound, agent) {
@@ -271,7 +271,7 @@ export function resolveSessionWorkspaceDir(ctx, state, sessionId, bound, agent) 
  */
 export async function callLobsterBridge(state, pathname, payload, signal) {
   if (!state.bridgeUrl) {
-    return { available: false, ok: false, error: 'LobsterAI host bridge URL is not configured' };
+    return { available: false, ok: false, error: 'LuxAI host bridge URL is not configured' };
   }
   const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   const url = `${state.bridgeUrl}${normalizedPath}`;
@@ -292,7 +292,7 @@ export async function callLobsterBridge(state, pathname, payload, signal) {
   try {
     body = await response.json();
   } catch {
-    return { available: true, ok: false, status: response.status, error: 'Incomplete LobsterAI bridge response' };
+    return { available: true, ok: false, status: response.status, error: 'Incomplete LuxAI bridge response' };
   }
   if (typeof body?.bridgeError === 'string') {
     return { available: true, ok: false, status: response.status, error: body.bridgeError };
@@ -300,7 +300,7 @@ export async function callLobsterBridge(state, pathname, payload, signal) {
   if (!response.ok) {
     const message = (body && typeof body === 'object' && typeof body.error === 'string')
       ? body.error
-      : `LobsterAI host bridge returned HTTP ${response.status}`;
+      : `LuxAI host bridge returned HTTP ${response.status}`;
     return { available: true, ok: false, status: response.status, error: message, data: body };
   }
   return { available: true, ok: true, status: response.status, data: body };

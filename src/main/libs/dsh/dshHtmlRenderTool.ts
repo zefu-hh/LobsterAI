@@ -215,7 +215,7 @@ const ITEM_SCHEMA = {
 export const dshHtmlRenderToolDescriptor: DshHostToolDescriptor = {
   name: DSH_HTML_RENDER_TOOL,
   description: [
-    'Render one or more local HTML/CSS files directly to pixel-exact PNG/JPEG images on disk using LobsterAI\'s built-in Chromium offscreen renderer (`deviceScaleFactor: 1`, silent, never disturbs visible browser tabs).',
+    'Render one or more local HTML/CSS files directly to pixel-exact PNG/JPEG images on disk using LuxAI\'s built-in Chromium offscreen renderer (`deviceScaleFactor: 1`, silent, never disturbs visible browser tabs).',
     'Prefer this tool for deterministic covers, graphic cards, long summary posters, and social post carousels (e.g. 1242x1656 3:4 or 1242x1242 1:1).',
     'Pass `items` with 1-20 render jobs per call.',
   ].join(' '),

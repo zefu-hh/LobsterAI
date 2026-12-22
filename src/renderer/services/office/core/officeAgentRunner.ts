@@ -24,7 +24,7 @@ export function agentSaveOutcome<TInfo extends OfficePackageInfo>(document: Offi
   if (saved || !state.inUse) return { saved };
   return {
     saved,
-    saveProblem: `The edits are in the LuxAI editor but not in the file yet: another program locks it, usually ${lockingApps} with the file open. Ask the user to close it there; LobsterAI then saves the edits automatically. Do not write this file with other tools meanwhile.`,
+    saveProblem: `The edits are in the LuxAI editor but not in the file yet: another program locks it, usually ${lockingApps} with the file open. Ask the user to close it there; LuxAI then saves the edits automatically. Do not write this file with other tools meanwhile.`,
   };
 }
 

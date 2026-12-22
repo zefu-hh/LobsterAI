@@ -1,11 +1,11 @@
 /**
  * @lobsterai/dsh-bundle — Persona & Scoped Skills Plugin
  *
- * 1. Injects LobsterAI's engine-independent workspace persona & memory files
+ * 1. Injects LuxAI's engine-independent workspace persona & memory files
  *    (`<workspacesDir>/<agentId>/{SOUL,IDENTITY,USER,MEMORY,AGENTS}.md`) via
  *    `ctx.systemPrompt.section(..., { interpolate: false })`, preventing any
  *    literal `{{...}}` in user Markdown from failing prompt interpolation.
- * 2. Registers a `ctx.skills` provider exposing LobsterAI's `<skillsDir>`
+ * 2. Registers a `ctx.skills` provider exposing LuxAI's `<skillsDir>`
  *    filtered by global `skills_state` policy and per-agent `allowedSkillIds`.
  */
 
@@ -102,7 +102,7 @@ export function apply(ctx) {
     order: -500,
     text: (assemblyCtx) => (
       isDefaultLobsterAgentPreset(resolveAssemblyAgentPresetId(ctx, assemblyCtx))
-        ? 'You are LobsterAI, a desktop AI assistant running on the LobsterAI DSH host.'
+        ? 'You are LuxAI, a desktop AI assistant running on the LuxAI DSH host.'
         : ''
     ),
   });
@@ -153,7 +153,7 @@ export function apply(ctx) {
       const install = 'For requests to install a local or attached skill into My Skills, use lobster_skill_install. Its inspect action reports this instance’s actual skill root and install performs desktop security review and registration.';
       const officeGuidance = bound && typeof bound.officeAgentPrompt === 'string' && bound.officeAgentPrompt.trim().length > 0
         ? bound.officeAgentPrompt.trim()
-        : 'When editing an existing `.docx`, `.xlsx`, or `.pptx` file, prefer LobsterAI\'s live in-place editor tools (`word_read`/`word_edit`, `excel_read`/`excel_edit`, `ppt_read`/`ppt_edit`; enable `word`/`excel`/`ppt` via `lobster_enable_tools` first if not yet visible) instead of rewriting the file with scripts.';
+        : 'When editing an existing `.docx`, `.xlsx`, or `.pptx` file, prefer LuxAI\'s live in-place editor tools (`word_read`/`word_edit`, `excel_read`/`excel_edit`, `ppt_read`/`ppt_edit`; enable `word`/`excel`/`ppt` via `lobster_enable_tools` first if not yet visible) instead of rewriting the file with scripts.';
       return [persona, memoryPolicy, AGENT_RULES_POLICY_PROMPT, webSearchGuidance, install, officeGuidance].filter(Boolean).join('\n\n');
     },
   });
@@ -242,7 +242,7 @@ export function apply(ctx) {
     },
   });
 
-  // 2. Register LobsterAI scoped skills provider into DSH's skill registry.
+  // 2. Register LuxAI scoped skills provider into DSH's skill registry.
   ctx.skills.registerProvider((control) => {
     state.invalidateSkills = () => control.invalidate();
     return {

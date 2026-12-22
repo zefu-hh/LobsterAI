@@ -1,13 +1,13 @@
 ---
 name: skin-creator
-description: Create and apply a LobsterAI visual skin from the user's style description or directly from an attached landscape image. Use only when the AI Skin Designer kit supplies the structured skin_pack workflow marker; do not use for ordinary theme or image requests.
+description: Create and apply a LuxAI visual skin from the user's style description or directly from an attached landscape image. Use only when the AI Skin Designer kit supplies the structured skin_pack workflow marker; do not use for ordinary theme or image requests.
 official: true
 version: 0.4.0
 ---
 
-# LobsterAI Skin Creator
+# LuxAI Skin Creator
 
-Create one complete LobsterAI visual skin from the user's visual direction or directly from an attached landscape image. The workflow supports two narrow routes:
+Create one complete LuxAI visual skin from the user's visual direction or directly from an attached landscape image. The workflow supports two narrow routes:
 
 - **AI-generated skin (default)**: generate one `workspace.backdrop` and one `home.emblem`, register both through `lobsterai_skin_manage`, then apply.
 - **Direct image reuse**: when the user attaches an image and explicitly asks to use the original image as-is without modifying or redrawing it (e.g. "原图", "不要修改原图", "1:1 复刻原图"), extract an accessible interface palette from the image, register the attached reference token directly into `workspace.backdrop` with zero image generation calls, skip `home.emblem` unless requested, and apply.
@@ -28,9 +28,9 @@ Read [references/asset-contract.md](references/asset-contract.md) before the fir
 - Register each successful asset immediately. Do not start the next generation until `lobsterai_skin_manage` confirms registration.
 - Register the saved file immediately. Retry only if generation fails or the desktop rejects the file for its slot. A stylistic difference or a provider watermark does not authorize another paid attempt. Never run image generations in parallel or switch backend silently.
 - Never write skin files, application configuration, CSS, or databases directly. Only `lobsterai_skin_manage` may register or apply a skin.
-- Do not choose or name a LobsterAI color theme. LobsterAI deterministically infers the presentation's preferred light or dark appearance from its validated palette and reuses the existing theme system when the completed skin is applied.
+- Do not choose or name a LuxAI color theme. LuxAI deterministically infers the presentation's preferred light or dark appearance from its validated palette and reuses the existing theme system when the completed skin is applied.
 - Do not create icons, sprite sheets, wallpapers for other views, custom fonts, arbitrary CSS, or layout changes in this MVP.
-- Do not add title-bar assets, title-bar content, home-layout changes, or component-position changes. LobsterAI may apply the validated palette to allow-listed application and conversation title-bar surfaces.
+- Do not add title-bar assets, title-bar content, home-layout changes, or component-position changes. LuxAI may apply the validated palette to allow-listed application and conversation title-bar surfaces.
 
 ## Workflow
 
@@ -133,7 +133,7 @@ Proceed only after registration succeeds.
 
 Generate exactly one square emblem using the same style bible, backend, and model. When the selected model supports reference images, use the registered backdrop source as a style reference; otherwise repeat the same style bible in the prompt. Use a stable filename hint such as `lobster-skin-emblem.png`.
 
-The emblem must not contain words or letters. Do not rely on transparency. Generate a full-bleed square tile whose background reaches all four canvas edges; LobsterAI owns the displayed corner radius. Do not bake an inset rounded card, white outer canvas, border, frame, or padding into the image.
+The emblem must not contain words or letters. Do not rely on transparency. Generate a full-bleed square tile whose background reaches all four canvas edges; LuxAI owns the displayed corner radius. Do not bake an inset rounded card, white outer canvas, border, frame, or padding into the image.
 
 After terminal success, register it:
 
@@ -160,7 +160,7 @@ Then call:
 ```
 
 Tell the user that the skin was applied and that backdrop clarity (`subtle` / `balanced` / `vivid`) can be adjusted or the skin removed in Appearance settings. When an original user image was applied directly, briefly note that the original image was used unmodified, displays most clearly on the Home screen, and keeps a protective readability wash in conversation views so messages remain legible. Avoid extra generation once the skin is ready.
-LobsterAI may automatically select a compatible light or dark color theme when applying the skin. Disabling or deleting the skin does not restore the previously selected color theme.
+LuxAI may automatically select a compatible light or dark color theme when applying the skin. Disabling or deleting the skin does not restore the previously selected color theme.
 
 ## Failure handling
 

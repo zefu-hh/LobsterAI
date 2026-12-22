@@ -1,7 +1,7 @@
 /**
  * @lobsterai/dsh-bundle — Native Host Tools Plugin
  *
- * Registers LobsterAI's native host capabilities directly onto DSH's
+ * Registers LuxAI's native host capabilities directly onto DSH's
  * `ctx.tools` registry (`defineTool`):
  * - Built-in Memory tools (`lobster_memory_search`, `lobster_memory_get`, `lobster_memory_save`)
  * - Dynamically synced host tools from Electron main via `/api/lobsterai/ops`
@@ -156,7 +156,7 @@ const BUILTIN_HOST_TOOL_SPECS = [
   },
   {
     name: 'lobster_schedule',
-    description: '管理 LobsterAI 定时任务（查看/创建/修改/启停/删除），仅在用户要求定时提醒或周期任务时调用。',
+    description: '管理 LuxAI 定时任务（查看/创建/修改/启停/删除），仅在用户要求定时提醒或周期任务时调用。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -194,7 +194,7 @@ function createBridgeTool(ctx, state, spec) {
   }
   return defineTool({
     name: toolName,
-    description: String(spec.description || `LobsterAI host tool: ${toolName}`),
+    description: String(spec.description || `LuxAI host tool: ${toolName}`),
     parameters: toDshParameterMap(spec.inputSchema),
     output: {
       schema: { type: 'json' },
@@ -257,7 +257,7 @@ function createBridgeTool(ctx, state, spec) {
       );
       if (!result.available) {
         throw new Error(
-          `Host tool "${toolName}" requires a live LobsterAI desktop bridge (${result.error})`,
+          `Host tool "${toolName}" requires a live LuxAI desktop bridge (${result.error})`,
         );
       }
       if (!result.ok) {
@@ -310,7 +310,7 @@ export function apply(ctx) {
         registered.push(toolName);
       } catch (error) {
         ctx.logger.warn(
-          `[LobsterAI:HostTools] skipped tool "${toolName}": ${error instanceof Error ? error.message : String(error)}`,
+          `[LuxAI:HostTools] skipped tool "${toolName}": ${error instanceof Error ? error.message : String(error)}`,
         );
         skipped.push(toolName);
       }

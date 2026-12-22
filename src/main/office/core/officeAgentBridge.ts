@@ -71,7 +71,7 @@ export class OfficeAgentBridge {
     if (!this.tools.has(tool)) return Promise.resolve(failure(`Unknown ${editorName} tool "${tool}".`));
     const contents = this.options.getContents();
     if (!contents || contents.isDestroyed()) {
-      return Promise.resolve(failure(`LobsterAI's main window is not open, so the ${editorName} editor is unavailable.`));
+      return Promise.resolve(failure(`LuxAI's main window is not open, so the ${editorName} editor is unavailable.`));
     }
     const requestId = randomUUID();
     return new Promise(resolve => {

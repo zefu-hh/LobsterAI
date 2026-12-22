@@ -645,7 +645,7 @@ export function discoverLobsterSkills(rootDirs, policy, allowedSkillIds, options
   const scannedRoots = new Set();
 
   const pushCandidate = (skillName, meta, skillDir, skillFile, invocation) => {
-    const description = (meta.description || meta.name || '').trim() || `LobsterAI skill: ${skillName}`;
+    const description = (meta.description || meta.name || '').trim() || `LuxAI skill: ${skillName}`;
     seen.add(skillName);
     candidates.push({
       name: skillName,

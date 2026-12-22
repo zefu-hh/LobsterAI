@@ -1951,7 +1951,7 @@ export function prepareLobsterRouteHeaders(profile, request, headers) {
     || !/^\/v1(?:\/[^/?#]+)?$/.test(profile.baseURL.slice(origin.length))
     || (target !== profile.baseURL && target !== origin)
     || new URL(target).origin !== origin) {
-    throw new Error('LobsterAI plan proxy route changed before dispatch');
+    throw new Error('LuxAI plan proxy route changed before dispatch');
   }
   return true;
 }

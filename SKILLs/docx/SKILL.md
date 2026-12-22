@@ -13,7 +13,7 @@ version: 2.0.0
 ## 一、任务路由（按场景选最简方案）
 
 1. **编辑已有 `.docx`（改文字、样式、段落、插表格、选区"修改这里"）**
-   - **优先使用 LobsterAI 实时编辑工具 `word_read` + `word_edit`**（若工具未挂载，调用 `lobster_enable_tools({ capabilities: ["word"] })` 或已随本技能自动解锁）。
+   - **优先使用 LuxAI 实时编辑工具 `word_read` + `word_edit`**（若工具未挂载，调用 `lobster_enable_tools({ capabilities: ["word"] })` 或已随本技能自动解锁）。
    - 修改会在右侧 Word 编辑器实时显示、保留未动部分的原格式并自动保存：
      1. 先调 `word_read({ path })` 获取 `revision`、各段落 `id`/`style`/`text`（表格单元格含 `table`/`row`/`cell`）及用户当前 `selection`。
      2. 再调 `word_edit({ path, expectedRevision, edits })`，支持 `replace_text`（保留局部 run 样式）、`set_text`、`insert_paragraph`（`anchor` 为段落 `id`/`"start"`/`"end"`，`\n` 分段，可设 `style`）、`delete_paragraph`、`format_text`、`format_paragraph`、`insert_table`。

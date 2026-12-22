@@ -137,8 +137,8 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: lobsterai
-        name: LobsterAI
-        description: LobsterAI 默认智能体配置
+        name: LuxAI
+        description: LuxAI 默认智能体配置
         order: 0
         plugins:
           - id: agent-instructions

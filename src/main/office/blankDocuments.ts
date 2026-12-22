@@ -98,7 +98,7 @@ export function buildBlankWordBytes(): Uint8Array {
       ['rId3', 'extended-properties', 'docProps/app.xml'],
     ]),
     'docProps/core.xml': `${XML_DECL}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"/>`,
-    'docProps/app.xml': `${XML_DECL}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>LobsterAI</Application></Properties>`,
+    'docProps/app.xml': `${XML_DECL}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>LuxAI</Application></Properties>`,
     'word/_rels/document.xml.rels': buildRels([
       ['rId1', 'styles', 'styles.xml'],
       ['rId2', 'fontTable', 'fontTable.xml'],

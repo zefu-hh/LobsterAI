@@ -5,11 +5,11 @@
  * serves DSH's native `web_search` tool across all model routes:
  *
  * 1. Personal DeepSeek official API key routes (`api.deepseek.com`, excluding
- *    LobsterAI plan provider `lobsterai-server` and third-party relays) try
+ *    LuxAI plan provider `lobsterai-server` and third-party relays) try
  *    DeepSeek native server-side Messages search (`web_search_20250305`) first
  *    using the in-memory API key from `lobster-model-bridge`, and fall back
- *    transparently to LobsterAI's in-app browser search on failure.
- * 2. All LobsterAI plan models (including plan DeepSeek) and all non-DeepSeek
+ *    transparently to LuxAI's in-app browser search on failure.
+ * 2. All LuxAI plan models (including plan DeepSeek) and all non-DeepSeek
  *    custom models route directly to Electron main's authenticated local bridge
  *    (`/dsh-bridge/web-search` -> `WebSearchHost`).
  * 3. Tool admission (`ready`) and execution honor both the global `web-search`
@@ -106,7 +106,7 @@ export function apply(ctx) {
         throw new WebError('Web search aborted', 'WEB_ABORTED', { cause: error });
       }
       throw new WebError(
-        `LobsterAI in-app web search bridge request failed: ${error instanceof Error ? error.message : String(error)}`,
+        `LuxAI in-app web search bridge request failed: ${error instanceof Error ? error.message : String(error)}`,
         'WEB_PROVIDER_ERROR',
         { cause: error },
       );
@@ -117,13 +117,13 @@ export function apply(ctx) {
     }
     if (!response.available) {
       throw new WebError(
-        response.error || 'LobsterAI in-app web search bridge is unavailable.',
+        response.error || 'LuxAI in-app web search bridge is unavailable.',
         'WEB_PROVIDER_UNAVAILABLE',
       );
     }
     if (!response.ok) {
       throw new WebError(
-        response.error || 'LobsterAI in-app web search failed.',
+        response.error || 'LuxAI in-app web search failed.',
         'WEB_PROVIDER_ERROR',
       );
     }
@@ -141,11 +141,11 @@ export function apply(ctx) {
   const disposeProvider = ctx.web.registerSearchProvider({
     id: LOBSTER_WEB_SEARCH_PROVIDER_ID,
     title: {
-      en: 'LobsterAI Web Search',
-      zh: 'LobsterAI 联网搜索',
+      en: 'LuxAI Web Search',
+      zh: 'LuxAI 联网搜索',
     },
     description: {
-      en: 'Uses DeepSeek native search for personal official DeepSeek API keys (with automatic fallback) and LobsterAI in-app browser search for all other models.',
+      en: 'Uses DeepSeek native search for personal official DeepSeek API keys (with automatic fallback) and LuxAI in-app browser search for all other models.',
       zh: '个人官方 DeepSeek API Key 优先走 DeepSeek 原生搜索（失败自动回退），套餐及其他模型直接走内置浏览器搜索。',
     },
     // Always remain selectable in ctx.web so `ready()` cleanly controls tool
@@ -173,7 +173,7 @@ export function apply(ctx) {
       const { initiator, bound } = resolveCurrentBoundContext();
       if (!isWebSearchEnabledByPolicy(state.skillsPolicy, bound?.allowedSkillIds)) {
         throw new WebError(
-          'web_search is disabled by LobsterAI web-search skill policy.',
+          'web_search is disabled by LuxAI web-search skill policy.',
           'WEB_PROVIDER_UNAVAILABLE',
         );
       }
@@ -227,7 +227,7 @@ export function apply(ctx) {
             }
             nativeFailure = error;
             ctx.logger.warn(
-              `[LobsterAI:WebSearch] DeepSeek native search failed for "${String(llmProvider)}", falling back to in-app browser search: ${error instanceof Error ? error.message : String(error)}`,
+              `[LuxAI:WebSearch] DeepSeek native search failed for "${String(llmProvider)}", falling back to in-app browser search: ${error instanceof Error ? error.message : String(error)}`,
             );
           }
         }
@@ -235,7 +235,7 @@ export function apply(ctx) {
 
       if (!canUseBrowser) {
         throw new WebError(
-          'LobsterAI web search is not available for the active model route.',
+          'LuxAI web search is not available for the active model route.',
           'WEB_PROVIDER_UNAVAILABLE',
         );
       }

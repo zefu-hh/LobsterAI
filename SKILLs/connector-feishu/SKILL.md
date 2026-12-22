@@ -9,4 +9,4 @@ homepage: https://github.com/larksuite/cli
 
 先查对应命令的 --help 或 schema，按用户授权选择用户身份。auth status --verify --json 检查用户授权。
 
-使用前确认目标工作区、仓库或组织。只有用户要求发送、修改或删除时才执行相应写操作。凭据由官方 CLI 管理，避免读取或输出 Token。授权到期时，引导用户回到 LobsterAI 的飞书连接器重新连接。
+使用前确认目标工作区、仓库或组织。只有用户要求发送、修改或删除时才执行相应写操作。凭据由官方 CLI 管理，避免读取或输出 Token。授权到期时，引导用户回到 LuxAI 的飞书连接器重新连接。

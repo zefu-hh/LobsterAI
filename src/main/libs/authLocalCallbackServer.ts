@@ -46,13 +46,13 @@ const renderCallbackHtmlWithRedirect = (
     ? `<script>setTimeout(function(){ window.location.replace(${JSON.stringify(redirectUrl)}); }, 900);</script>`
     : '';
   const redirectHint = redirectUrl
-    ? '<p class="hint">页面将自动返回 LobsterAI 登录页。</p>'
+    ? '<p class="hint">页面将自动返回 LuxAI 登录页。</p>'
     : '';
   const redirectAction = redirectUrl
     ? `<a class="action" href="${escapeHtml(redirectUrl)}">立即返回</a>`
     : '';
   return `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>LobsterAI 登录</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>LuxAI 登录</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f7f7f4; color: #14120b; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
   .card { background: #fff; border: 1px solid rgba(20,18,11,.08); border-radius: 10px; padding: 30px 34px; max-width: 420px; box-shadow: 0 18px 50px rgba(20,18,11,.08); }

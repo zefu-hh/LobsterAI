@@ -13,7 +13,7 @@ version: 2.0.0
 ## 一、任务路由（按场景选最简方案）
 
 1. **编辑已有 `.xlsx`（改数据、写公式、调样式/列宽/行高、合并单元格、增删行列/工作表、冻结窗格、选区"修改这里"）**
-   - **优先使用 LobsterAI 实时编辑工具 `excel_read` + `excel_edit`**（若工具未挂载，调用 `lobster_enable_tools({ capabilities: ["excel"] })` 或已随本技能自动解锁）。
+   - **优先使用 LuxAI 实时编辑工具 `excel_read` + `excel_edit`**（若工具未挂载，调用 `lobster_enable_tools({ capabilities: ["excel"] })` 或已随本技能自动解锁）。
    - 修改会在右侧表格编辑器实时生效、**自动重算所有公式**、保留未改动部分的格式/图表/数据验证并自动保存：
      1. 先调 `excel_read({ path, sheet?, range? })` 获取 `revision`、工作表使用范围、单元格值/公式、合并区域与用户当前 `selection`。
      2. 再调 `excel_edit({ path, expectedRevision, edits })`，支持 `set_values`（以 `=` 开头即公式）、`set_formula`（自动相对引用填充区域）、`clear`、`format`、`set_column_width`、`set_row_height`、`merge`/`unmerge`、`insert_rows`/`delete_rows`、`insert_columns`/`delete_columns`、`add_sheet`/`rename_sheet`/`delete_sheet`/`move_sheet`/`hide_sheet`/`show_sheet`、`freeze`、`set_tab_color`。
@@ -48,7 +48,7 @@ version: 2.0.0
    - 保存后用 `openpyxl.load_workbook(path, data_only=False)` 重新打开，核对工作表清单、关键行列范围、公式文本与引用是否正确（注意 Excel 行号从 1 开始、列字母无偏移）。
 2. **公式重算与缓存值刷新（按环境优雅处理）**：
    - `openpyxl` 写入的公式默认不含缓存计算值：
-     - 若工作簿已通过 LobsterAI 右侧编辑器（`excel_read` / `excel_edit`）打开或编辑，编辑器会自动重算。
+     - 若工作簿已通过 LuxAI 右侧编辑器（`excel_read` / `excel_edit`）打开或编辑，编辑器会自动重算。
      - 若本机存在可用的无头 LibreOffice，可运行 `python "<skill_dir>/recalc.py" <文件.xlsx> 30` 检查返回 JSON 中的 `status` 与 `error_summary`，发现错误及时修复。
      - 若 `recalc.py` 提示无可用 LibreOffice 或超时，**立即停止重试，不要寻找其他桌面软件**；核对公式逻辑无误后交付，并在回复中如实说明「公式语法与数据结构已校验，缓存值将在打开表格时自动计算」。
 3. **绝对红线（严禁弹窗）**：
