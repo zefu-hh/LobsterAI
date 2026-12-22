@@ -93,7 +93,14 @@ import { shouldShowAppUpdateNotice } from './components/update/appUpdateNoticeSt
 import { resolveWhatsNewInfo } from './components/update/appUpdateStageModel';
 import AppUpdateWhatsNewDialog from './components/update/AppUpdateWhatsNewDialog';
 import WindowsAppTitleBar from './components/window/WindowsAppTitleBar';
-import { defaultConfig, getProviderDisplayName, isCustomProvider, ShortcutAction } from './config';
+import {
+  defaultConfig,
+  extractProviderHost,
+  getProviderDisplayName,
+  isCustomProvider,
+  isUnnamedCustomProvider,
+  ShortcutAction,
+} from './config';
 import { selectIsEnterpriseAccount } from './features/enterpriseAccount/selectors';
 import { SkinProvider } from './providers/SkinProvider';
 import { agentService } from './services/agent';
@@ -1481,16 +1488,22 @@ const App: React.FC = () => {
         name: string;
         provider?: string;
         providerKey?: string;
+        providerHost?: string;
+        isUnnamedCustomProvider?: boolean;
         openClawProviderId?: string;
         supportsImage?: boolean;
         supportsThinking?: boolean;
         thinkingConfig?: import('../shared/providers').ModelThinkingConfig;
         requestCapabilities?: import('../shared/providers').LobsterAIRequestCapability[];
+        contextWindow?: number;
+        maxTokens?: number;
       }[] = [];
       Object.entries(config.providers).forEach(([providerName, providerConfig]) => {
         if (providerConfig.enabled && providerConfig.models) {
           const openClawProviderId = ProviderRegistry.getOpenClawProviderIdForConfig(providerName, providerConfig);
           const customProvider = isCustomProvider(providerName);
+          const providerHost = extractProviderHost(providerConfig.oauthBaseUrl || providerConfig.baseUrl);
+          const unnamedCustomProvider = isUnnamedCustomProvider(providerName, providerConfig);
           providerConfig.models.forEach((model) => {
             const thinkingConfig = model.thinkingConfig
               ?? (customProvider && model.supportsThinking
@@ -1501,6 +1514,8 @@ const App: React.FC = () => {
               name: model.name,
               provider: getProviderDisplayName(providerName, providerConfig),
               providerKey: providerName,
+              ...(providerHost ? { providerHost } : {}),
+              ...(unnamedCustomProvider ? { isUnnamedCustomProvider: true } : {}),
               openClawProviderId,
               supportsImage: model.supportsImage ?? false,
               supportsThinking: model.supportsThinking === true,
@@ -1510,6 +1525,8 @@ const App: React.FC = () => {
                 : thinkingConfig
                   ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
                   : {}),
+              ...(model.contextWindow !== undefined ? { contextWindow: model.contextWindow } : {}),
+              ...(model.maxTokens !== undefined ? { maxTokens: model.maxTokens } : {}),
             });
           });
         }

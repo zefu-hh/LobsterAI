@@ -7,7 +7,12 @@ import {
   ProviderName,
 } from '@shared/providers';
 
-import { getProviderDisplayName, isCustomProvider } from '../../config';
+import {
+  extractProviderHost,
+  getProviderDisplayName,
+  isCustomProvider,
+  isUnnamedCustomProvider,
+} from '../../config';
 import {
   getEffectiveApiFormat,
   getOpenClawProviderIdForConfig,
@@ -24,11 +29,15 @@ export interface AvailableModelEntry {
   name: string;
   provider?: string;
   providerKey?: string;
+  providerHost?: string;
+  isUnnamedCustomProvider?: boolean;
   openClawProviderId?: string;
   supportsImage?: boolean;
   supportsThinking?: boolean;
   thinkingConfig?: ModelThinkingConfig;
   requestCapabilities?: LobsterAIRequestCapability[];
+  contextWindow?: number;
+  maxTokens?: number;
 }
 
 export const normalizeProvidersForSettingsSave = (providers: ProvidersConfig): ProvidersConfig => (
@@ -70,6 +79,8 @@ export const buildAvailableModelsFromProviders = (
     if (config.enabled && config.models) {
       const openClawProviderId = getOpenClawProviderIdForConfig(providerName, config);
       const customProvider = isCustomProvider(providerName);
+      const providerHost = extractProviderHost(config.oauthBaseUrl || config.baseUrl);
+      const unnamedCustomProvider = isUnnamedCustomProvider(providerName, config);
       config.models.forEach((model) => {
         const thinkingConfig = model.thinkingConfig
           ?? (customProvider && model.supportsThinking
@@ -80,6 +91,8 @@ export const buildAvailableModelsFromProviders = (
           name: model.name,
           provider: getProviderDisplayName(providerName, config),
           providerKey: providerName,
+          ...(providerHost ? { providerHost } : {}),
+          ...(unnamedCustomProvider ? { isUnnamedCustomProvider: true } : {}),
           openClawProviderId,
           supportsImage: resolveModelSupportsImageForProvider(providerName, model),
           supportsThinking: model.supportsThinking === true,
@@ -89,6 +102,8 @@ export const buildAvailableModelsFromProviders = (
             : thinkingConfig
               ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
               : {}),
+          ...(model.contextWindow !== undefined ? { contextWindow: model.contextWindow } : {}),
+          ...(model.maxTokens !== undefined ? { maxTokens: model.maxTokens } : {}),
         });
       });
     }

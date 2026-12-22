@@ -8,7 +8,12 @@ import {
   ProviderName,
   ProviderRegistry,
 } from '../../shared/providers';
-import { getProviderDisplayName, isCustomProvider } from '../config';
+import {
+  extractProviderHost,
+  getProviderDisplayName,
+  isCustomProvider,
+  isUnnamedCustomProvider,
+} from '../config';
 import { store } from '../store';
 import { setAvailableModels, setDefaultSelectedModel } from '../store/slices/modelSlice';
 import type { ApiConfig } from './api';
@@ -21,11 +26,15 @@ export interface ProviderModelOption {
   name: string;
   provider?: string;
   providerKey?: string;
+  providerHost?: string;
+  isUnnamedCustomProvider?: boolean;
   openClawProviderId?: string;
   supportsImage?: boolean;
   supportsThinking?: boolean;
   thinkingConfig?: ModelThinkingConfig;
   requestCapabilities?: LobsterAIRequestCapability[];
+  contextWindow?: number;
+  maxTokens?: number;
 }
 
 /**
@@ -48,6 +57,8 @@ export function applyAppConfigToStore(log?: (label: string) => void): ProviderMo
       if (providerConfig.enabled && providerConfig.models) {
         const openClawProviderId = ProviderRegistry.getOpenClawProviderIdForConfig(providerName, providerConfig);
         const customProvider = isCustomProvider(providerName);
+        const providerHost = extractProviderHost(providerConfig.oauthBaseUrl || providerConfig.baseUrl);
+        const unnamedCustomProvider = isUnnamedCustomProvider(providerName, providerConfig);
         if (providerName === ProviderName.Minimax && providerConfig.authType === ProviderAuthType.OAuth) {
           log?.('MiniMax OAuth provider resolved to OpenClaw minimax-portal');
         }
@@ -61,6 +72,8 @@ export function applyAppConfigToStore(log?: (label: string) => void): ProviderMo
             name: model.name,
             provider: getProviderDisplayName(providerName, providerConfig),
             providerKey: providerName,
+            ...(providerHost ? { providerHost } : {}),
+            ...(unnamedCustomProvider ? { isUnnamedCustomProvider: true } : {}),
             openClawProviderId,
             supportsImage: model.supportsImage ?? false,
             supportsThinking: model.supportsThinking === true,
@@ -70,6 +83,8 @@ export function applyAppConfigToStore(log?: (label: string) => void): ProviderMo
               : thinkingConfig
                 ? { requestCapabilities: [LobsterAIRequestCapability.OptionsV1] }
                 : {}),
+            ...(model.contextWindow !== undefined ? { contextWindow: model.contextWindow } : {}),
+            ...(model.maxTokens !== undefined ? { maxTokens: model.maxTokens } : {}),
           });
         });
       }

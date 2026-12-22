@@ -4664,6 +4664,7 @@ const Settings: React.FC<SettingsProps> = ({
             showCloudSync={showCloudSync}
             onLogin={onShowLogin}
             loginAllowed={enterpriseConfig?.ui?.login !== 'hide'}
+            onOpenDeviceManagement={() => setActiveTab(SettingsTabId.RemoteDevices)}
             tempStorageUsageBytes={tempStorageUsageBytes}
             tempStorageCleanableBytes={tempStorageCleanableBytes}
             tempStorageCleanResult={tempStorageCleanResult}

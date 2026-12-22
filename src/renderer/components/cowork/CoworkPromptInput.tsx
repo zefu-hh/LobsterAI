@@ -256,6 +256,7 @@ import {
   resolvePromptHistoryStep,
 } from './promptHistory';
 import PromptSnowEffect from './PromptSnowEffect';
+import { RecoveredSteers } from './RecoveredSteers';
 import { buildSelectedKitContextPrompt } from './selectedKitContextPrompt';
 import { buildSelectedSkillRoutingPrompt } from './selectedSkillRoutingPrompt';
 import { updateSelectedTextSnippetComment } from './selectedTextPresentation';
@@ -4405,6 +4406,8 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       {!isLarge && compactAttachmentPreview}
       {!isLarge && selectedTextSnippetPreview}
       {!isLarge && browserAnnotationPreview}
+      {isRealSession && sessionId && !remoteManaged && <RecoveredSteers key={`${authAccountGeneration}:${sessionId}`}
+        sessionId={sessionId} disabled={disabled || sessionModelBusy || submitDisabled || modelChangePending} />}
       {!isLarge && steerPreview}
       {stopPhase && (
         <div

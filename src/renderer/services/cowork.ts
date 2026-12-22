@@ -517,6 +517,9 @@ class CoworkService {
       if (submissionId) store.dispatch(setFollowUpPhase({ sessionId, submissionId, phase: FollowUpPhase.Accepted }));
     });
     if (acceptedCleanup) this.streamListenerCleanups.push(acceptedCleanup);
+    const recoveredCleanup = cowork.onRecoveredSteersChanged?.((sessionId, ids = []) =>
+      this.queuedFollowUpCoordinator.handleRecoveredSteers(sessionId, ids));
+    if (recoveredCleanup) this.streamListenerCleanups.push(recoveredCleanup);
 
     // Message update listener (for streaming content updates)
     const messageUpdateCleanup = cowork.onStreamMessageUpdate(({ sessionId, messageId, content, metadata }) => {
@@ -561,6 +564,8 @@ class CoworkService {
       }
       store.dispatch(updateSessionStatus({ sessionId, status }));
       this.setCurrentSessionStreaming(sessionId, status === 'running', `stream_status_${status}`);
+      if (status !== CoworkSessionStatusValue.Running && coworkState.currentSession?.id === sessionId
+        && coworkState.currentSession.historyRecoveryToken) void this.refreshSessionRecoveryTokens(sessionId);
       if (status === CoworkSessionStatusValue.Running) {
         this.queuedFollowUpCoordinator.handleSessionRunning(sessionId, previousStatus !== CoworkSessionStatusValue.Running);
       } else if (status === CoworkSessionStatusValue.Completed) {
@@ -2192,15 +2197,17 @@ class CoworkService {
     return result;
   }
 
-  private async refreshSessionRecoveryTokens(sessionId: string): Promise<void> {
+  async refreshSessionRecoveryTokens(sessionId: string, awaitRecovery = false): Promise<void> {
     const cowork = window.electron?.cowork;
     if (!cowork?.getSession) return;
     try {
-      const result = await accountBoundRequest(() => cowork.getSession(sessionId));
+      const result = await accountBoundRequest(() => awaitRecovery
+        ? cowork.getSession(sessionId, { awaitRecovery: true }) : cowork.getSession(sessionId));
       if (!result.success || !result.session) return;
       if (store.getState().cowork.currentSession?.id !== sessionId) return;
       store.dispatch(updateCurrentSessionRecoveryTokens({
         sessionId,
+        readOnlyHistory: result.session.readOnlyHistory,
         legacyContinuationToken: result.session.legacyContinuationToken,
         historyRecoveryToken: result.session.historyRecoveryToken,
       }));

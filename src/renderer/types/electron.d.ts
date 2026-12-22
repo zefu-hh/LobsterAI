@@ -144,7 +144,7 @@ import type {
   CoworkSideChatStreamPermissionResolvedEvent,
   CoworkSideChatStreamStatusEvent,
 } from '../../shared/cowork/sideChat';
-import type { CoworkSteerRequest, CoworkSteerResponse } from '../../shared/cowork/steer';
+import type { CoworkSteerRequest, CoworkSteerResponse, RecoveredSteer } from '../../shared/cowork/steer';
 import type {
   DataMigrationBackupResult,
   DataMigrationLastRestoreResponse,
@@ -328,6 +328,7 @@ interface ShellActionResponse {
 
 // Cowork types for IPC
 interface CoworkSession {
+  readOnlyHistory?: boolean;
   legacyContinuationToken?: string;
   historyRecoveryToken?: string;
   id: string;
@@ -1320,6 +1321,10 @@ interface IElectronAPI {
       title: string;
     }) => Promise<{ success: boolean; error?: string }>;
     continueLegacySession: (id: string, token: string) => Promise<{ success: boolean; error?: string }>;
+    listRecoveredSteers: (sessionId: string) => Promise<RecoveredSteer[]>;
+    prepareRecoveredSteer: (sessionId: string, id: string) => Promise<CoworkStagedAttachmentInput[]>;
+    deleteRecoveredSteer: (sessionId: string, id: string) => Promise<void>;
+    onRecoveredSteersChanged: (callback: (id: string, clientIds: string[]) => void) => () => void;
     createFromHistory: (id: string, token: string) => Promise<{ success: boolean; session?: CoworkSession; error?: string }>;
     forkSession: (options: {
       sessionId: string;
@@ -1328,6 +1333,7 @@ interface IElectronAPI {
     }) => Promise<{ success: boolean; session?: CoworkSession; error?: string }>;
     getSession: (
       sessionId: string,
+      options?: { awaitRecovery?: boolean },
     ) => Promise<{ success: boolean; session?: CoworkSession; error?: string }>;
     markSessionViewed: (
       sessionId: string,

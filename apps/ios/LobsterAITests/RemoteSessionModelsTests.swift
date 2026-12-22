@@ -1,4 +1,5 @@
 import AVFoundation
+import QuickLook
 import XCTest
 
 final class RemoteSessionModelsTests: XCTestCase {
@@ -573,6 +574,23 @@ final class RemoteSessionModelsTests: XCTestCase {
         let layout = RemoteResponseLayout.processPresentation(in: [section], isInProgress: false, tools: [])
         XCTAssertTrue(layout.folded.isEmpty)
         XCTAssertEqual(layout.visible.count, 1)
+    }
+
+    func testToolPreviewsNeverSplitActivityOrBecomeTheAnswer() throws {
+        let items = try JSONDecoder().decode([RemoteMessageItem].self, from: Data("""
+        [
+          {"messageId":"read","ordinal":"1","revision":"1","role":"tool","status":"complete","createdAt":"","blocks":[{"type":"tool_input","toolCallId":"read"}],"contentState":"complete","preview":""},
+          {"messageId":"output","ordinal":"2","revision":"1","role":"tool","status":"complete","createdAt":"","blocks":[],"contentState":"desktop_only","preview":"<path>filler.txt</path>"},
+          {"messageId":"empty","ordinal":"3","revision":"1","role":"tool","status":"complete","createdAt":"","blocks":[],"contentState":"complete","preview":"raw output"},
+          {"messageId":"answer","ordinal":"4","revision":"1","role":"assistant","status":"complete","createdAt":"","blocks":[],"contentState":"desktop_only","preview":"Final answer"}
+        ]
+        """.utf8))
+        let sections = RemoteResponseLayout.sections(items)
+        XCTAssertEqual(sections.count, 2)
+        XCTAssertEqual(sections.first?.blocks.first?.messageId, "read")
+        let layout = RemoteResponseLayout.processPresentation(in: sections, isInProgress: false, tools: [])
+        XCTAssertEqual(layout.folded.count, 1)
+        XCTAssertEqual(layout.visible.compactMap { $0.message?.id }, ["answer"])
     }
 
     func testFailedTurnEndingAtToolFoldsPreviewAndCommentaryBeforeStatusNotice() throws {
@@ -4064,6 +4082,41 @@ final class RemoteSessionModelsTests: XCTestCase {
         XCTAssertFalse(allowed(approval: missing))
     }
 
+    func testWorkspaceTempWritePreviewAllowsOnlyDesktopAuthorizedDecisions() throws {
+        let target = #"C:\Users\demo\project\.dsh-temp\pomodoro-qa\cdp-smoke.cjs"#
+        let preview = String(repeating: "// timer smoke test\n", count: 180)
+            + "…（共 12000 字符，完整内容请在电脑查看）"
+        let summary = "仅本次允许放宽沙箱限制，创建或覆盖以下文件。\n\(target)\n\n\(preview)"
+        let idle = try Self.approval(
+            resolution: #"{"phase":"idle","source":null,"confirmedDecision":null,"confirmedAt":null}"#
+        )
+        let now = try XCTUnwrap(RemoteCommandDate.date("2026-09-17T06:00:00.000Z"))
+        func canRespond(remote: Bool = true, local: Bool = false, truncated: Bool = false) -> Bool {
+            let approval = RemoteApproval(
+                approvalId: idle.approvalId, runId: idle.runId, approvalVersion: idle.approvalVersion,
+                title: "确认写入文件", summary: summary, operationDigest: idle.operationDigest,
+                remoteAllowed: remote, requiresLocalAction: local, expiresAt: idle.expiresAt,
+                status: idle.status, resolvedAt: nil, summaryTruncated: truncated, resolution: idle.resolution
+            )
+            if remote && !local && !truncated {
+                let card = RemoteApprovalPresentation.build(approval: approval)
+                XCTAssertTrue(card.isSandboxEscalation)
+                XCTAssertEqual(card.metadataItems.first?.value, target)
+                XCTAssertEqual(card.command, preview)
+            }
+            return RemoteApprovalControlPolicy.canRespond(
+                to: approval, serverCapabilities: ["approval_dual_control_v1"],
+                desktopCapabilities: ["approval_dual_control_v1", "approval.respond"],
+                sessionControlEnabled: true, remoteApprovalEnabled: true, deviceReadyForControl: true,
+                currentRunId: idle.runId, hasPendingLocalCommand: false, now: now
+            )
+        }
+        XCTAssertTrue(canRespond())
+        XCTAssertFalse(canRespond(remote: false))
+        XCTAssertFalse(canRespond(local: true))
+        XCTAssertFalse(canRespond(truncated: true))
+    }
+
     func testPendingApprovalHidesOnceOwningRunEndsOrIsReplaced() throws {
         let unknown = try Self.approval(
             resolution: "{\"phase\":\"unknown\",\"source\":null,\"confirmedDecision\":null,\"confirmedAt\":null}"
@@ -5841,6 +5894,16 @@ final class RemoteSessionModelsTests: XCTestCase {
         let splitEntries = split.conversationEntries
         XCTAssertEqual(splitEntries.count, 4)
         XCTAssertEqual(split.turnInterval(forResponseAt: 3, in: splitEntries)?.duration, 12)
+    }
+
+    @MainActor
+    func testQuickLookUsesArtifactTitle() {
+        let url = URL(fileURLWithPath: "/tmp/content.pptx")
+        let title = "AI发展：三次跃迁与下一个十年.pptx"
+        let source = RemoteQuickLookPreview(url: url, title: title).makeCoordinator()
+        let item = source.previewController(QLPreviewController(), previewItemAt: 0)
+        XCTAssertEqual(item.previewItemURL, url)
+        XCTAssertEqual(item.previewItemTitle ?? nil, title)
     }
 
     func testPPTXPreviewRequiresMatchingLocalPresentation() {

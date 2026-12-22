@@ -1146,33 +1146,6 @@ struct RemoteDeleteSessionDialog: View {
     }
 }
 
-/// Modal progress stays over the current detail and never changes the conversation layout.
-struct RemoteSessionDeletionLoadingView: View {
-    var body: some View {
-        ZStack {
-            LobsterTheme.Colors.overlay
-                .ignoresSafeArea()
-                .contentShape(Rectangle())
-                .onTapGesture { }
-            VStack(spacing: 16) {
-                LobsterActivityIndicator()
-                    .accessibilityHidden(true)
-                Text(L10n.source("任务正在删除"))
-                    .lobsterFont(.secondaryBody)
-                    .foregroundColor(LobsterTheme.Colors.primaryText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(24)
-            .lobsterModalSurface(cornerRadius: 16)
-            .padding(.horizontal, 32)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isModal)
-        .accessibilityIdentifier("session-deletion-loading")
-    }
-}
-
 struct RemoteWorkspaceSessionView: View {
     @ObservedObject var viewModel: RemoteSessionsViewModel
     let session: RemoteSessionSummary
@@ -1365,7 +1338,10 @@ private struct RemoteConversationDetail: View {
                     // Let List render beneath its top safe-area inset so the material
                     // samples scrolling messages instead of an already-clipped canvas.
                     .lobsterTopBar(obscuresContent: true) {
-                        self.header.zIndex(1)
+                        VStack(spacing: 0) {
+                            self.header.zIndex(1)
+                            MobileTopBanner()
+                        }
                     }
                 if !duo {
                     self.inlineInteractionDock
@@ -5312,29 +5288,6 @@ struct RemoteArtifactActivityView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-struct RemoteQuickLookPreview: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeCoordinator() -> Coordinator { Coordinator(url: url) }
-
-    func makeUIViewController(context: Context) -> QLPreviewController {
-        let controller = QLPreviewController()
-        controller.dataSource = context.coordinator
-        return controller
-    }
-
-    func updateUIViewController(_ controller: QLPreviewController, context: Context) {}
-
-    final class Coordinator: NSObject, QLPreviewControllerDataSource {
-        let url: URL
-        init(url: URL) { self.url = url }
-        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-        func previewController(
-            _ controller: QLPreviewController, previewItemAt index: Int
-        ) -> QLPreviewItem { url as NSURL }
-    }
 }
 
 private enum RemoteConversationEntry: Identifiable {
