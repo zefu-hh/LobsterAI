@@ -44,6 +44,7 @@ describe('decision model config', () => {
       apiKey: '  sk-or-legacy  ',
     })).toEqual({
       enabled: true,
+      approvalAutoAllow: false,
       provider: DecisionModelProvider.OpenRouter,
       endpoint: '',
       model: DEFAULT_DECISION_MODEL_IDS[DecisionModelProvider.OpenRouter],
@@ -152,6 +153,22 @@ describe('decision model config', () => {
     expect(DEFAULT_DECISION_MODEL_CONFIG.provider).toBe(DecisionModelProvider.TypeSafe);
   });
 
+  test('keeps the approval classifier opt-in and remembers it across the enable toggle', () => {
+    expect(DEFAULT_DECISION_MODEL_CONFIG.approvalAutoAllow).toBe(false);
+    const enabled = applyDecisionModelConfigUpdate(DEFAULT_DECISION_MODEL_CONFIG, {
+      enabled: true,
+      approvalAutoAllow: true,
+      apiKey: 'key',
+    });
+    expect(enabled.approvalAutoAllow).toBe(true);
+    expect(toDecisionModelConfigView(enabled).approvalAutoAllow).toBe(true);
+
+    const disabled = applyDecisionModelConfigUpdate(enabled, { enabled: false });
+    expect(disabled.approvalAutoAllow).toBe(true);
+    expect(applyDecisionModelConfigUpdate(enabled, { approvalAutoAllow: 'yes' }).approvalAutoAllow).toBe(true);
+    expect(normalizeDecisionModelConfig({ enabled: true, approvalAutoAllow: 1 }).approvalAutoAllow).toBe(false);
+  });
+
   test('returns the saved keys for the settings field, like provider settings', () => {
     expect(toDecisionModelConfigView(normalizeDecisionModelConfig({
       enabled: true,
@@ -161,6 +178,7 @@ describe('decision model config', () => {
       },
     }))).toEqual({
       enabled: true,
+      approvalAutoAllow: false,
       provider: DecisionModelProvider.TypeSafe,
       endpoint: '',
       model: DEFAULT_DECISION_MODEL_IDS[DecisionModelProvider.TypeSafe],

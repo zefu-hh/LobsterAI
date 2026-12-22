@@ -22,6 +22,7 @@ import {
 
 const saved: DecisionModelConfigView = {
   enabled: true,
+  approvalAutoAllow: false,
   active: true,
   provider: DecisionModelProvider.Compatible,
   endpoint: 'https://developer.amd.com.cn/radeon/api/v1/systemone',
@@ -83,6 +84,7 @@ describe('decision model settings draft', () => {
   test('reverts an unsaved invalid compatible endpoint when switching away to TypeSafe or OpenRouter', () => {
     const freshSaved: DecisionModelConfigView = {
       enabled: true,
+      approvalAutoAllow: false,
       active: false,
       provider: DecisionModelProvider.TypeSafe,
       endpoint: '',

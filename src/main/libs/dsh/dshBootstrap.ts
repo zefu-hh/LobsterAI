@@ -130,11 +130,13 @@ import { appendPythonRuntimeToEnv } from '../pythonRuntime';
 import { appendNodeOptions, windowsHidePreloadArg } from '../windowsHidePreload';
 import {
   type ApprovalAllowRulePort,
+  type DshApprovalClassifier,
   type HostToolProvider,
   wireDshHostBridge,
 } from './dshHostBridgeWiring';
 import {
   type DshBridgeDeliveryWitnessHandler,
+  type DshBridgeFileSnapshotHandler,
   type DshBridgeWebSearchHandler,
   type DshChildEnvAdditions,
   type DshHostAgentSpec,
@@ -264,9 +266,11 @@ export interface DshBootstrapOptions {
   resolveAgentHostCapabilities?: (agentId: string) => DshProgressiveCapability[];
   onCapabilityUsed?: (event: { kind: CleanupCapabilityKind; itemId: string }) => void;
   allowRules?: ApprovalAllowRulePort;
+  approvalClassifier?: DshApprovalClassifier | null;
   toolProviders?: HostToolProvider[];
   webSearchHandler?: DshBridgeWebSearchHandler;
   deliveryWitnessHandler?: DshBridgeDeliveryWitnessHandler;
+  fileSnapshotHandler?: DshBridgeFileSnapshotHandler;
   instanceId?: string;
   ecosystemWindowTitle?: string;
   mcpOAuthFetcher?: McpOAuthFetch;
@@ -735,6 +739,9 @@ export class DshBootstrap {
     if (options.deliveryWitnessHandler) {
       this.hostManager.setDeliveryWitnessHandler(options.deliveryWitnessHandler);
     }
+    if (options.fileSnapshotHandler) {
+      this.hostManager.setFileSnapshotHandler(options.fileSnapshotHandler);
+    }
 
     this.channelsBridge = new DshChannelsBridge({
       hostManager: this.hostManager,
@@ -996,6 +1003,7 @@ export class DshBootstrap {
       },
       resolvePopoScheduleGroup: options.resolvePopoScheduleGroup,
       allowRules: combinedAllowRules,
+      approvalClassifier: options.approvalClassifier,
       toolProviders: options.toolProviders,
     });
 

@@ -12,6 +12,8 @@ export { isValidDecisionEndpoint };
 
 export interface DecisionModelConfig {
   enabled: boolean;
+  /** Opt-in approval classifier for caution/destructive shell commands. */
+  approvalAutoAllow: boolean;
   provider: DecisionModelProvider;
   /** Full POST URL; only the compatible provider uses it. */
   endpoint: string;
@@ -28,6 +30,7 @@ export interface DecisionModelConfig {
 
 export const DEFAULT_DECISION_MODEL_CONFIG: DecisionModelConfig = {
   enabled: false,
+  approvalAutoAllow: false,
   provider: DecisionModelProvider.TypeSafe,
   endpoint: '',
   model: DEFAULT_DECISION_MODEL_IDS[DecisionModelProvider.TypeSafe],
@@ -92,6 +95,7 @@ export function normalizeDecisionModelConfig(raw: unknown): DecisionModelConfig 
 
   return {
     enabled: value.enabled === true,
+    approvalAutoAllow: value.approvalAutoAllow === true,
     provider,
     endpoint,
     model: modelIds[provider] ?? DEFAULT_DECISION_MODEL_IDS[provider],
@@ -126,6 +130,9 @@ export function applyDecisionModelConfigUpdate(
   if (typeof patch.model === 'string') modelIds[provider] = patch.model;
   return normalizeDecisionModelConfig({
     enabled: typeof patch.enabled === 'boolean' ? patch.enabled : current.enabled,
+    approvalAutoAllow: typeof patch.approvalAutoAllow === 'boolean'
+      ? patch.approvalAutoAllow
+      : current.approvalAutoAllow,
     provider,
     endpoint: typeof patch.endpoint === 'string' ? patch.endpoint : current.endpoint,
     modelIds,
@@ -146,6 +153,7 @@ export function isDecisionModelActive(config: DecisionModelConfig): boolean {
 export function toDecisionModelConfigView(config: DecisionModelConfig): DecisionModelConfigView {
   return {
     enabled: config.enabled,
+    approvalAutoAllow: config.approvalAutoAllow,
     provider: config.provider,
     endpoint: config.endpoint,
     model: config.model,

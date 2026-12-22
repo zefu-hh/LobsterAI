@@ -567,6 +567,7 @@ import {
   DevelopmentProtocolSwitch,
   resolveDevelopmentLaunchContext,
 } from './libs/developmentProtocolContext';
+import { classifyDshToolApproval } from './libs/dsh/approvalClassifier';
 import { createDshAgentRulesProvider } from './libs/dsh/dshAgentRulesTool';
 import {
   buildDshHostAgentSpecs,
@@ -587,6 +588,7 @@ import {
   createDshDeliverFileProvider,
   createDshDeliveryWitnessHandler,
 } from './libs/dsh/dshDeliverFileTool';
+import { createDshFileHistoryProvider, createDshFileSnapshotHandler } from './libs/dsh/dshFileHistoryTool';
 import { createDshHtmlRenderProvider } from './libs/dsh/dshHtmlRenderTool';
 import { buildDshImChannelInstances } from './libs/dsh/dshImConfigTranslator';
 import { createDshMediaGenerationProvider } from './libs/dsh/dshMediaGenerationTool';
@@ -618,6 +620,7 @@ import {
 import { ExpertStore } from './libs/expertStore';
 import { ExternalBrowserHost } from './libs/externalBrowserHost';
 import { refreshFakeIpNetworkState } from './libs/fakeIpNetwork';
+import { FileSnapshotService } from './libs/fileSnapshots/fileSnapshotService';
 import { fitImageBytesForModel } from './libs/fitImageForModel';
 import { renderHtmlFilesOffscreen } from './libs/htmlOffscreenRenderer';
 import {
@@ -2547,12 +2550,26 @@ const neteaseMailDesktop = createNeteaseMailDesktop({
   sync: options => syncOpenClawConfig(options),
 });
 
+let fileSnapshotServiceInstance: FileSnapshotService | null = null;
+const getFileSnapshotService = (): FileSnapshotService => {
+  if (!fileSnapshotServiceInstance) {
+    fileSnapshotServiceInstance = new FileSnapshotService({
+      rootDir: path.join(app.getPath('userData'), 'file-snapshots'),
+    });
+  }
+  return fileSnapshotServiceInstance;
+};
+
 const getDshBootstrap = (): DshBootstrap => {
   if (!dshBootstrap) {
     const userDataDir = app.getPath('userData');
     const storeInstance = getCoworkStore();
     dshBootstrap = new DshBootstrap({
       resolvePopoScheduleGroup: (sessionId, group) => imInboundHandler?.resolvePopoScheduleGroup(sessionId, group),
+      approvalClassifier: (request, decision) => classifyDshToolApproval(request, decision, {
+        getConfig: () => readDecisionModelConfig(getStore()),
+        fetch: (url, init) => session.defaultSession.fetch(url, init),
+      }),
       toolProviders: [
         createFeishuHistoryToolProvider(
           sessionId => imInboundHandler?.getFeishuHistory(sessionId),
@@ -2596,6 +2613,7 @@ const getDshBootstrap = (): DshBootstrap => {
           getConfig: () => readDecisionModelConfig(getStore()),
           fetch: (url, init) => session.defaultSession.fetch(url, init),
         }),
+        createDshFileHistoryProvider({ service: getFileSnapshotService() }),
         createDshHtmlRenderProvider({
           resolveAllowedRoots: ({ coworkSessionId, agentId }) => {
             const roots: string[] = [];
@@ -2628,6 +2646,7 @@ const getDshBootstrap = (): DshBootstrap => {
           return captureRemoteDeliveryFileAccess(filePath);
         },
       }),
+      fileSnapshotHandler: createDshFileSnapshotHandler({ service: getFileSnapshotService() }),
       webSearchHandler: ({ query, maxResults, signal }) => (
         getWebSearchHost().search({ query, maxResults }, signal)
       ),

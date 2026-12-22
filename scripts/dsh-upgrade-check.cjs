@@ -23,6 +23,9 @@ const http = require('node:http');
 const { spawn, spawnSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const { DSH_NODE_EXEC_ARGV } = require('../src/main/libs/dsh/dshNodeArgs.ts');
+// The temp profile links the repo bundles by junction; raw fs.rmSync(tempRoot,
+// { recursive: true }) follows the junction and deletes the bundle sources.
+const { removeTree } = require('./dsh-remove-tree.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const RUNTIME_DIR = path.join(ROOT, 'vendor', 'dsh-runtime', 'current');
@@ -61,6 +64,8 @@ const REQUIRED_LOBSTER_PLUGIN_IDS = [
   'lobster-tool-disclosure',
   'lobster-agent-delegation',
   'lobster-approval-guard',
+  'lobster-user-hooks',
+  'lobster-file-snapshots',
   'lobster-ops-rpc',
   'lobster-embed-shell',
   'lobster-workbench',
@@ -287,6 +292,11 @@ function checkDumpConfig(env) {
     fail('Expected edit progress protection in the active LobsterAI agent preset');
   }
 
+  const verificationAgent = lobsterPreset.config?.plugins?.find(plugin => plugin.id === 'lobster-verification-agent');
+  if (verificationAgent?.name !== '@lobsterai/dsh-bundle/plugins/verification-agent.mjs' || verificationAgent.disabled === true) {
+    fail('Expected built-in verification subagent (lobster-verification-agent) in the active LobsterAI agent preset');
+  }
+
   for (const [id, pkg] of [
     ['command-goal', '@deepseek-ai/dsh-command-goal'],
     ['tool-goal', '@deepseek-ai/dsh-tool-goal'],
@@ -431,10 +441,11 @@ async function checkLiveBoot(env) {
       throw new Error(`Expected 401 for unauthenticated /api/lobsterai/ops, got ${unauthRes.status}`);
     }
 
-    // 3. Verify health reports all 8 LobsterAI plugins ready.
+    // 3. Verify health reports all 9 LobsterAI plugins ready.
     const health = await callOps('health');
     if (!health.ok) throw new Error(`health returned ok=false: ${JSON.stringify(health)}`);
-    for (const key of ['modelBridge', 'webSearchBridge', 'personaScope', 'hostTools', 'toolDisclosure', 'agentDelegation', 'approvalGuard', 'opsRpc']) {
+    const readyPluginKeys = ['modelBridge', 'webSearchBridge', 'personaScope', 'hostTools', 'toolDisclosure', 'agentDelegation', 'approvalGuard', 'userHooks', 'opsRpc'];
+    for (const key of readyPluginKeys) {
       if (health.pluginsReady?.[key] !== true) {
         throw new Error(`Plugin "${key}" not ready: ${JSON.stringify(health.pluginsReady)}`);
       }
@@ -452,7 +463,7 @@ async function checkLiveBoot(env) {
     if (receiptResponse.status !== 200 || JSON.parse(receiptResponse.body).result?.value?.receipts !== 1) {
       throw new Error('Authenticated DSH waterfall decision receipts unavailable');
     }
-    log('All 8 LobsterAI Cordis plugins, correlated run evidence, and owner decision receipts verified.');
+    log(`All ${readyPluginKeys.length} LobsterAI Cordis plugins, correlated run evidence, and owner decision receipts verified.`);
 
     // 4. Verify syncProviders hot-registers provider and exposes it via Typert models.catalog.
     const syncProv = await callOps('syncProviders', {
@@ -622,7 +633,7 @@ async function main() {
     await checkLiveBoot(env);
     log('ALL CHECKS PASSED.');
   } finally {
-    fs.rmSync(tempRoot, { recursive: true, force: true });
+    removeTree(tempRoot);
   }
 }
 

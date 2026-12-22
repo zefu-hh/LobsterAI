@@ -236,6 +236,11 @@
           # `lobster-agent-delegation` registers the unified `subagent` tool
           # (routing configured specialist agents via `agent_id` as well as
           # same-agent subtasks, while preventing specialist impersonation).
+          # Built-in read-only verification subagent (`lobster_verify`): starts
+          # an isolated child, waits for its PASS / NEEDS_FIX report, and keeps
+          # the child read-only through a monotonic tool guard.
+          - id: lobster-verification-agent
+            name: '@lobsterai/dsh-bundle/plugins/verification-agent.mjs'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo
@@ -270,8 +275,19 @@
     - id: lobster-agent-delegation
       name: './plugins/agent-delegation.mjs'
 
+    # User-defined PreToolUse / PostToolUse command hooks from
+    # `<userData>/hooks.json` and `<session cwd>/.dsh/hooks.json` (empty config
+    # is a no-op). Its prepended pre-execute listener runs before approval.
+    - id: lobster-user-hooks
+      name: './plugins/user-hooks.mjs'
+
     - id: lobster-approval-guard
       name: './plugins/approval-guard.mjs'
+
+    # Records the pre-call state of files about to be mutated (bounded,
+    # fail-soft) so `lobster_rewind_files` can restore them later.
+    - id: lobster-file-snapshots
+      name: './plugins/file-snapshots.mjs'
 
     - id: lobster-delivery-witness
       name: './plugins/delivery-witness.mjs'

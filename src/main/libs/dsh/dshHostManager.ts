@@ -23,6 +23,7 @@ import type { SubagentCollaborationMode } from '../../../shared/agent/constants'
 import {
   DEFAULT_DSH_PERMISSION_PRESET,
   DSH_BRIDGE_DELIVERY_WITNESS_PATH,
+  DSH_BRIDGE_FILE_SNAPSHOT_PATH,
   DSH_BRIDGE_SUBAGENT_BINDING_PATH,
   DSH_BRIDGE_WEB_SEARCH_PATH,
   DSH_PROFILE_DIR_NAME,
@@ -331,10 +332,20 @@ export interface DshApprovalCallContext {
   recordedAt: number;
 }
 
+/**
+ * Which heuristic safety gate produced an `ask`, so optional classifiers can
+ * target shell-command confirmations without touching other approvals.
+ */
+export const DshApprovalAskScope = {
+  ShellCaution: 'shell-caution',
+  ShellDestructive: 'shell-destructive',
+} as const;
+export type DshApprovalAskScope = typeof DshApprovalAskScope[keyof typeof DshApprovalAskScope];
+
 export type DshBridgeApprovalDecision =
   | { kind: 'allow' }
   | { kind: 'deny'; reason?: string }
-  | { kind: 'ask'; reason?: string }
+  | { kind: 'ask'; reason?: string; askScope?: DshApprovalAskScope }
   | { kind: 'cancel' }
   | { kind: 'passthrough' };
 
@@ -385,6 +396,19 @@ export interface DshBridgeDeliveryWitnessRequest {
 
 export type DshBridgeDeliveryWitnessHandler = (
   request: DshBridgeDeliveryWitnessRequest,
+) => Promise<unknown> | unknown;
+
+export interface DshBridgeFileSnapshotRequest {
+  sessionId?: string;
+  coworkSessionId?: string;
+  callId?: string;
+  toolName: string;
+  workdir?: string;
+  paths: string[];
+}
+
+export type DshBridgeFileSnapshotHandler = (
+  request: DshBridgeFileSnapshotRequest,
 ) => Promise<unknown> | unknown;
 
 export interface DshHostStatus {
@@ -725,6 +749,7 @@ export class DshHostManager extends EventEmitter {
   private subagentBindingHandler: DshBridgeSubagentBindingHandler | null = null;
   private webSearchHandler: DshBridgeWebSearchHandler | null = null;
   private deliveryWitnessHandler: DshBridgeDeliveryWitnessHandler | null = null;
+  private fileSnapshotHandler: DshBridgeFileSnapshotHandler | null = null;
 
   // Cached sync payloads replayed automatically after any restart.
   private lastProvidersPayload: {
@@ -889,6 +914,10 @@ export class DshHostManager extends EventEmitter {
 
   setDeliveryWitnessHandler(handler: DshBridgeDeliveryWitnessHandler | null): void {
     this.deliveryWitnessHandler = handler;
+  }
+
+  setFileSnapshotHandler(handler: DshBridgeFileSnapshotHandler | null): void {
+    this.fileSnapshotHandler = handler;
   }
 
   /**
@@ -2037,6 +2066,35 @@ export class DshHostManager extends EventEmitter {
           agentId: typeof body.agentId === 'string' && body.agentId ? body.agentId : 'main',
           callId: typeof body.callId === 'string' ? body.callId : undefined,
           toolName: typeof body.toolName === 'string' ? body.toolName : '',
+          paths,
+        });
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(result ?? { ok: true }));
+        return;
+      }
+
+      if (pathname === DSH_BRIDGE_FILE_SNAPSHOT_PATH) {
+        if (!this.fileSnapshotHandler) {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, skipped: true }));
+          return;
+        }
+        const rawPaths = Array.isArray(body.paths) ? body.paths : [];
+        const paths = rawPaths
+          .filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0)
+          .map(entry => entry.trim())
+          .slice(0, 20);
+        if (paths.length === 0) {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, skipped: true }));
+          return;
+        }
+        const result = await this.fileSnapshotHandler({
+          ...(typeof body.sessionId === 'string' ? { sessionId: body.sessionId } : {}),
+          ...(typeof body.coworkSessionId === 'string' ? { coworkSessionId: body.coworkSessionId } : {}),
+          ...(typeof body.callId === 'string' ? { callId: body.callId } : {}),
+          toolName: typeof body.toolName === 'string' ? body.toolName : '',
+          ...(typeof body.workdir === 'string' ? { workdir: body.workdir } : {}),
           paths,
         });
         res.writeHead(200, { 'content-type': 'application/json' });

@@ -66,6 +66,11 @@ export const DEFAULT_DECISION_MODEL_IDS: Readonly<Record<DecisionModelProvider, 
 /** Settings as the settings card shows them, keys included like provider keys. */
 export interface DecisionModelConfigView {
   enabled: boolean;
+  /**
+   * Let the decision model auto-approve shell commands its safety classifier
+   * judges routine; off by default and fail-closed when classification fails.
+   */
+  approvalAutoAllow: boolean;
   provider: DecisionModelProvider;
   endpoint: string;
   /** Model ID of the selected provider, passed through to the decision endpoint. */
@@ -80,6 +85,7 @@ export interface DecisionModelConfigView {
 
 export interface DecisionModelConfigUpdate {
   enabled?: boolean;
+  approvalAutoAllow?: boolean;
   provider?: DecisionModelProvider;
   endpoint?: string;
   /** Model of the provider the update leaves selected. An empty string needs setup. */

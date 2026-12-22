@@ -52,11 +52,13 @@ export const HTML_RENDER_LIMITS = {
 } as const;
 export const DSH_DELEGATE_AGENT_TOOL = 'delegate_agent';
 export const DSH_DELIVER_FILE_TOOL = 'lobster_deliver_file' as const;
+export const DSH_REWIND_FILES_TOOL = 'lobster_rewind_files' as const;
 export const DSH_ARTIFACTS_DIR_ENV = 'DSH_ARTIFACTS_DIR' as const;
 export const DSH_DELEGATE_MAX_DEPTH = 4;
 export const DSH_BRIDGE_SUBAGENT_BINDING_PATH = '/dsh-bridge/subagent-binding';
 export const DSH_BRIDGE_WEB_SEARCH_PATH = '/dsh-bridge/web-search';
 export const DSH_BRIDGE_DELIVERY_WITNESS_PATH = '/dsh-bridge/delivery-witness';
+export const DSH_BRIDGE_FILE_SNAPSHOT_PATH = '/dsh-bridge/file-snapshot';
 
 export const RetainedImPlatform = {
   Feishu: 'feishu',

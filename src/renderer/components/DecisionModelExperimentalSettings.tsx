@@ -360,6 +360,18 @@ export const DecisionModelExperimentalSettings: React.FC<DecisionModelExperiment
     if (enabled && !readyToEnable) setConfigOpen(true);
   };
 
+  const handleToggleApprovalAutoAllow = () => {
+    if (isSaving) return;
+    const approvalAutoAllow = !draft.approvalAutoAllow;
+    const nextDraft: DecisionModelDraft = { ...draft, approvalAutoAllow };
+    updateDraft({ approvalAutoAllow });
+    // Persist immediately only when nothing else is unsaved; otherwise the
+    // footer save carries the toggle together with the pending edits.
+    if (!isConnectionDirty(draft, saved) && draft.enabled === saved.enabled) {
+      void persistConfig(nextDraft);
+    }
+  };
+
   const showFooter = dirty || formStatus === SettingsFormStatus.Saving || formStatus === SettingsFormStatus.Error;
 
   return (
@@ -573,6 +585,32 @@ export const DecisionModelExperimentalSettings: React.FC<DecisionModelExperiment
               </button>
             </div>
           </div>
+        )}
+
+        {draft.enabled && (
+          <SettingsItem
+            title={i18nService.t('decisionModelApprovalAutoAllowLabel')}
+            description={i18nService.t('decisionModelApprovalAutoAllowDesc')}
+            control={(
+              <button
+                type="button"
+                role="switch"
+                aria-checked={draft.approvalAutoAllow}
+                aria-label={i18nService.t('decisionModelApprovalAutoAllowLabel')}
+                disabled={isSaving}
+                onClick={handleToggleApprovalAutoAllow}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
+                  draft.approvalAutoAllow ? 'bg-primary' : 'bg-muted'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    draft.approvalAutoAllow ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            )}
+          />
         )}
 
         {showFooter && (

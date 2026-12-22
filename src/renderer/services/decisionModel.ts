@@ -16,6 +16,7 @@ import type { DiscoveredModel } from '../../shared/providers/modelDiscovery';
 
 export interface DecisionModelDraft {
   enabled: boolean;
+  approvalAutoAllow: boolean;
   provider: DecisionModelProvider;
   endpoint: string;
   apiKeys: DecisionModelApiKeys;
@@ -43,6 +44,7 @@ const TEST_ERROR_LABEL_KEY: Record<DecisionModelErrorCode, string> = {
 
 export const draftFromView = (view: DecisionModelConfigView): DecisionModelDraft => ({
   enabled: view.enabled,
+  approvalAutoAllow: view.approvalAutoAllow,
   provider: view.provider,
   endpoint: view.endpoint,
   apiKeys: { ...view.apiKeys },
@@ -66,7 +68,9 @@ export const isConnectionDirty = (draft: DecisionModelDraft, saved: DecisionMode
 );
 
 export const isDraftDirty = (draft: DecisionModelDraft, saved: DecisionModelConfigView): boolean => (
-  draft.enabled !== saved.enabled || isConnectionDirty(draft, saved)
+  draft.enabled !== saved.enabled
+  || draft.approvalAutoAllow !== saved.approvalAutoAllow
+  || isConnectionDirty(draft, saved)
 );
 
 export const hasSameDiscoverySource = (left: DecisionModelDraft, right: DecisionModelDraft): boolean => (

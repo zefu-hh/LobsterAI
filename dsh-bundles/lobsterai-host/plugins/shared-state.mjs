@@ -85,6 +85,7 @@ export function getHostState(ctx) {
         personaScope: false,
         hostTools: false,
         approvalGuard: false,
+        userHooks: false,
         opsRpc: false,
         toolDisclosure: false,
         agentDelegation: false,

@@ -31,6 +31,7 @@ import {
   LlmError,
   contentHasImage,
   errorChain,
+  freezeMessage,
   isAgentLoopRequest,
   markAgentLoopRequest,
 } from '@deepseek-ai/dsh-llm';
@@ -56,6 +57,13 @@ import {
   shouldCompactHistoryRange,
   shouldRetryAfterOverflowCompaction,
 } from './compaction-helpers.mjs';
+import {
+  measureToolResultContent,
+  resolveSlimOptions,
+  rewriteToolResultContent,
+  selectSlimCandidates,
+  SLIM_DEFAULTS,
+} from './compaction-slim-helpers.mjs';
 import { expandLegacyCheckpoints } from './legacy-context-messages.mjs';
 import { limitFirstLegacyTurn, restoreLegacyContext } from './legacy-context-repair.mjs';
 import {
@@ -596,6 +604,67 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
    * - Uses DSH `toolResultPruner`, `tokenMeter` node pricing, and
    *   `compactionRetries` loop
    */
+  /**
+   * Model-free "slim" pass for the lossless tier of context management.
+   *
+   * Rewrites older, oversized tool results (outside the recent-node window):
+   * their middle text is trimmed to head + marker + tail and older media blocks
+   * become a short placeholder. Emits the same replayable protocol as DSH's
+   * ToolResultPruner (`compaction/prune` price event + replacement with a
+   * `surfaceOp` replace), so the durable log stays intact. No LLM call.
+   */
+  _slimSurface(agent, options = {}) {
+    const session = agent?.session;
+    if (!session || typeof session.eventAt !== 'function' || !Array.isArray(session.surface?.nodes)) {
+      return { changed: 0, charsRemoved: 0 };
+    }
+    const slimOptions = resolveSlimOptions(options);
+    const entries = [];
+    for (const seq of session.surface.nodes) {
+      const event = session.eventAt(seq);
+      if (!event) continue;
+      if (event.type === 'tool/result') {
+        const message = session.deriveEventMessage(event);
+        const metrics = measureToolResultContent(message?.content);
+        entries.push({ seq, kind: 'tool-result', textChars: metrics.textChars, mediaBlocks: metrics.mediaBlocks });
+      } else {
+        entries.push({ seq, kind: event.type === 'system/message' ? 'system' : 'other', textChars: 0, mediaBlocks: 0 });
+      }
+    }
+    const candidates = selectSlimCandidates(entries, slimOptions);
+    if (candidates.length === 0) return { changed: 0, charsRemoved: 0 };
+
+    let changed = 0;
+    let charsRemoved = 0;
+    for (const candidate of candidates) {
+      const event = session.eventAt(candidate.seq);
+      if (event?.type !== 'tool/result') continue;
+      const original = session.deriveEventMessage(event);
+      if (!original) continue;
+      const content = rewriteToolResultContent(original.content, candidate, slimOptions);
+      if (!content) continue;
+      const beforeChars = measureToolResultContent(original.content).textChars;
+      const message = freezeMessage({ ...original, content });
+      session.append('compaction/prune', {
+        shadowedRange: { start: candidate.seq, end: candidate.seq },
+        shadowedSeqs: [candidate.seq],
+        shadowedTokenCount: this.ctx.tokenMeter.estimateMessage(original),
+      });
+      session.append('tool/result', { ...event.data, message }, {
+        surfaceOp: { op: 'replace', startSeq: candidate.seq, endSeq: candidate.seq },
+        sourceEventSeqs: [candidate.seq],
+      });
+      changed += 1;
+      charsRemoved += Math.max(0, beforeChars - measureToolResultContent(content).textChars);
+    }
+    if (changed > 0) {
+      this.ctx.logger.info(
+        `[LobsterAI:Compaction] slim pass rewrote ${changed} older tool result(s), ~${charsRemoved} text chars removed`,
+      );
+    }
+    return { changed, charsRemoved };
+  }
+
   async compactPressure(agent, header, signal, requireBelowThreshold, extra = {}) {
     const target = header?.config;
     if (!target || !target.provider || !target.model) return null;
@@ -668,6 +737,13 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
     };
 
     let { measurement, pressure } = measurePressure();
+    // Lossless middle tier: before the LLM summary threshold, model-free trimming
+    // of older oversized tool results may already bring pressure back under the
+    // threshold (and makes any summary cheaper when it is still needed).
+    if (!signal.aborted && pressure.surfaceTokens >= Math.floor(budgets.thresholdTokens * SLIM_DEFAULTS.pressureRatio)) {
+      const slim = this._slimSurface(agent);
+      if (slim.changed > 0) ({ measurement, pressure } = measurePressure());
+    }
     if (!pressure.shouldCompact) return null;
 
     if (extra.isSyntheticHeader && !signal.aborted && pressure.surfaceTokens >= budgets.thresholdTokens
@@ -859,6 +935,7 @@ export class LobsterCompactionEngine extends BasicCompactionEngine {
     if (trigger !== 'context-overflow') {
       return super.compactIfNeeded(agent, trigger, signal);
     }
+    this._slimSurface(agent);
     this.ctx.get('toolResultPruner')?.pruneSession(agent.session);
     const range = selectOverflowBalancedRange(agent.session);
     if (range === null) return null;

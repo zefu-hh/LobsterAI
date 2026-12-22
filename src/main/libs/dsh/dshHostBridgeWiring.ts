@@ -20,6 +20,7 @@ import type { Schedule, ScheduledTask, ScheduledTaskInput } from '../../../sched
 import {
   DSH_AGENT_RULES_TOOL,
   DSH_DELIVER_FILE_TOOL,
+  DSH_REWIND_FILES_TOOL,
   DSH_SKILL_INSTALL_TOOL,
   DshAgentRulesAction,
   DshPermissionPreset,
@@ -40,12 +41,13 @@ import {
   isDangerousCommand,
 } from '../commandSafety';
 import { isDeliverDestinationInsideWorkspace } from './dshDeliverFileTool';
-import type {
-  DshBridgeApprovalDecision,
-  DshBridgeApprovalEvaluateRequest,
-  DshBridgeToolHandler,
-  DshHostManager,
-  DshHostToolDescriptor,
+import {
+  DshApprovalAskScope,
+  type DshBridgeApprovalDecision,
+  type DshBridgeApprovalEvaluateRequest,
+  type DshBridgeToolHandler,
+  type DshHostManager,
+  type DshHostToolDescriptor,
 } from './dshHostManager';
 
 export const BUILTIN_MEMORY_TOOL_NAMES = {
@@ -232,6 +234,31 @@ export function evaluateDshToolApproval(
     return { kind: 'ask', reason: t('deliverFileOutsideWorkspace') };
   }
 
+  if (toolName === DSH_REWIND_FILES_TOOL) {
+    if (request.permissionPreset === DshPermissionPreset.ReadOnly) {
+      return { kind: 'deny', reason: t('rewindFilesReadOnly') };
+    }
+    if (request.remoteRequestId) {
+      return { kind: 'deny', reason: t('rewindFilesLocalOnly') };
+    }
+    if (request.permissionPreset === DshPermissionPreset.FullAccess) {
+      return { kind: 'allow' };
+    }
+    if (
+      allowRules?.isToolAllowedAlways({
+        toolName,
+        args: request.args,
+        sessionId: request.sessionId,
+        coworkSessionId: request.coworkSessionId,
+        agentId: request.agentId,
+        scopeKey,
+      })
+    ) {
+      return { kind: 'allow' };
+    }
+    return { kind: 'ask', reason: t('rewindFilesConfirm') };
+  }
+
   // Explicit DSH `danger-full-access` preset sets DSH approvalPolicy='never' and
   // bypasses all interactive popups so the user is never interrupted repeatedly.
   if (request.permissionPreset === DshPermissionPreset.FullAccess) {
@@ -267,6 +294,7 @@ export function evaluateDshToolApproval(
   if (command && danger.level === 'destructive') {
     return {
       kind: 'ask',
+      askScope: DshApprovalAskScope.ShellDestructive,
       reason: `Destructive command requires confirmation (${danger.reason}): ${command.slice(0, 160)}`,
     };
   }
@@ -291,11 +319,36 @@ export function evaluateDshToolApproval(
   if (command && isDangerousCommand(command)) {
     return {
       kind: 'ask',
+      askScope: DshApprovalAskScope.ShellCaution,
       reason: `Potentially dangerous command requires confirmation (${danger.reason}): ${command.slice(0, 160)}`,
     };
   }
 
   return { kind: 'passthrough' };
+}
+
+/**
+ * Optional second opinion for heuristic shell-command confirmations (e.g. the
+ * System One decision model). It only runs for `ask` decisions tagged with an
+ * `askScope`, and any failure or null answer keeps the original confirmation.
+ */
+export type DshApprovalClassifier = (
+  request: DshBridgeApprovalEvaluateRequest,
+  decision: Extract<DshBridgeApprovalDecision, { kind: 'ask' }>,
+) => Promise<DshBridgeApprovalDecision | null> | DshBridgeApprovalDecision | null;
+
+export async function evaluateDshToolApprovalWithClassifier(
+  request: DshBridgeApprovalEvaluateRequest,
+  allowRules?: ApprovalAllowRulePort,
+  classifier?: DshApprovalClassifier | null,
+): Promise<DshBridgeApprovalDecision> {
+  const decision = evaluateDshToolApproval(request, allowRules);
+  if (decision.kind !== 'ask' || decision.askScope === undefined || !classifier) return decision;
+  try {
+    return (await classifier(request, decision)) ?? decision;
+  } catch {
+    return decision;
+  }
 }
 
 function resolveDefaultScheduleTimeZone(): string | undefined {
@@ -558,6 +611,8 @@ export function wireDshHostBridge(options: {
   resolvePopoScheduleGroup?: ResolvePopoScheduleGroup;
   onScheduleMutated?: () => void;
   allowRules?: ApprovalAllowRulePort;
+  /** Optional second opinion for heuristic shell-command confirmations. */
+  approvalClassifier?: DshApprovalClassifier | null;
   toolProviders?: HostToolProvider[];
 }): {
   syncDynamicHostTools: () => Promise<Record<string, unknown>>;
@@ -721,7 +776,9 @@ export function wireDshHostBridge(options: {
   });
 
   // 3. Tool pre-execute approval policy evaluator.
-  hostManager.setApprovalEvaluator((req) => evaluateDshToolApproval(req, allowRules));
+  hostManager.setApprovalEvaluator((req) => (
+    evaluateDshToolApprovalWithClassifier(req, allowRules, options.approvalClassifier)
+  ));
 
   return {
     syncDynamicHostTools: () => hostManager.syncHostTools(collectDescriptors()),
