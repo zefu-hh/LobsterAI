@@ -281,6 +281,11 @@
     - id: lobster-user-hooks
       name: './plugins/user-hooks.mjs'
 
+    # Shell/job output hygiene: fold runs of consecutive identical non-blank
+    # lines (e.g. the same error repeated by a loop) into one annotated line.
+    - id: lobster-tool-output-dedupe
+      name: './plugins/tool-output-dedupe.mjs'
+
     - id: lobster-approval-guard
       name: './plugins/approval-guard.mjs'
 

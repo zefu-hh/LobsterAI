@@ -65,6 +65,7 @@ const REQUIRED_LOBSTER_PLUGIN_IDS = [
   'lobster-agent-delegation',
   'lobster-approval-guard',
   'lobster-user-hooks',
+  'lobster-tool-output-dedupe',
   'lobster-file-snapshots',
   'lobster-ops-rpc',
   'lobster-embed-shell',
