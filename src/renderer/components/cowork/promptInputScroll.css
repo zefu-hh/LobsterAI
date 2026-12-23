@@ -1,0 +1,42 @@
+/* Quiet prompt-textarea scrollbar: a 4px pill inset 1px from the edge inside
+   the same 6px gutter the global scrollbar uses, so wrapping does not shift
+   when content starts or stops overflowing. The track's block margins keep
+   the thumb clear of the rounded composer corners, and the thumb only gains
+   full strength while it is being hovered or dragged. */
+.prompt-input-scrollbar {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+.prompt-input-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.prompt-input-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 12px;
+}
+
+.prompt-input-scrollbar::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--lobster-scroll-thumb) 60%, transparent);
+  background-clip: padding-box;
+}
+
+.prompt-input-scrollbar:hover::-webkit-scrollbar-thumb,
+.prompt-input-scrollbar:focus::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--lobster-scroll-thumb) 85%, transparent);
+}
+
+.prompt-input-scrollbar::-webkit-scrollbar-thumb:hover,
+.prompt-input-scrollbar::-webkit-scrollbar-thumb:active {
+  background-color: var(--lobster-scroll-thumb-hover);
+}
+
+@media (forced-colors: active) {
+  .prompt-input-scrollbar::-webkit-scrollbar-thumb {
+    background-color: ButtonText;
+  }
+}

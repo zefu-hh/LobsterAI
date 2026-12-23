@@ -245,6 +245,8 @@ import type {
 } from '../../shared/openclawUserConfig/constants';
 import type { PptAssetRequest, PptCatalog, PptPreparedFile } from '../../shared/pptCreation/constants';
 import type { PptCoverExportRequest,PptCoverRequest } from '../../shared/pptCreation/cover';
+import type { PromptEnhanceConfig, PromptEnhanceConfigUpdate } from '../../shared/promptEnhance/config';
+import type { PromptEnhanceEvent, PromptEnhanceRequest, PromptEnhanceResult } from '../../shared/promptEnhance/prompt';
 import type {
   ProviderConnectionTestRequest,
   ProviderConnectionTestResult,
@@ -1035,6 +1037,13 @@ interface IElectronAPI {
     addPreset: (presetId: string, modelSelection?: AgentModelSelection) => Promise<Agent>;
     /** A model edit also invalidates this agent's cached picker selection. */
     onChanged?: (callback: (modelChangedAgentId?: string) => void) => () => void;
+  };
+  promptEnhance: {
+    generate: (request: PromptEnhanceRequest) => Promise<PromptEnhanceResult>;
+    cancel: (requestId: string) => Promise<boolean>;
+    onEvent: (callback: (event: PromptEnhanceEvent) => void) => () => void;
+    getConfig: () => Promise<PromptEnhanceConfig>;
+    saveConfig: (update: PromptEnhanceConfigUpdate) => Promise<PromptEnhanceConfig>;
   };
   api: {
     fetch: (options: {

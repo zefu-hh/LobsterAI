@@ -264,6 +264,11 @@ import {
 import { OwnershipIpc } from '../shared/ownership/constants';
 import type { PptCoverRequest } from '../shared/pptCreation/cover';
 import {
+  applyPromptEnhanceConfigUpdate,
+  normalizePromptEnhanceConfig,
+  PROMPT_ENHANCE_CONFIG_STORE_KEY,
+} from '../shared/promptEnhance/config';
+import {
   buildModelThinkingConfig,
   canonicalizeDshProviderId,
   DEFAULT_CUSTOM_MODEL_THINKING_LEVELS,
@@ -423,6 +428,7 @@ import { registerNetworkStatusHandler } from './ipcHandlers/network/handlers';
 import { registerOwnershipHandlers } from './ipcHandlers/ownership';
 import { registerPermissionIpcHandlers } from './ipcHandlers/permissions/handlers';
 import { registerPptCreationHandlers } from './ipcHandlers/pptCreation';
+import { registerPromptEnhanceHandlers } from './ipcHandlers/promptEnhance';
 import { registerProviderModelDiscoveryHandlers } from './ipcHandlers/providerModelDiscovery';
 import { registerRemoteHandlers } from './ipcHandlers/remote/handlers';
 import { registerRemoteReadHandlers, sendRemoteReadEvent } from './ipcHandlers/remoteReads/handlers';
@@ -749,6 +755,7 @@ import {
   type ProcessMemoryMonitor,
 } from './libs/processMemoryTelemetry';
 import { readProcessTreeMemory } from './libs/processTreeMemory';
+import { enhancePrompt } from './libs/promptEnhancer';
 import { buildProviderSelection } from './libs/providerSelection';
 import { ensurePythonRuntimeReady } from './libs/pythonRuntime';
 import { isAnalyticsEndpointUrl, sanitizeUrlForLog, serializeForLog } from './libs/sanitizeForLog';
@@ -12427,6 +12434,28 @@ if (!gotTheLock) {
       resolvePreset: (presetId, signal) => modelPresetClient.resolve(crypto.randomUUID(), presetId, false, signal),
       signal: options?.signal,
       onProgress: options?.onProgress,
+    }),
+  });
+
+  registerPromptEnhanceHandlers({
+    getConfig: () => normalizePromptEnhanceConfig(getStore().get(PROMPT_ENHANCE_CONFIG_STORE_KEY)),
+    saveConfig: (update) => {
+      const store = getStore();
+      const current = normalizePromptEnhanceConfig(store.get(PROMPT_ENHANCE_CONFIG_STORE_KEY));
+      const next = applyPromptEnhanceConfigUpdate(current, update);
+      store.set(PROMPT_ENHANCE_CONFIG_STORE_KEY, next);
+      return next;
+    },
+    enhancePrompt: (request, options) => enhancePrompt(request, {
+      getProxyToken: () => getOpenClawLoopbackState().proxyToken,
+      getProxyBaseUrl: getModelAuthProxyUrl,
+      resolvePreset: (presetId, signal) => modelPresetClient.resolve(crypto.randomUUID(), presetId, false, signal),
+      search: async (query, maxResults, signal) => (
+        await getWebSearchHost().search({ query, maxResults }, signal)
+      ).sources,
+      signal: options?.signal,
+      onEvent: options?.onEvent,
+      settings: options?.config,
     }),
   });
 

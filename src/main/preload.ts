@@ -235,6 +235,9 @@ import { PermissionIpcChannel } from '../shared/permissions/constants';
 import type { Platform } from '../shared/platform';
 import { type PptAssetRequest, type PptCatalog, PptCreationIpc, type PptPreparedFile } from '../shared/pptCreation/constants';
 import { type PptCoverExportRequest, PptCoverIpc, type PptCoverRequest } from '../shared/pptCreation/cover';
+import type { PromptEnhanceConfig, PromptEnhanceConfigUpdate } from '../shared/promptEnhance/config';
+import { PromptEnhanceErrorCode, PromptEnhanceIpcChannel } from '../shared/promptEnhance/constants';
+import type { PromptEnhanceEvent, PromptEnhanceRequest, PromptEnhanceResult } from '../shared/promptEnhance/prompt';
 import { ModelContextWindowIpc, type ModelContextWindowRequest } from '../shared/providers/modelContextWindow';
 import {
   type ProviderConnectionTestRequest,
@@ -946,6 +949,39 @@ contextBridge.exposeInMainWorld('electron', {
       const handler = (_event: Electron.IpcRendererEvent, modelChangedAgentId?: string) => callback(modelChangedAgentId);
       ipcRenderer.on(AgentIpcChannel.Changed, handler);
       return () => ipcRenderer.removeListener(AgentIpcChannel.Changed, handler);
+    },
+  },
+  promptEnhance: {
+    generate: async (request: PromptEnhanceRequest): Promise<PromptEnhanceResult> => {
+      const result = await ipcRenderer.invoke(PromptEnhanceIpcChannel.Generate, request);
+      if (result && typeof result === 'object' && 'success' in result) {
+        return result as PromptEnhanceResult;
+      }
+      return {
+        success: false,
+        errorCode: PromptEnhanceErrorCode.RequestFailed,
+        error: 'Failed to enhance prompt',
+      };
+    },
+    cancel: async (requestId: string): Promise<boolean> => {
+      return Boolean(await ipcRenderer.invoke(PromptEnhanceIpcChannel.Cancel, requestId));
+    },
+    getConfig: async (): Promise<PromptEnhanceConfig> => (
+      await ipcRenderer.invoke(PromptEnhanceIpcChannel.GetConfig)
+    ),
+    saveConfig: async (update: PromptEnhanceConfigUpdate): Promise<PromptEnhanceConfig> => (
+      await ipcRenderer.invoke(PromptEnhanceIpcChannel.SaveConfig, update)
+    ),
+    onEvent: (callback: (event: PromptEnhanceEvent) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, event: PromptEnhanceEvent) => {
+        if (event && typeof event.requestId === 'string') {
+          callback(event);
+        }
+      };
+      ipcRenderer.on(PromptEnhanceIpcChannel.Event, listener);
+      return () => {
+        ipcRenderer.removeListener(PromptEnhanceIpcChannel.Event, listener);
+      };
     },
   },
   cowork: {

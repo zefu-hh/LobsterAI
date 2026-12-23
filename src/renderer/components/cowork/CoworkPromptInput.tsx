@@ -1,3 +1,5 @@
+import './promptInputScroll.css';
+
 import {
   ArrowTurnDownRightIcon,
   ChevronDownIcon,
@@ -114,6 +116,25 @@ import {
 import { setMediaPreference } from '../../services/mediaPreferences';
 import { modelPresetName } from '../../services/modelPresets';
 import { getOnboardingErrorCode, reportOnboardingAction } from '../../services/onboardingAnalytics';
+import {
+  getCachedPromptEnhanceConfig,
+  loadPromptEnhanceConfig,
+  subscribePromptEnhanceConfig,
+} from '../../services/promptEnhanceConfig';
+import {
+  buildAiReplacedDraft,
+  loadPromptDraftAiRanges,
+  resolvePromptEnhanceSource,
+  savePromptDraftAiRanges,
+  type TextRange,
+  updateAiRangesForEdit,
+} from '../../services/promptEnhanceSource';
+import {
+  isPromptEnhanceCancelKey,
+  resolvePromptEnhanceDraftFlush,
+  resolvePromptEnhanceErrorMessageKey,
+  shouldDismissPromptEnhance,
+} from '../../services/promptEnhanceView';
 import { requiresNewTurn } from '../../services/queuedFollowUpSelection';
 import { resolveLocalizedText, skillService } from '../../services/skill';
 import { getDraftAnalytics } from '../../services/usageAnalytics';
@@ -263,6 +284,12 @@ import { updateSelectedTextSnippetComment } from './selectedTextPresentation';
 import SelectedTextReferenceCards from './SelectedTextReferenceCards';
 import { matchesSendShortcut } from './sendShortcut';
 import { usePersistAgentModelSelection } from './usePersistAgentModelSelection';
+import {
+  type PromptEnhanceFailureResult,
+  PromptEnhanceStatus,
+  type PromptEnhanceSuccessResult,
+  usePromptEnhance,
+} from './usePromptEnhance';
 import { useCoworkVoiceInput } from './voiceInput/useCoworkVoiceInput';
 import { useVoiceInputShortcut } from './voiceInput/useVoiceInputShortcut';
 import VoiceInputButton from './voiceInput/VoiceInputButton';
@@ -749,6 +776,26 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const draftStartedAnalyticsRef = useRef(false);
     const inputSourceOverrideRef = useRef<'template' | null>(null);
     const promptHistoryBrowseRef = useRef<PromptHistoryBrowse | null>(null);
+    // Ranges of the draft written by the AI prompt enhancer. User edits turn
+    // the affected characters back into user-authored content.
+    const [promptDraftAiRanges, setPromptDraftAiRanges] = useState<TextRange[]>(
+      () => loadPromptDraftAiRanges(draftKey, draftPrompt),
+    );
+    const promptDraftAiRangesRef = useRef<TextRange[]>(promptDraftAiRanges);
+    promptDraftAiRangesRef.current = promptDraftAiRanges;
+    const commitPromptDraftProvenance = useCallback((text: string, ranges: TextRange[]) => {
+      promptDraftAiRangesRef.current = ranges;
+      setPromptDraftAiRanges(ranges);
+      savePromptDraftAiRanges(draftKeyRef.current, text, ranges);
+    }, []);
+    const applyUserEditProvenance = useCallback((previousText: string, nextText: string) => {
+      const nextRanges = updateAiRangesForEdit(
+        previousText,
+        nextText,
+        promptDraftAiRangesRef.current,
+      );
+      commitPromptDraftProvenance(nextText, nextRanges);
+    }, [commitPromptDraftProvenance]);
     // handleSubmit is declared later in this component; the ref lets the
     // imperative handle trigger it without depending on declaration order.
     const handleSubmitRef = useRef<((submitMethod?: 'button' | 'keyboard' | 'voice', retry?: FollowUpSubmission) => Promise<void>) | null>(null);
@@ -764,6 +811,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       }
     },
     setValue: (newValue: string, inputSource?: 'template', selectRange?: { start: number; end: number }) => {
+      commitPromptDraftProvenance(newValue, []);
       setValue(newValue);
       if (inputSource) {
         inputSourceOverrideRef.current = inputSource;
@@ -807,6 +855,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       if (submission.sessionId !== sessionId || submission.phase !== FollowUpPhase.Failed) return;
       const draft = submission.draft;
       const text = [draft.text, value].filter(Boolean).join('\n\n');
+      commitPromptDraftProvenance(text, []);
       setValue(text);
       dispatch(setDraftPrompt({ sessionId: draftKey, draft: text }));
       dispatch(setDraftAttachments({ draftKey, attachments: [...draft.attachments.filter(old =>
@@ -937,6 +986,174 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     [availableModels],
   );
 
+  // Prompt enhancement streams straight into the input, replacing only the
+  // user-authored part of the draft while keeping AI-generated parts intact.
+  const [promptEnhanceConfig, setPromptEnhanceConfig] = useState(getCachedPromptEnhanceConfig);
+  const promptEnhanceOriginalRef = useRef<string | null>(null);
+  const promptEnhanceOriginalAiRangesRef = useRef<TextRange[]>([]);
+  const promptEnhanceBaseRef = useRef<{ text: string; aiRanges: TextRange[] } | null>(null);
+  const promptEnhanceDraftKeyRef = useRef<string | null>(null);
+  const promptEnhanceSnapshotRef = useRef<{ draftKey: string; output: string } | null>(null);
+  const promptEnhanceValueRef = useRef(value);
+  promptEnhanceValueRef.current = value;
+
+  const handlePromptEnhanceStream = useCallback((prompt: string) => {
+    const base = promptEnhanceBaseRef.current;
+    if (!base) {
+      setValue(prompt);
+      return;
+    }
+    const next = buildAiReplacedDraft(base.text, base.aiRanges, prompt);
+    setValue(next.text);
+    if (!next.text) return;
+    requestAnimationFrame(() => {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      const end = textarea.value.length;
+      textarea.setSelectionRange(end, end);
+      textarea.scrollTop = textarea.scrollHeight;
+    });
+  }, []);
+  const handlePromptEnhanceComplete = useCallback((result: PromptEnhanceSuccessResult) => {
+    const draftKeyAtStart = promptEnhanceDraftKeyRef.current;
+    const base = promptEnhanceBaseRef.current;
+    const finalDraft = base
+      ? buildAiReplacedDraft(base.text, base.aiRanges, result.prompt)
+      : {
+        text: result.prompt,
+        aiRanges: result.prompt ? [{ start: 0, end: result.prompt.length }] : [],
+      };
+    setValue(finalDraft.text);
+    commitPromptDraftProvenance(finalDraft.text, finalDraft.aiRanges);
+    if (draftKeyAtStart) {
+      promptEnhanceSnapshotRef.current = { draftKey: draftKeyAtStart, output: finalDraft.text };
+    }
+  }, [commitPromptDraftProvenance]);
+  const handlePromptEnhanceError = useCallback((result: PromptEnhanceFailureResult) => {
+    const original = promptEnhanceOriginalRef.current;
+    if (original !== null) {
+      setValue(original);
+      commitPromptDraftProvenance(original, promptEnhanceOriginalAiRangesRef.current);
+      inputSourceOverrideRef.current = null;
+    }
+    showToast(i18nService.t(resolvePromptEnhanceErrorMessageKey(result.errorCode)));
+  }, [commitPromptDraftProvenance]);
+  const {
+    state: promptEnhanceState,
+    start: startPromptEnhance,
+    cancel: cancelPromptEnhance,
+    reset: resetPromptEnhance,
+  } = usePromptEnhance({
+    onStream: handlePromptEnhanceStream,
+    onComplete: handlePromptEnhanceComplete,
+    onError: handlePromptEnhanceError,
+  });
+  const promptEnhanceRunning = promptEnhanceState.status === PromptEnhanceStatus.Running;
+  const promptEnhanceEnabled = promptEnhanceConfig.enabled;
+  const promptEnhanceSource = useMemo(
+    () => resolvePromptEnhanceSource(value, promptDraftAiRanges),
+    [value, promptDraftAiRanges],
+  );
+
+  useEffect(() => {
+    let active = true;
+    const apply = (config: typeof promptEnhanceConfig) => {
+      if (active) setPromptEnhanceConfig(config);
+    };
+    const unsubscribe = subscribePromptEnhanceConfig(apply);
+    void loadPromptEnhanceConfig().then(apply).catch(() => {});
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const buildPromptEnhanceContext = useCallback(() => {
+    const agentName = currentAgent ? getAgentDisplayName(currentAgent) : currentAgentId;
+    return {
+      language: i18nService.getLanguage(),
+      ...(workingDirectory ? { workingDirectory } : {}),
+      ...(attachments.length > 0 ? { attachmentNames: attachments.map(item => item.name) } : {}),
+      ...(agentName ? { agentName } : {}),
+    };
+  }, [attachments, currentAgent, currentAgentId, workingDirectory]);
+
+  const clearPromptEnhanceSession = useCallback(() => {
+    promptEnhanceOriginalRef.current = null;
+    promptEnhanceOriginalAiRangesRef.current = [];
+    promptEnhanceBaseRef.current = null;
+    promptEnhanceDraftKeyRef.current = null;
+    promptEnhanceSnapshotRef.current = null;
+  }, []);
+
+  const handleCancelPromptEnhance = useCallback(() => {
+    const original = promptEnhanceOriginalRef.current;
+    const originalAiRanges = promptEnhanceOriginalAiRangesRef.current;
+    cancelPromptEnhance();
+    clearPromptEnhanceSession();
+    if (original !== null) {
+      setValue(original);
+      commitPromptDraftProvenance(original, originalAiRanges);
+      inputSourceOverrideRef.current = null;
+    }
+  }, [cancelPromptEnhance, clearPromptEnhanceSession, commitPromptDraftProvenance]);
+
+  const handlePromptEnhanceClick = useCallback(() => {
+    if (promptEnhanceRunning) {
+      handleCancelPromptEnhance();
+      return;
+    }
+    if (steerInputActive) return;
+    const text = value;
+    if (!text.trim()) return;
+    const source = resolvePromptEnhanceSource(text, promptDraftAiRangesRef.current);
+    if (!source.hasUserContent) return;
+    promptEnhanceOriginalRef.current = text;
+    promptEnhanceOriginalAiRangesRef.current = promptDraftAiRangesRef.current;
+    promptEnhanceBaseRef.current = {
+      text,
+      aiRanges: promptDraftAiRangesRef.current,
+    };
+    promptEnhanceDraftKeyRef.current = draftKey;
+    inputSourceOverrideRef.current = null;
+    dispatch(setDraftPrompt({ sessionId: draftKey, draft: text }));
+    startPromptEnhance(source.text, buildPromptEnhanceContext());
+  }, [buildPromptEnhanceContext, dispatch, draftKey, handleCancelPromptEnhance, promptEnhanceRunning, startPromptEnhance, steerInputActive, value]);
+
+  useEffect(() => {
+    const flush = resolvePromptEnhanceDraftFlush(
+      promptEnhanceSnapshotRef.current,
+      draftKey,
+      promptEnhanceValueRef.current,
+    );
+    if (flush) dispatch(setDraftPrompt(flush));
+    resetPromptEnhance();
+    clearPromptEnhanceSession();
+  }, [clearPromptEnhanceSession, dispatch, draftKey, resetPromptEnhance]);
+
+  useEffect(() => {
+    if (!shouldDismissPromptEnhance(promptEnhanceState.status, value)) return;
+    resetPromptEnhance();
+    clearPromptEnhanceSession();
+  }, [clearPromptEnhanceSession, promptEnhanceState.status, resetPromptEnhance, value]);
+
+  useEffect(() => {
+    if (!promptEnhanceRunning) return undefined;
+    const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (!isPromptEnhanceCancelKey(event.key, event.isComposing)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      handleCancelPromptEnhance();
+    };
+    document.addEventListener('keydown', handleDocumentKeyDown, true);
+    return () => document.removeEventListener('keydown', handleDocumentKeyDown, true);
+  }, [handleCancelPromptEnhance, promptEnhanceRunning]);
+
+  useEffect(() => {
+    if (promptEnhanceEnabled || !promptEnhanceRunning) return;
+    handleCancelPromptEnhance();
+  }, [handleCancelPromptEnhance, promptEnhanceEnabled, promptEnhanceRunning]);
+
   const resolveSubmitModelAccessPrompt = useCallback((): ModelAccessPromptKind | null => {
     if (!isLoggedIn && !hasAccessibleUserModel) {
       return ModelAccessPromptKind.Login;
@@ -1042,7 +1259,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     setValue,
     textareaRef,
     isLoggedIn,
-    disabled,
+    disabled: disabled || promptEnhanceRunning,
     onQuotaExhausted: () => setShowVoiceQuotaPrompt(true),
   });
 
@@ -1151,6 +1368,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   }, [dispatch, ensureFreshAsrQuota, isLoggedIn]);
 
   const handleVoiceInputClick = useCallback(() => {
+    if (promptEnhanceRunning) return;
     if (isVoiceRecording) {
       reportPromptControl('voice_record_stop', {
         recordingElapsedSeconds,
@@ -1196,13 +1414,14 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     isAsrSubscribed,
     isLoggedIn,
     isVoiceRecording,
+    promptEnhanceRunning,
     recordingElapsedSeconds,
     reportPromptControl,
   ]);
 
   useVoiceInputShortcut({
     textareaRef,
-    disabled,
+    disabled: disabled || promptEnhanceRunning,
     isRecording: isVoiceRecording,
     isRecognizing: isVoiceRecognizing,
     onToggle: handleVoiceInputClick,
@@ -1254,16 +1473,19 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
 
   useEffect(() => {
     const handleFocusInput = (event: Event) => {
+      if (promptEnhanceRunning) return;
       const detail = (event as CustomEvent<{ clear?: boolean; resetCollaborationMode?: boolean; text?: string }>).detail;
       const shouldClear = detail?.clear ?? true;
       if (detail?.resetCollaborationMode) {
         dispatch(setDraftCollaborationMode({ draftKey, mode: CoworkCollaborationMode.Default }));
       }
       if (detail?.text !== undefined) {
+        commitPromptDraftProvenance(detail.text, []);
         setValue(detail.text);
         dispatch(clearDraftAttachments(draftKey));
         dispatch(clearDraftSelectedTextSnippets(draftKey));
       } else if (shouldClear) {
+        commitPromptDraftProvenance('', []);
         setValue('');
         dispatch(clearDraftAttachments(draftKey));
         dispatch(clearDraftSelectedTextSnippets(draftKey));
@@ -1280,7 +1502,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
       if (skillSubmenuCloseTimerRef.current) clearTimeout(skillSubmenuCloseTimerRef.current);
     };
-  }, [dispatch, draftKey]);
+  }, [commitPromptDraftProvenance, dispatch, draftKey, promptEnhanceRunning]);
 
   useEffect(() => {
     if (workingDirectory?.trim()) {
@@ -1406,19 +1628,30 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   // Sync value from draft when sessionId changes
   useEffect(() => {
     setValue(draftPrompt);
+    const restoredRanges = loadPromptDraftAiRanges(draftKey, draftPrompt);
+    promptDraftAiRangesRef.current = restoredRanges;
+    setPromptDraftAiRanges(restoredRanges);
     setSteerValue(steerDraft);
     setSteerInputActive(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey]); // intentionally omit other deps to only trigger on session switch
 
   useEffect(() => {
+    if (value !== '') return;
+    if (promptDraftAiRangesRef.current.length === 0) return;
+    commitPromptDraftProvenance('', []);
+  }, [value, commitPromptDraftProvenance]);
+
+  useEffect(() => {
+    if (promptEnhanceRunning) return undefined;
     if (value !== draftPrompt) {
       const timer = setTimeout(() => {
         dispatch(setDraftPrompt({ sessionId: draftKey, draft: value }));
       }, 300);
       return () => clearTimeout(timer);
     }
-  }, [value, draftPrompt, dispatch, draftKey]);
+    return undefined;
+  }, [value, draftPrompt, dispatch, draftKey, promptEnhanceRunning]);
 
   useEffect(() => {
     if (!sessionId || steerValue === steerDraft) return undefined;
@@ -1469,6 +1702,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   );
 
   const handleMentionSelect = useCallback((item: MediaLabel) => {
+    if (promptEnhanceRunning) return;
     const textarea = textareaRef.current;
     if (!textarea) return;
     const before = value.slice(0, mentionCursorPos);
@@ -1478,6 +1712,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const token = `@${item.label} `;
     const newValue = before.slice(0, atIdx) + token + after;
     const nextCursorPos = before.slice(0, atIdx).length + token.length;
+    applyUserEditProvenance(value, newValue);
     setValue(newValue);
     setMentionPickerOpen(false);
     setMentionFilter('');
@@ -1486,19 +1721,21 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       textarea.setSelectionRange(nextCursorPos, nextCursorPos);
       setMentionCursorPos(nextCursorPos);
     });
-  }, [value, mentionCursorPos]);
+  }, [applyUserEditProvenance, promptEnhanceRunning, value, mentionCursorPos]);
 
   const handleTextareaScroll = useCallback((e: React.UIEvent<HTMLTextAreaElement>) => {
     setTextareaScrollTop(e.currentTarget.scrollTop);
   }, []);
 
   const handleTextareaChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    if (promptEnhanceRunning) return;
     const newValue = e.target.value;
     if (steerInputActive) {
       setSteerValue(newValue);
       setMentionPickerOpen(false);
       return;
     }
+    applyUserEditProvenance(value, newValue);
     setValue(newValue);
     if (!newValue.trim()) {
       inputSourceOverrideRef.current = null;
@@ -1525,7 +1762,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       return;
     }
     setMentionPickerOpen(false);
-  }, [mediaLabels, reportPromptControl, steerInputActive]);
+  }, [applyUserEditProvenance, mediaLabels, promptEnhanceRunning, reportPromptControl, steerInputActive, value]);
 
   const handleTextareaFocus = useCallback(() => {
     reportPromptControl('input_focus', {
@@ -1542,10 +1779,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     setGoalInputMode('start');
     if (restoreDraft) {
       const nextDraft = restoredDraft ?? '';
+      commitPromptDraftProvenance(nextDraft, []);
       setValue(nextDraft);
       dispatch(setDraftPrompt({ sessionId: draftKey, draft: nextDraft }));
     }
-  }, [dispatch, draftKey]);
+  }, [commitPromptDraftProvenance, dispatch, draftKey]);
 
   const preparePromptPayload = useCallback(async (options: {
     basePrompt: string;
@@ -1649,6 +1887,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   }, [dispatch, draftKey]);
 
   const handleSubmit = useCallback(async (submitMethod: 'button' | 'keyboard' | 'voice' = 'button', retry?: FollowUpSubmission) => {
+    if (promptEnhanceRunning) return;
     const draft = retry?.draft ?? currentDraft;
     const { text: value, attachments, selectedTextSnippets, browserAnnotationBatches } = draft;
     if (retry && (retry.sessionId !== sessionId || retry.phase !== FollowUpPhase.Failed || isStreaming
@@ -2302,7 +2541,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       clearSubmittedDraft();
       resetGoalInput(false);
     }
-  }, [currentDraft, clearSubmittedDraft, onFollowUpBegin, steerInputActive, steerValue, isVoiceRecording, stopVoiceRecordingAndRecognize, goalInputActive, goalInputMode, resetGoalInput, isStreaming, canSteer, remoteManaged, disabled, submitDisabled, modelChangePending, onSubmit, onGoalCommand, onBtwCommand, currentSession, agents, currentAgentId, activeSkillIds, skills, activeKitIds, marketplaceKits, installedKits, showFolderSelector, workingDirectory, dispatch, draftKey, pendingSteers.length, resolveSubmitModelAccessPrompt, isLoggedIn, hasAccessibleUserModel, narrow, isPlanMode, isRealSession, hasNativePlanState, planConfirmation, reportPromptControl, getPromptCapabilityAnalyticsParams, getPromptContextAnalyticsParams, getPromptInputSource, goal, sessionId, preparePromptPayload, modelSupportsImage, queuedMediaSelection, authOwnerAccountKey, authAccountGeneration, effectiveModelIsAvailable, modelSelectionRefreshPending, effectiveSelectedModel?.id, effectiveSelectedModel?.providerKey]);
+  }, [currentDraft, clearSubmittedDraft, onFollowUpBegin, steerInputActive, steerValue, isVoiceRecording, stopVoiceRecordingAndRecognize, goalInputActive, goalInputMode, resetGoalInput, isStreaming, canSteer, remoteManaged, disabled, submitDisabled, modelChangePending, onSubmit, onGoalCommand, onBtwCommand, currentSession, agents, currentAgentId, activeSkillIds, skills, activeKitIds, marketplaceKits, installedKits, showFolderSelector, workingDirectory, dispatch, draftKey, pendingSteers.length, resolveSubmitModelAccessPrompt, isLoggedIn, hasAccessibleUserModel, narrow, isPlanMode, isRealSession, hasNativePlanState, planConfirmation, reportPromptControl, getPromptCapabilityAnalyticsParams, getPromptContextAnalyticsParams, getPromptInputSource, goal, sessionId, preparePromptPayload, modelSupportsImage, queuedMediaSelection, authOwnerAccountKey, authAccountGeneration, effectiveModelIsAvailable, modelSelectionRefreshPending, effectiveSelectedModel?.id, effectiveSelectedModel?.providerKey, promptEnhanceRunning]);
   handleSubmitRef.current = handleSubmit;
   useImageEditSubmission({ sessionId, onSubmit, isStreaming, modelSupportsImage,
     blocked: disabled || submitDisabled || modelChangePending || remoteManaged || isVoiceRecording
@@ -2372,6 +2611,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   }, [activeKitIds.length, onManageKits, reportPromptControl]);
 
   const handleSelectAgent = useCallback((agentId: string) => {
+    if (promptEnhanceRunning) return;
     if (!agentId || agentId === currentAgentId) {
       setShowAgentMenu(false);
       return;
@@ -2387,10 +2627,15 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     });
     void switchExpertInDraft(agentId, value, () => textareaRef.current?.value === value);
     setShowAgentMenu(false);
-  }, [agents, currentAgentId, reportPromptControl, value]);
+  }, [agents, currentAgentId, promptEnhanceRunning, reportPromptControl, value]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const isComposing = event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229;
+
+    if (promptEnhanceRunning) {
+      if (event.key === 'Enter') event.preventDefault();
+      return;
+    }
 
     if (inlineContextChips.handleKeyDown(event, isComposing)) return;
 
@@ -2404,6 +2649,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
           event.preventDefault();
           const tokenStart = cursorPos - mentionMatch[0].length;
           const newValue = value.slice(0, tokenStart) + value.slice(cursorPos);
+          applyUserEditProvenance(value, newValue);
           setValue(newValue);
           requestAnimationFrame(() => {
             textarea.setSelectionRange(tokenStart, tokenStart);
@@ -2436,6 +2682,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       if (step) {
         event.preventDefault();
         promptHistoryBrowseRef.current = step.browse;
+        commitPromptDraftProvenance(step.value, []);
         setValue(step.value);
         requestAnimationFrame(() => {
           const end = step.value.length;
@@ -2485,7 +2732,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   };
 
   const handleToggleSteerInput = useCallback(() => {
-    if (!sessionId || disabled || voiceInputLocksEditing) return;
+    if (!sessionId || disabled || voiceInputLocksEditing || promptEnhanceRunning) return;
     const nextActive = !steerInputActive;
     if (nextActive) {
       if (goalInputActive) {
@@ -2512,6 +2759,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     dispatch,
     draftKey,
     goalInputActive,
+    promptEnhanceRunning,
     resetGoalInput,
     sessionId,
     steerDraft,
@@ -2729,13 +2977,14 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   ]);
 
   const handleOpenAddMenu = useCallback(() => {
+    if (promptEnhanceRunning) return;
     reportPromptControl(showAddMenu ? 'add_menu_close' : 'add_menu_open', {
       activeSkillCount: activeSkillIds.length,
       activeKitCount: activeKitIds.length,
     });
     setShowSkillsPopover(false);
     setShowAddMenu(prev => !prev);
-  }, [activeKitIds.length, activeSkillIds.length, reportPromptControl, showAddMenu]);
+  }, [activeKitIds.length, activeSkillIds.length, promptEnhanceRunning, reportPromptControl, showAddMenu]);
 
   const handleOpenSkillsPopover = useCallback(() => {
     if (skillSubmenuCloseTimerRef.current) {
@@ -2904,7 +3153,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   }, [activeKitIds, activeSkillIds, currentAgent?.skillIds, currentSession, dispatch, draftKey, goalInputActive, handleCloseSkillsPopover, hasNativePlanState, installedKits, isPlanMode, isRealSession, planConfirmation?.messageId, planConfirmation?.state, remoteManaged, reportPromptControl, resetGoalInput, sessionId]);
 
   const handleEnableGoalInput = useCallback(async (mode: GoalInputMode = 'start', initialValue?: string) => {
-    if (disabled || voiceInputLocksEditing || !onGoalCommand) return;
+    if (disabled || voiceInputLocksEditing || promptEnhanceRunning || !onGoalCommand) return;
     handleCloseSkillsPopover();
     setShowAddMenu(false);
     if (isRealSession && sessionId && effectivePlanModeActive(sessionPlanState)) {
@@ -2934,6 +3183,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     setGoalInputMode(mode);
     setGoalInputActive(true);
     if (initialValue !== undefined) {
+      commitPromptDraftProvenance(initialValue, []);
       setValue(initialValue);
       dispatch(setDraftPrompt({ sessionId: draftKey, draft: initialValue }));
     }
@@ -2944,6 +3194,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     });
     requestAnimationFrame(() => textareaRef.current?.focus());
   }, [
+    commitPromptDraftProvenance,
     disabled,
     dispatch,
     draftKey,
@@ -2953,6 +3204,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     isRealSession,
     onGoalCommand,
     planConfirmation?.messageId,
+    promptEnhanceRunning,
     planConfirmation?.state,
     reportPromptControl,
     sessionId,
@@ -3157,7 +3409,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   };
 
   const handlePaste = useCallback((event: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    if (disabled || voiceInputLocksEditing) return;
+    if (disabled || voiceInputLocksEditing || promptEnhanceRunning) return;
     const files = getClipboardAttachmentFiles(event.clipboardData);
     if (files.length > 0) {
       event.preventDefault();
@@ -3180,9 +3432,10 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     reportPromptControl('pasted_text_card_create', {
       pastedTextLength: attachment.pastedText.length,
     });
-  }, [disabled, dispatch, draftKey, goalInputActive, handleIncomingFiles, reportPromptControl, steerInputActive, voiceInputLocksEditing]);
+  }, [disabled, dispatch, draftKey, goalInputActive, handleIncomingFiles, promptEnhanceRunning, reportPromptControl, steerInputActive, voiceInputLocksEditing]);
 
   const handleInsertPastedTextAsText = useCallback((path: string) => {
+    if (promptEnhanceRunning) return;
     const attachment = attachments.find(item => item.path === path);
     if (!attachment || !isPastedTextAttachment(attachment)) return;
     const textarea = textareaRef.current;
@@ -3190,6 +3443,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const selectionEnd = textarea?.selectionEnd ?? value.length;
     const nextValue = `${value.slice(0, selectionStart)}${attachment.pastedText}${value.slice(selectionEnd)}`;
     const caret = selectionStart + attachment.pastedText.length;
+    applyUserEditProvenance(value, nextValue);
     setValue(nextValue);
     dispatch(setDraftAttachments({
       draftKey,
@@ -3204,12 +3458,13 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       nextTextarea.focus();
       nextTextarea.setSelectionRange(caret, caret);
     });
-  }, [attachments, dispatch, draftKey, reportPromptControl, value]);
+  }, [applyUserEditProvenance, attachments, dispatch, draftKey, promptEnhanceRunning, reportPromptControl, value]);
 
   const canSubmit = !disabled
     && !submitDisabled
     && !isVoiceRecognizing
     && !modelChangePending
+    && !promptEnhanceRunning
     && !selectedModelUnavailable
     && (effectiveModelIsAvailable || resolveSubmitModelAccessPrompt() === ModelAccessPromptKind.Login)
     && (!!activeTextareaValue.trim() || (!steerInputActive && (hasAttachments || browserAnnotationBatches.length > 0
@@ -3596,7 +3851,8 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
         ref={addMenuButtonRef}
         type="button"
         onClick={handleOpenAddMenu}
-        className={`flex h-[34px] w-[34px] items-center justify-center rounded-lg transition-colors ${
+        disabled={promptEnhanceRunning}
+        className={`flex h-[34px] w-[34px] items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           showAddMenu ? 'bg-surface-raised text-foreground' : 'text-secondary hover:bg-surface-raised hover:text-foreground'
         }`}
         title={i18nService.t('add')}
@@ -3621,7 +3877,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       buttonClassName={buttonClassName}
       iconClassName={iconClassName}
       isLoggedIn={isLoggedIn}
-      disabled={disabled}
+      disabled={disabled || promptEnhanceRunning}
       isQuotaExhausted={isAsrQuotaExhaustedToday}
       isRecording={isVoiceRecording}
       isRecognizing={isVoiceRecognizing}
@@ -3634,6 +3890,52 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     isStreaming,
     isVoiceRecording,
   });
+
+  const renderPromptEnhanceButton = (buttonClassName: string, iconClassName: string) => {
+    if (!promptEnhanceEnabled || remoteManaged || (steerInputActive && !promptEnhanceRunning)) return null;
+    const aiOnly = hasPromptText && !promptEnhanceSource.hasUserContent;
+    const available = promptEnhanceSource.hasUserContent
+      && !disabled
+      && !voiceInputLocksEditing
+      && !steerInputActive;
+    const active = promptEnhanceRunning || available;
+    const labelKey = promptEnhanceRunning
+      ? 'promptEnhanceCancelTooltip'
+      : aiOnly
+        ? 'promptEnhanceAiOnlyTooltip'
+        : 'promptEnhanceButtonTooltip';
+    const label = i18nService.t(labelKey);
+    return (
+      <Tooltip content={label} position={TooltipPosition.Top} delay={300} disabled={promptEnhanceRunning}>
+        <button
+          type="button"
+          data-prompt-enhance-button="true"
+          onClick={handlePromptEnhanceClick}
+          disabled={!promptEnhanceRunning && !available}
+          className={`flex ${buttonClassName} shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 ${
+            promptEnhanceRunning
+              ? 'bg-primary/10 text-primary'
+              : active
+                ? 'text-primary hover:bg-primary/10'
+                : 'cursor-not-allowed text-muted opacity-50'
+          }`}
+          aria-label={label}
+          aria-busy={promptEnhanceRunning}
+        >
+          {promptEnhanceRunning ? (
+            <span aria-hidden="true" className="prompt-enhance-aura">
+              <span className="prompt-enhance-orbit" />
+              <MagicIcon className={`${iconClassName} prompt-enhance-wand`} />
+              <span className="prompt-enhance-spark prompt-enhance-spark-a" />
+              <span className="prompt-enhance-spark prompt-enhance-spark-b" />
+            </span>
+          ) : (
+            <MagicIcon className={iconClassName} />
+          )}
+        </button>
+      </Tooltip>
+    );
+  };
 
   const largeInputToolActions = (
     <div className={`flex shrink-0 items-center ${useLargeToolbarCompactLayout ? 'gap-0' : 'gap-0.5'}`}>
@@ -3681,6 +3983,10 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     `flex ${largeSendButtonSizeClass} shrink-0 items-center justify-center rounded-full`,
     largeSendIconSizeClass,
   ) : null;
+  const largePromptEnhanceButton = renderPromptEnhanceButton(
+    `${largeSendButtonSizeClass} rounded-full`,
+    largeSendIconSizeClass,
+  );
 
   const taskStopButton = (
     <button
@@ -3794,12 +4100,13 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   ) : null;
 
   const handleEditQueuedSteer = (steer: CoworkPendingSteer, source: 'pending' | 'rejected') => {
-    if (!sessionId) return;
+    if (!sessionId || promptEnhanceRunning) return;
     if (source === 'pending') {
       dispatch(removePendingSteer({ sessionId, steerId: steer.id }));
     } else {
       dispatch(removeRejectedSteer({ sessionId, steerId: steer.id }));
     }
+    commitPromptDraftProvenance(steer.text, []);
     setValue(steer.text);
     dispatch(setDraftPrompt({ sessionId: draftKey, draft: steer.text }));
     dispatch(setDraftAttachments({ draftKey, attachments: steer.attachments ?? [] }));
@@ -4159,8 +4466,9 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
         onScroll={handleTextareaScroll}
         placeholder={voiceRecordingUiState.shouldHideInputPlaceholder ? '' : textareaPlaceholderText}
         disabled={disabled || voiceInputLocksEditing}
+        readOnly={promptEnhanceRunning}
         rows={rows}
-        className={`${textareaClass} relative z-10`}
+        className={`prompt-input-scrollbar ${textareaClass} relative z-10`}
         style={{
           ...style,
           caretColor: 'var(--lobster-text-primary)',
@@ -4277,6 +4585,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
             requestAnimationFrame(() => textareaRef.current?.focus());
           }}
           onExplore={() => {
+            if (promptEnhanceRunning) return;
             dispatch(setDraftPrompt({ sessionId: draftKey, draft: value }));
           }}
           onClose={() => setShowAgentMenu(false)}
@@ -4535,6 +4844,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
                 <div className={`flex ${narrow ? 'shrink-0' : 'min-w-0'} items-center ${largeToolbarControlGapClass}`}>
                   {contextUsageControl && <div className="shrink-0">{contextUsageControl}</div>}
                   {!narrow && voiceRecordingUiState.showLargeModelSelector && largeModelSelector}
+                  {largePromptEnhanceButton}
                   {largeVoiceInputButton}
                   {largeSendButton}
                 </div>
@@ -4647,6 +4957,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
                     <div className="shrink-0">{contextUsageControl}</div>
                   )}
                   {voiceRecordingUiState.showLargeModelSelector && largeModelSelector}
+                  {largePromptEnhanceButton}
                   {largeVoiceInputButton}
                   {largeSendButton}
                 </div>
@@ -4686,6 +4997,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
                   'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full',
                   'h-5 w-5',
                 )}
+                {renderPromptEnhanceButton('h-7 w-7 flex-shrink-0 rounded-lg', 'h-4 w-4')}
               </div>
             )}
 

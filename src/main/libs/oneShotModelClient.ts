@@ -1,7 +1,7 @@
 import { type ModelPresetId, parseModelPresetModelId } from '../../shared/modelPresets/constants';
 import { ApiFormat, OpenClawApi, ProviderName } from '../../shared/providers';
 import { resolveRawApiConfig } from './claudeSettings';
-import { buildAnthropicMessagesUrl } from './coworkModelApi';
+import { buildAnthropicMessagesUrl, extractApiErrorSnippet } from './coworkModelApi';
 import type { ResolvedPresetModel } from './modelPresets';
 import {
   buildProviderSelection,
@@ -16,6 +16,7 @@ import {
   readGeminiStreamEvent,
   readOpenAIChatStreamEvent,
   readOpenAIResponsesStreamEvent,
+  splitSseEvents,
   type SseEvent,
   type StreamChunk,
 } from './sse';
@@ -316,6 +317,78 @@ export function buildOneShotHttpRequest(target: OneShotTarget, request: OneShotR
           stream: true,
         }),
       };
+  }
+}
+
+/**
+ * Run a one-shot call and collect its streamed text, reporting deltas as they
+ * arrive. Shared by interactive single-call features (prompt enhancement).
+ */
+export async function streamOneShotText(
+  target: OneShotTarget,
+  request: OneShotRequest,
+  options: {
+    fetch?: typeof fetch;
+    signal?: AbortSignal;
+    onText?: (delta: string) => void;
+  } = {},
+): Promise<string> {
+  const createAbortError = (): Error => {
+    const error = new Error('Aborted');
+    error.name = 'AbortError';
+    return error;
+  };
+  const throwIfAborted = (): void => {
+    if (options.signal?.aborted) throw createAbortError();
+  };
+
+  throwIfAborted();
+  const { url, init } = buildOneShotHttpRequest(target, request);
+  const response = await (options.fetch ?? fetch)(url, { ...init, signal: options.signal });
+  throwIfAborted();
+  if (!response.ok || !response.body) {
+    const detail = extractApiErrorSnippet(await response.text().catch(() => '')) || `HTTP ${response.status}`;
+    throw new Error(`Upstream error: ${detail}`);
+  }
+
+  const reader = response.body.getReader();
+  const onAbort = () => {
+    void reader.cancel().catch(() => {});
+  };
+  options.signal?.addEventListener('abort', onAbort, { once: true });
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let collected = '';
+
+  const consume = (events: SseEvent[]): void => {
+    for (const event of events) {
+      const chunk: StreamChunk = readOneShotStreamEvent(target.api, event);
+      if (chunk.error) throw new Error(`Upstream stream error: ${chunk.error}`);
+      if (chunk.text) {
+        collected += chunk.text;
+        options.onText?.(chunk.text);
+      }
+    }
+  };
+
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      throwIfAborted();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const { events, rest } = splitSseEvents(buffer);
+      buffer = rest;
+      consume(events);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      const { events } = splitSseEvents(`${buffer}\n\n`);
+      consume(events);
+    }
+    return collected;
+  } finally {
+    options.signal?.removeEventListener('abort', onAbort);
   }
 }
 
