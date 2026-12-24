@@ -148,7 +148,7 @@ const SettingsSelect: React.FC<SettingsSelectProps> = ({
           role="listbox"
           id={listboxId}
           aria-label={ariaLabel}
-          className="popover-enter absolute right-0 z-30 mt-1.5 min-w-full w-max max-w-64 overflow-hidden rounded-xl border border-border bg-surface p-1 shadow-popover"
+          className="popover-enter absolute right-0 top-full z-30 mt-1.5 min-w-full w-max max-w-64 overflow-hidden rounded-xl border border-border bg-surface p-1 shadow-popover"
         >
           <div className="max-h-60 overflow-y-auto">
             {options.map((option, index) => {
