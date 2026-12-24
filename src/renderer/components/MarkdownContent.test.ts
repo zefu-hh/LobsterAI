@@ -345,6 +345,40 @@ test('localMediaAttachments file:// images with spaces (macOS Application Suppor
   expect(getLocalFileProtocolPath(imgSrc)).toBe(localPath);
 });
 
+test('markdown tables keep readable column widths and scroll inside the bubble', () => {
+  const content = [
+    '| 接口名称 | 方法 | 路径 | 所属目录 | API ID |',
+    '| --- | --- | --- | --- | --- |',
+    '| 三平台关联关系 | GET | `/eom/dbSelect/project/open/listPlatformRelation.action` | 经营分析 | `8a314d45a621de7d9cb16a0e9c1c9dcb` |',
+    '| 销售合同 | GET | `/eom/dbSelect/salesIncomeWay/open/list.action` | 销售管理 | `8818ce491b033976aad5b8b90e447fed` |',
+  ].join('\n');
+  const html = renderMarkdown(content);
+
+  // The wrapper owns the border and horizontal scroll so wide tables never
+  // spill out of the chat bubble.
+  expect(html).toContain('overflow-x-auto');
+  expect(html).toContain('overscroll-x-contain');
+  expect(html).toContain('w-full min-w-0 max-w-full');
+  // Table layout is content-driven, with the global table margin reset.
+  expect(html).toContain('table-auto');
+  expect(html).toContain('m-0 w-full table-auto border-collapse');
+  // Short columns keep a usable minimum width and long tokens can wrap.
+  expect(html).toContain('min-w-[5.5rem]');
+  expect(html).toContain('[overflow-wrap:anywhere]');
+  expect(html).toContain('[&amp;_code]:[overflow-wrap:anywhere]');
+  // Header and body rows are visually separated.
+  expect(html).toContain('bg-surface-raised/80');
+  expect(html).toContain('bg-transparent font-semibold text-secondary opacity-100');
+  expect(html).toContain('text-foreground');
+});
+
+test('markdown tables preserve column alignment', () => {
+  const html = renderMarkdown('| 名称 | 数量 |\n| :--- | ---: |\n| 甲 | 12 |');
+
+  expect(html).toContain('text-align:left');
+  expect(html).toContain('text-align:right');
+});
+
 test('markdown component map stays referentially stable while dynamic props flow via context', () => {
   expect(typeof MARKDOWN_COMPONENTS.pre).toBe('function');
   expect(typeof MARKDOWN_COMPONENTS.code).toBe('function');

@@ -215,6 +215,12 @@ import ModelSelector, {
 import { SkillsPopover } from '../skills';
 import Tooltip, { TooltipAlign, TooltipPosition } from '../ui/Tooltip';
 import {
+  buildMentionedAgentRoutingPrompt,
+  buildPromptMentionSegments,
+  extractMentionedCollaboratorAgents,
+  resolveAvailableCollaboratorAgents,
+} from './agentMentionUtils';
+import {
   buildSessionModelSelectionPatch,
   resolveAgentModelSelection,
   resolveAgentStartModel,
@@ -241,7 +247,6 @@ import {
 } from './InlineContextChips';
 import MediaMentionPicker from './MediaMentionPicker';
 import {
-  buildMediaMentionSegments,
   computeMediaLabels,
   extractMediaReferencesFromPrompt,
   type MediaLabel,
@@ -541,6 +546,7 @@ interface CoworkPromptInputProps {
   onManageSkills?: () => void;
   onManageKits?: () => void;
   sessionId?: string;
+  draftKeyOverride?: string;
   contextUsageControl?: React.ReactNode;
   goal?: CoworkGoal | null;
   onGoalCommand?: (command: string) => boolean | void | Promise<boolean | void>;
@@ -599,6 +605,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       onManageSkills,
       onManageKits,
       sessionId,
+      draftKeyOverride,
       contextUsageControl,
       goal,
       onGoalCommand,
@@ -662,7 +669,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       };
     }, []);
 
-    const draftKey = sessionId || '__home__';
+    const draftKey = draftKeyOverride || sessionId || '__home__';
     const draftPrompt = useSelector((state: RootState) => selectDraftPrompts(state)[draftKey] || '');
     const steerDraft = useSelector((state: RootState) => (
       sessionId ? state.cowork.steerDrafts[sessionId] || '' : ''
@@ -1692,16 +1699,21 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
   }, [activeSkillIds, draftKey, dispatch]);
 
   const activeTextareaValue = steerInputActive ? steerValue : value;
+  const effectiveComposerAgentId = (currentSession?.id === sessionId ? currentSession?.agentId : undefined) || currentAgentId;
+  const availableCollaborators = useMemo(
+    () => resolveAvailableCollaboratorAgents(agents, effectiveComposerAgentId),
+    [agents, effectiveComposerAgentId],
+  );
   const mediaLabels = useMemo(() => computeMediaLabels(attachments), [attachments]);
   const mediaMentionSegments = useMemo(
-    () => steerInputActive ? [] : buildMediaMentionSegments(value, mediaLabels),
-    [mediaLabels, steerInputActive, value]
+    () => steerInputActive ? [] : buildPromptMentionSegments(value, mediaLabels, availableCollaborators),
+    [availableCollaborators, mediaLabels, steerInputActive, value]
   );
   const hasMediaMentionHighlight = mediaMentionSegments.some(
     segment => segment.kind === MediaMentionSegmentKind.Mention
   );
 
-  const handleMentionSelect = useCallback((item: MediaLabel) => {
+  const insertMentionToken = useCallback((label: string) => {
     if (promptEnhanceRunning) return;
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -1709,7 +1721,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const after = value.slice(textarea.selectionStart);
     // Remove the partial @filter text that the user typed
     const atIdx = before.lastIndexOf('@');
-    const token = `@${item.label} `;
+    const token = `@${label} `;
     const newValue = before.slice(0, atIdx) + token + after;
     const nextCursorPos = before.slice(0, atIdx).length + token.length;
     applyUserEditProvenance(value, newValue);
@@ -1722,6 +1734,14 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       setMentionCursorPos(nextCursorPos);
     });
   }, [applyUserEditProvenance, promptEnhanceRunning, value, mentionCursorPos]);
+
+  const handleMentionSelect = useCallback((item: MediaLabel) => {
+    insertMentionToken(item.label);
+  }, [insertMentionToken]);
+
+  const handleCollaboratorMentionSelect = useCallback((agent: { name: string }) => {
+    insertMentionToken(agent.name);
+  }, [insertMentionToken]);
 
   const handleTextareaScroll = useCallback((e: React.UIEvent<HTMLTextAreaElement>) => {
     setTextareaScrollTop(e.currentTarget.scrollTop);
@@ -1748,9 +1768,9 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       });
     }
 
-    // Detect @ mention trigger
+    // Detect @ mention trigger (media attachments + collaborator specialists)
     const cursorPos = e.target.selectionStart;
-    const mentionTrigger = mediaLabels.length > 0
+    const mentionTrigger = (mediaLabels.length > 0 || availableCollaborators.length > 0)
       ? resolveMediaMentionTrigger(newValue, cursorPos)
       : null;
     if (mentionTrigger) {
@@ -1762,7 +1782,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       return;
     }
     setMentionPickerOpen(false);
-  }, [applyUserEditProvenance, mediaLabels, promptEnhanceRunning, reportPromptControl, steerInputActive, value]);
+  }, [applyUserEditProvenance, availableCollaborators.length, mediaLabels, promptEnhanceRunning, reportPromptControl, steerInputActive, value]);
 
   const handleTextareaFocus = useCallback(() => {
     reportPromptControl('input_focus', {
@@ -2122,9 +2142,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
         .map(id => skills.find(skill => skill.id === id))
         .filter((skill): skill is Skill => skill !== undefined);
       const queuedKitPrompt = buildSelectedKitContextPrompt(activeKitIds, marketplaceKits, installedKits);
+      const queuedMentionedAgents = extractMentionedCollaboratorAgents(followUpText, availableCollaborators);
       const queuedSkillPrompt = [
         queuedKitPrompt,
         buildSelectedSkillRoutingPrompt(queuedSkills),
+        buildMentionedAgentRoutingPrompt(queuedMentionedAgents),
       ].filter(Boolean).join('\n\n') || undefined;
 
       const queuedSteerId = `steer-${crypto.randomUUID()}`;
@@ -2272,7 +2294,6 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
           draftKey,
           mode: nextActive ? CoworkCollaborationMode.Plan : CoworkCollaborationMode.Default,
         }));
-        showToast(i18nService.t(nextActive ? 'coworkPlanModeEnabledToast' : 'coworkPlanModeDisabledToast'));
       }
       setValue('');
       dispatch(setDraftPrompt({ sessionId: draftKey, draft: '' }));
@@ -2427,11 +2448,13 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     const effectiveCollaborationMode = effectivePlanMode && !pptOutline
       ? CoworkCollaborationMode.Plan
       : CoworkCollaborationMode.Default;
+    const mentionedAgents = extractMentionedCollaboratorAgents(trimmedValue, availableCollaborators);
     const skillPrompt = pptOutline
       ? buildPptOutlineSystemPrompt()
       : [
         kitPrompt,
         buildSelectedSkillRoutingPrompt(activeSkills),
+        buildMentionedAgentRoutingPrompt(mentionedAgents),
       ].filter(Boolean).join('\n\n') || undefined;
     if (effectivePlanMode && pptOutline) {
       logPromptModelSelection(
@@ -2541,7 +2564,7 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
       clearSubmittedDraft();
       resetGoalInput(false);
     }
-  }, [currentDraft, clearSubmittedDraft, onFollowUpBegin, steerInputActive, steerValue, isVoiceRecording, stopVoiceRecordingAndRecognize, goalInputActive, goalInputMode, resetGoalInput, isStreaming, canSteer, remoteManaged, disabled, submitDisabled, modelChangePending, onSubmit, onGoalCommand, onBtwCommand, currentSession, agents, currentAgentId, activeSkillIds, skills, activeKitIds, marketplaceKits, installedKits, showFolderSelector, workingDirectory, dispatch, draftKey, pendingSteers.length, resolveSubmitModelAccessPrompt, isLoggedIn, hasAccessibleUserModel, narrow, isPlanMode, isRealSession, hasNativePlanState, planConfirmation, reportPromptControl, getPromptCapabilityAnalyticsParams, getPromptContextAnalyticsParams, getPromptInputSource, goal, sessionId, preparePromptPayload, modelSupportsImage, queuedMediaSelection, authOwnerAccountKey, authAccountGeneration, effectiveModelIsAvailable, modelSelectionRefreshPending, effectiveSelectedModel?.id, effectiveSelectedModel?.providerKey, promptEnhanceRunning]);
+  }, [availableCollaborators, currentDraft, clearSubmittedDraft, onFollowUpBegin, steerInputActive, steerValue, isVoiceRecording, stopVoiceRecordingAndRecognize, goalInputActive, goalInputMode, resetGoalInput, isStreaming, canSteer, remoteManaged, disabled, submitDisabled, modelChangePending, onSubmit, onGoalCommand, onBtwCommand, currentSession, agents, currentAgentId, activeSkillIds, skills, activeKitIds, marketplaceKits, installedKits, showFolderSelector, workingDirectory, dispatch, draftKey, pendingSteers.length, resolveSubmitModelAccessPrompt, isLoggedIn, hasAccessibleUserModel, narrow, isPlanMode, isRealSession, hasNativePlanState, planConfirmation, reportPromptControl, getPromptCapabilityAnalyticsParams, getPromptContextAnalyticsParams, getPromptInputSource, goal, sessionId, preparePromptPayload, modelSupportsImage, queuedMediaSelection, authOwnerAccountKey, authAccountGeneration, effectiveModelIsAvailable, modelSelectionRefreshPending, effectiveSelectedModel?.id, effectiveSelectedModel?.providerKey, promptEnhanceRunning]);
   handleSubmitRef.current = handleSubmit;
   useImageEditSubmission({ sessionId, onSubmit, isStreaming, modelSupportsImage,
     blocked: disabled || submitDisabled || modelChangePending || remoteManaged || isVoiceRecording
@@ -4482,9 +4505,9 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
     ? (readOnlyContextFooter ?? (readOnlyContextTrailingText ? (
       <div
         data-session-footer-row="true"
-        className="mt-1.5 flex min-h-4 items-center justify-center px-4"
+        className="mt-1.5 flex min-h-[22px] items-center justify-center px-4"
       >
-        <span className="pointer-events-none select-none truncate text-center text-[11px] leading-4 text-muted opacity-85">
+        <span className="pointer-events-none select-none truncate text-center text-[length:var(--lobster-text-sidebarMeta)] leading-5 text-secondary/85">
           {readOnlyContextTrailingText}
         </span>
       </div>
@@ -4799,9 +4822,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
               {mentionPickerOpen && (
                 <MediaMentionPicker
                   items={mediaLabels}
+                  collaborators={availableCollaborators}
                   filter={mentionFilter}
                   position={mentionPickerPosition}
                   onSelect={handleMentionSelect}
+                  onSelectCollaborator={handleCollaboratorMentionSelect}
                   onDismiss={() => setMentionPickerOpen(false)}
                 />
               )}
@@ -4867,9 +4892,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
               {mentionPickerOpen && (
                 <MediaMentionPicker
                   items={mediaLabels}
+                  collaborators={availableCollaborators}
                   filter={mentionFilter}
                   position={mentionPickerPosition}
                   onSelect={handleMentionSelect}
+                  onSelectCollaborator={handleCollaboratorMentionSelect}
                   onDismiss={() => setMentionPickerOpen(false)}
                 />
               )}
@@ -4974,9 +5001,11 @@ const CoworkPromptInput = React.forwardRef<CoworkPromptInputRef, CoworkPromptInp
             {mentionPickerOpen && (
               <MediaMentionPicker
                 items={mediaLabels}
+                collaborators={availableCollaborators}
                 filter={mentionFilter}
                 position={mentionPickerPosition}
                 onSelect={handleMentionSelect}
+                onSelectCollaborator={handleCollaboratorMentionSelect}
                 onDismiss={() => setMentionPickerOpen(false)}
               />
             )}

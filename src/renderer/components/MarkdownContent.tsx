@@ -553,6 +553,7 @@ const ExternalLink: React.FC<ExternalLinkProps> = ({ href, anchorProps, children
 const MARKDOWN_IMAGE_MAX_HEIGHT = 384;
 
 interface MarkdownRenderContextValue {
+  hideImage?: (src: string) => boolean;
   spacing: MarkdownSpacing;
   resolveLocalFilePath?: (href: string, text: string) => string | null;
   onImageClick?: (image: { src: string; alt?: string | null }, element?: HTMLImageElement) => void;
@@ -663,11 +664,19 @@ const MarkdownPre: React.FC<any> = ({ children }) => {
 
 const MarkdownCode: React.FC<any> = (props) => <CodeBlock {...props} inline />;
 
+// Shared cell geometry: a minimum width keeps short CJK columns from collapsing
+// to one character per line, while `overflow-wrap: anywhere` (including inline
+// code, whose own `break-words` would otherwise keep the full token as the
+// column's min-content width) lets long paths and IDs wrap inside the cell.
+// The table still grows past the wrapper when the summed column minimums exceed
+// the bubble, so the wrapper scrolls instead of overflowing the message.
+const MARKDOWN_TABLE_CELL_CLASS = 'min-w-[5.5rem] max-w-[16rem] whitespace-normal break-words [overflow-wrap:anywhere] border-r border-b border-border px-2.5 py-2 align-top last:border-r-0 [&_code]:whitespace-pre-wrap [&_code]:[overflow-wrap:anywhere] sm:min-w-[6.5rem] sm:max-w-[28rem] sm:px-3.5 sm:py-2.5';
+
 const MarkdownTable: React.FC<any> = ({ node: _node, className: _className, children, ...props }) => {
   const { spacing } = useContext(MarkdownRenderContext);
   return (
-    <div className={`${spacing === 'compact' ? 'my-2' : 'my-4'} overflow-x-auto rounded-xl border border-border`}>
-      <table className="border-collapse w-full" {...props}>
+    <div className={`${spacing === 'compact' ? 'my-1.5 sm:my-2' : 'my-3 sm:my-4'} w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-surface/60 sm:rounded-xl`}>
+      <table className="m-0 w-full table-auto border-collapse text-left text-[length:0.9em] leading-[1.55] text-foreground sm:text-[length:0.9375em]" {...props}>
         {children}
       </table>
     </div>
@@ -675,38 +684,39 @@ const MarkdownTable: React.FC<any> = ({ node: _node, className: _className, chil
 };
 
 const MarkdownThead: React.FC<any> = ({ node: _node, className: _className, children, ...props }) => (
-  <thead className="bg-surface-raised" {...props}>
+  <thead className="bg-surface-raised/80" {...props}>
     {children}
   </thead>
 );
 
 const MarkdownTbody: React.FC<any> = ({ node: _node, className: _className, children, ...props }) => (
-  <tbody className="divide-y divide-border" {...props}>
+  <tbody className="[&>tr:nth-child(even)]:bg-surface-raised/20 [&>tr:hover]:bg-surface-raised/50 [&>tr:last-child>td]:border-b-0" {...props}>
     {children}
   </tbody>
 );
 
 const MarkdownTr: React.FC<any> = ({ node: _node, className: _className, children, ...props }) => (
-  <tr className="divide-x divide-border" {...props}>
+  <tr {...props}>
     {children}
   </tr>
 );
 
 const MarkdownTh: React.FC<any> = ({ node: _node, className: _className, children, align, style, ...props }) => (
-  <th className="px-4 py-2 align-top text-left font-semibold text-foreground" style={{ ...style, textAlign: align ?? style?.textAlign }} {...props}>
+  <th className={`${MARKDOWN_TABLE_CELL_CLASS} bg-transparent font-semibold text-secondary opacity-100`} style={{ ...style, textAlign: align ?? style?.textAlign }} {...props}>
     {children}
   </th>
 );
 
 const MarkdownTd: React.FC<any> = ({ node: _node, className: _className, children, align, style, ...props }) => (
-  <td className="px-4 py-2 align-top text-foreground" style={{ ...style, textAlign: align ?? style?.textAlign }} {...props}>
+  <td className={`${MARKDOWN_TABLE_CELL_CLASS} text-foreground`} style={{ ...style, textAlign: align ?? style?.textAlign }} {...props}>
     {children}
   </td>
 );
 
 const MarkdownImage: React.FC<any> = ({ node: _node, className: _className, src, alt, ...props }) => {
-  const { spacing, resolveLocalFilePath, onImageClick } = useContext(MarkdownRenderContext);
+  const { spacing, resolveLocalFilePath, onImageClick, hideImage } = useContext(MarkdownRenderContext);
   const resolvedSrc = resolveMarkdownImageSrc(src, alt, resolveLocalFilePath);
+  if (resolvedSrc && hideImage?.(resolvedSrc)) return null;
   const altText = typeof alt === 'string' ? alt : null;
   // An image shown before (reopened task, remounted turn) reserves its final box,
   // so the content below it does not jump when it decodes again.
@@ -937,6 +947,7 @@ MemoMarkdownBlock.displayName = 'MemoMarkdownBlock';
 
 interface MarkdownContentProps {
   content: string;
+  hideImage?: (src: string) => boolean;
   messageId?: string;
   className?: string;
   spacing?: MarkdownSpacing;
@@ -949,6 +960,7 @@ interface MarkdownContentProps {
 
 const MarkdownContentImpl: React.FC<MarkdownContentProps> = ({
   content,
+  hideImage,
   messageId,
   className = '',
   spacing = 'normal',
@@ -967,8 +979,8 @@ const MarkdownContentImpl: React.FC<MarkdownContentProps> = ({
   const deferredTailRef = useRef<HTMLDivElement>(null);
 
   const renderContext = useMemo<MarkdownRenderContextValue>(
-    () => ({ spacing, resolveLocalFilePath, onImageClick }),
-    [spacing, resolveLocalFilePath, onImageClick],
+    () => ({ spacing, resolveLocalFilePath, onImageClick, hideImage }),
+    [spacing, resolveLocalFilePath, onImageClick, hideImage],
   );
   const compact = spacing === 'compact';
   const markdownTextClassName = compact ? 'text-markdown-body-compact' : 'text-markdown-body';

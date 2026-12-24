@@ -599,6 +599,7 @@ import { createDshHtmlRenderProvider } from './libs/dsh/dshHtmlRenderTool';
 import { buildDshImChannelInstances } from './libs/dsh/dshImConfigTranslator';
 import { createDshMediaGenerationProvider } from './libs/dsh/dshMediaGenerationTool';
 import { resolveEffectiveDshReasoningEffort } from './libs/dsh/dshModelSelection';
+import { createDshOfficeToolProvider } from './libs/dsh/dshOfficeToolProvider';
 import {
   findDshPluginModel,
   parseRawProviderModelRef,
@@ -2573,6 +2574,7 @@ const getDshBootstrap = (): DshBootstrap => {
     const storeInstance = getCoworkStore();
     dshBootstrap = new DshBootstrap({
       resolvePopoScheduleGroup: (sessionId, group) => imInboundHandler?.resolvePopoScheduleGroup(sessionId, group),
+      resolveActiveImScheduleDelivery: (sessionId) => imInboundHandler?.resolveActiveImScheduleDelivery(sessionId),
       approvalClassifier: (request, decision) => classifyDshToolApproval(request, decision, {
         getConfig: () => readDecisionModelConfig(getStore()),
         fetch: (url, init) => session.defaultSession.fetch(url, init),
@@ -2588,6 +2590,7 @@ const getDshBootstrap = (): DshBootstrap => {
           turnSignal: id => dshBootstrap?.runtimeAdapter.getActiveTurnSignal(id),
           execute: (request, sessionId) => getAgentBrowserHost().handleToolRequest(request, sessionId),
         }),
+        createDshOfficeToolProvider(officeEditing),
         neteaseMailDesktop.host,
         createDshMediaGenerationProvider(
           request => getMcpRuntime().executeMediaGeneration(request),
@@ -3539,22 +3542,8 @@ const syncOpenClawConfig = async (options: {
           });
         }
       }
-      const officeServers = officeEditing.mcpServers(generatedDir, {
-        electronNodeRuntimePath: getElectronNodeRuntimePath(),
-        bridgeSecret: getMcpRuntime().getBridgeSecret(),
-        callbackUrl: id => getMcpRuntime().getEditorCallbackUrl(id),
-      });
-      for (const [officeName, srv] of Object.entries(officeServers)) {
-        mcpServers.push({
-          id: officeName,
-          name: officeName,
-          enabled: true,
-          transportType: "stdio",
-          command: srv.command,
-          args: srv.args,
-          env: srv.env,
-        });
-      }
+      // Office editors (Word/Excel/PPT) are exposed via native DSH HostToolProvider
+      // (`createDshOfficeToolProvider`) instead of three separate stdio child processes.
     } catch (mcpErr) {
       console.warn("[DSH] Failed to collect MCP servers during config sync:", mcpErr);
     }
@@ -4503,7 +4492,9 @@ const getIMGatewayManager = () => {
         const event = parseDshImInboundEvent(payload);
         if (event) {
           bindCoworkRuntimeForwarder();
-          void dshImInboundHandler.enqueue(event);
+          void dshImInboundHandler.enqueue(event).catch((error) => {
+            console.error(`[DshImInbound] Failed to handle inbound event platform=${event.platform}:`, error);
+          });
           return { ok: true, handled: true };
         }
       }
@@ -6451,7 +6442,10 @@ if (!gotTheLock) {
         }
       } finally {
         for (const window of BrowserWindow.getAllWindows()) {
-          if (!window.isDestroyed() && !window.webContents.isDestroyed()) window.webContents.send(CoworkIpcChannel.SessionsChanged, { sessionIds: [sessionId], deletedSessionIds: [sessionId] });
+          if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+            window.webContents.send(CoworkIpcChannel.SessionsChanged, { sessionIds: [sessionId], deletedSessionIds: [sessionId] });
+            window.webContents.send(CoworkIpcChannel.SubagentsChanged, { parentSessionId: sessionId, agentIds: [] });
+          }
         }
       }
       if (cleanupFailed) throw new Error('Session runtime cleanup is pending');
@@ -12608,7 +12602,11 @@ if (!gotTheLock) {
     owner: getCurrentRemoteOwner,
     canRead: canViewCoworkSession,
     canViewAgent: id => getCoworkStore().agentOwnership.canView(id, getCurrentRemoteOwner()),
+    listVisibleAgents: () => getCoworkStore().listAgents().filter(agent => agent.enabled),
     getSubagentSessions: () => getDshBootstrap().subagentSessions,
+    promoteSubagentRun: (parentSessionId, runId, checkAccess) => (
+      getDshBootstrap().delegatedRunPromoter.promoteRun(parentSessionId, runId, checkAccess)
+    ),
   });
 
   // ── Side Chat IPC ──────────────────────────────────────────────────────

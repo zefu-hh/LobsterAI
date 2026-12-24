@@ -122,7 +122,7 @@ import type {
   CoworkSearchMessageCursor,
   CoworkSessionContentMatch,
 } from '../../shared/cowork/search';
-import type { CoworkSessionFilterQuery, CoworkSessionListOptions } from '../../shared/cowork/sessionFilter';
+import type { CoworkSessionFilterQuery, CoworkSessionListOptions, DelegatedRunSearchRequest } from '../../shared/cowork/sessionFilter';
 import type {
   CoworkSideChatActionResponse,
   CoworkSideChatCreateRequest,
@@ -1501,6 +1501,7 @@ interface IElectronAPI {
       agentId: string;
       limit?: number;
       offset?: number;
+      crossAgentOnly?: boolean;
     }) => Promise<{
       success: boolean;
       runs?: Array<{
@@ -1514,6 +1515,10 @@ interface IElectronAPI {
         parentAgentId?: string | null;
         parentTitle?: string | null;
         parentUpdatedAt?: number | null;
+        callerAgentId?: string | null;
+        rootAgentId?: string | null;
+        promotedSessionId?: string | null;
+        updatedAt?: number;
         status: 'running' | 'done' | 'error';
         createdAt: number;
         endedAt: number | null;
@@ -1521,10 +1526,46 @@ interface IElectronAPI {
       hasMore?: boolean;
       error?: string;
     }>;
+    searchSubagentSessions?: (options?: DelegatedRunSearchRequest) => Promise<{
+      success: boolean;
+      runs?: Array<{
+        id: string;
+        agentId: string | null;
+        task: string | null;
+        label: string | null;
+        sessionKey: string | null;
+        childCoworkSessionId?: string | null;
+        parentSessionId: string;
+        parentAgentId?: string | null;
+        parentTitle?: string | null;
+        parentUpdatedAt?: number | null;
+        callerAgentId?: string | null;
+        rootAgentId?: string | null;
+        promotedSessionId?: string | null;
+        updatedAt?: number;
+        status: 'running' | 'done' | 'error';
+        createdAt: number;
+        endedAt: number | null;
+      }>;
+      error?: string;
+    }>;
+    promoteSubagentRun?: (options: {
+      parentSessionId: string;
+      runId: string;
+      initialPrompt?: string;
+    }) => Promise<{ success: boolean; session?: CoworkSession; error?: string }>;
     deleteSubagentSession: (options: {
       parentSessionId: string;
       runId: string;
     }) => Promise<{ success: boolean; deleted?: boolean; error?: string }>;
+    onSubagentsChanged?: (
+      callback: (data: {
+        parentSessionId: string;
+        agentIds: string[];
+        runId?: string;
+        status?: 'running' | 'done' | 'error';
+      }) => void,
+    ) => () => void;
     listPendingPermissions?: () => Promise<{ success: boolean; items: Array<{ sessionId: string; request: CoworkPermissionRequest }> }>;
     respondToPermission: (options: {
       requestId: string;

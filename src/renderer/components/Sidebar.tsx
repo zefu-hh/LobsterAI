@@ -3,7 +3,7 @@ import { AgentId } from '@shared/agent';
 import { ENABLE_EXPERT_PLAZA_UI, ENABLE_MOBILE_REMOTE_AND_CLOUD_SYNC } from '@shared/featureFlags';
 import { ENABLE_ACCOUNT_UI, ENABLE_BILLING_UI, ENABLE_PROMO_UI } from '@shared/localBuild';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
 import { ShortcutAction } from '../config';
 import { agentService } from '../services/agent';
@@ -23,10 +23,12 @@ import { i18nService } from '../services/i18n';
 import { LogReporterAction, reportYdAnalyzer } from '../services/logReporter';
 import { RootState } from '../store';
 import {
+  selectActiveDelegatedRun,
   selectCoworkSessions,
   selectCurrentSessionId,
 } from '../store/selectors/coworkSelectors';
-import type { CoworkSessionSummary } from '../types/cowork';
+import { setActiveDelegatedRun } from '../store/slices/coworkSlice';
+import type { CoworkSessionSummary, SubagentSessionSummary } from '../types/cowork';
 import { MainView } from '../types/navigation';
 import { getAgentDisplayNameById } from '../utils/agentDisplay';
 import { getAccountConnectionState } from './accountConnectionState';
@@ -244,6 +246,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   hideAdBanner,
   hideLogin,
 }) => {
+  const dispatch = useDispatch();
   const currentAgentId = useSelector((state: RootState) => state.agent.currentAgentId);
   const agents = useSelector((state: RootState) => state.agent.agents);
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
@@ -251,8 +254,9 @@ const Sidebar: React.FC<SidebarProps> = ({
   const accountConnectionState = useSelector((state: RootState) => getAccountConnectionState(state.auth));
   const sessions = useSelector(selectCoworkSessions);
   const currentSessionId = useSelector(selectCurrentSessionId);
+  const activeDelegatedRun = useSelector(selectActiveDelegatedRun);
   // The home page is the "new task" view, so its nav item reads as selected there.
-  const isNewTaskViewActive = activeView === MainView.Cowork && !currentSessionId;
+  const isNewTaskViewActive = activeView === MainView.Cowork && !currentSessionId && !activeDelegatedRun;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
   const remoteControlButton = useRef<HTMLButtonElement>(null);
@@ -1049,7 +1053,11 @@ const Sidebar: React.FC<SidebarProps> = ({
             selectedKeys={selectedKeys}
             taskFilter={taskFilter}
             onTaskFilterChange={onTaskFilterChange}
-            onClearTaskFilter={() => onTaskFilterChange({ ...DEFAULT_SIDEBAR_TASK_FILTER, showScheduled: taskFilter.showScheduled })}
+            onClearTaskFilter={() => onTaskFilterChange({
+              ...DEFAULT_SIDEBAR_TASK_FILTER,
+              showScheduled: taskFilter.showScheduled,
+              showDelegated: taskFilter.showDelegated,
+            })}
             onShowCowork={onShowCowork}
             onTaskSelected={(params) => {
               console.debug('[Sidebar] reporting agent sidebar task selection analytics');
@@ -1094,6 +1102,15 @@ const Sidebar: React.FC<SidebarProps> = ({
         sessions={sessions}
         currentSessionId={currentSessionId}
         onSelectSession={handleSelectSession}
+        onSelectDelegatedRun={(run: SubagentSessionSummary) => {
+          const targetAgentId = run.agentId?.trim() || AgentId.Main;
+          if (targetAgentId !== currentAgentId) {
+            agentService.switchAgent(targetAgentId);
+            void coworkService.loadSessions(targetAgentId);
+          }
+          dispatch(setActiveDelegatedRun(run));
+          onShowCowork();
+        }}
       />
       {!isBatchMode && (updateNotice || paymentGuideVisible) && (
         <div className="non-draggable px-2.5 pb-1.5 pt-1">

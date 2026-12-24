@@ -49,12 +49,27 @@ describe('openClientBannerLink', () => {
     expect(logDiagnosticMock).not.toHaveBeenCalled();
   });
 
-  test('routes lobsterai:// links inside the app without calling openExternal', async () => {
+  test('routes luxai:// links inside the app without calling openExternal', async () => {
     openAppDeepLinkMock.mockReturnValue(true);
 
-    await openClientBannerLink(makeBanner('lobsterai://view/cowork'));
+    await openClientBannerLink(makeBanner('luxai://view/cowork'));
 
-    expect(openAppDeepLinkMock).toHaveBeenCalledWith('lobsterai://view/cowork');
+    expect(openAppDeepLinkMock).toHaveBeenCalledWith('luxai://view/cowork');
+    expect(openExternalMock).not.toHaveBeenCalled();
+  });
+
+  test('passes prefillPrompt to openAppDeepLink for cowork banners', async () => {
+    openAppDeepLinkMock.mockReturnValue(true);
+
+    await openClientBannerLink({
+      ...makeBanner('luxai://view/cowork?model=kimi-k3.2-flash'),
+      prefillPrompt: '  请给我写一封 2026 年的信  ',
+    });
+
+    expect(openAppDeepLinkMock).toHaveBeenCalledWith(
+      'luxai://view/cowork?model=kimi-k3.2-flash',
+      { prefillPrompt: '请给我写一封 2026 年的信' },
+    );
     expect(openExternalMock).not.toHaveBeenCalled();
   });
 

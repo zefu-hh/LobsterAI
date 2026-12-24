@@ -15,7 +15,7 @@
  * - `syncSubagentBindings`: restore durable childSessionId -> targetAgentId delegation bindings
  * - `bindSessionContext`: bind `{ agentId, coworkSessionId, allowedSkillIds, customSystemPrompt, executionMode }`
  * - `syncHostTools`: hot-sync native host tool definitions
- * - `deleteSessionFiles`: cancel/stop live agent and delete persisted JSONL session dir
+ * - `deleteSessionFiles`: stop the agent, detach workspace membership and delete its JSONL session dir
  */
 
 import { existsSync } from 'node:fs';
@@ -705,8 +705,14 @@ export function apply(ctx) {
           }
           case 'inspectSessionIdle':
             return jsonResponse({ ok: true, result: await inspectSessionIdle(ctx, payload) });
-          case 'repairInterruptedRemoteTurn':
-            return jsonResponse({ ok: true, result: await repairInterruptedRemoteTurn(ctx, payload, interruptedTurnClosers) });
+          case 'repairInterruptedRemoteTurn': {
+            const id = payload?.sessionId;
+            if (modelWrites.has(id)) return jsonResponse({ ok: true, result: false });
+            modelWrites.add(id);
+            try {
+              return jsonResponse({ ok: true, result: await repairInterruptedRemoteTurn(ctx, payload, interruptedTurnClosers) });
+            } finally { modelWrites.delete(id); }
+          }
           case 'recoverDesktopSteers': {
             const id = payload?.sessionId;
             if (modelWrites.has(id)) return jsonResponse({ ok: true, result: false });
@@ -927,6 +933,10 @@ export function apply(ctx) {
             if (!sessionId) {
               return jsonResponse({ ok: false, error: 'sessionId is required' }, 400);
             }
+            // The RPC can mount before the workspace registry. Leave the deletion
+            // pending until both the membership and journal can be removed.
+            const registry = ctx.get('workspaceRegistry');
+            if (!registry) return jsonResponse({ ok: true, result: { sessionId, skipped: true } });
             const removedSession = state.sessionContexts.delete(sessionId);
             const removedDelegated = state.delegatedChildAgents.delete(sessionId);
             if (removedSession || removedDelegated) {
@@ -943,6 +953,7 @@ export function apply(ctx) {
               }
             }
             await state.disposeLiveAgent?.(sessionId, 'session-deleted');
+            await registry.forgetDeletedSession(sessionId);
             const removedPaths = await removeSessionDirectories(sessionId);
             return jsonResponse({ ok: true, result: { sessionId, removedPaths } });
           }
