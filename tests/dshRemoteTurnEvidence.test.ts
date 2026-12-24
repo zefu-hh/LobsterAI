@@ -848,6 +848,143 @@ test('settles a completed parent turn when all pending children have durably end
     .toMatchObject({ status: 'unknown' });
 });
 
+test('settles a spawned child initialized by its parent relay once its own turn ended (caller-delivery tools like lobster_verify)', async () => {
+  // Mirrors a real journal: lobster_verify starts a spawn/continuable child in
+  // caller delivery, so DSH writes no subagent-settled notice to the parent.
+  // The child is initialized by a relay message from the parent itself.
+  const parentEvents = [inbox(0, [input('a')]), start(1, 1), inbox(2, [], 1),
+    row(3, 'subagent/catalog', { version: 3, mode: 'continuable', childId: 'child', name: 'agent-1', label: 'Verification' }),
+    row(4, 'tool/call', { callId: 'verify', name: 'lobster_verify' }),
+    row(5, 'tool/result', { callId: 'verify', message: { role: 'tool', toolCallId: 'verify' } }),
+    end(6, 1)];
+  const relay = (senderSessionId = 'parent') => ({ id: 'act', source: { kind: 'agent-message', form: 'relay', senderSessionId } });
+  const childHeader = { origin: 'subagent', parentSession: 'parent' };
+  const endedChildEvents = [row(0, 'subagent/descriptor', { version: 3, mode: 'continuable', provider: 'spawn' }),
+    inbox(1, [relay()]), start(2, 1), inbox(3, [], 1), end(4, 1)];
+  const openChildEvents = endedChildEvents.slice(0, 4);
+
+  const makePersistence = (childEvents: object[]) => ({
+    open: async (id: string) => id === 'parent'
+      ? { header: {}, inheritedEventCount: 0, read: async () => ({ events: parentEvents }), close: async () => undefined }
+      : { header: childHeader, inheritedEventCount: 0, read: async () => ({ events: childEvents }), close: async () => undefined },
+  });
+  const makeLiveCtx = (childEvents: object[], childStatus = 'idle') => ({
+    get: (name: string) => name === 'agents'
+      ? new Map<string, unknown>([
+        ['parent', { status: 'idle', inbox: { hasPending: false },
+          session: { seq: parentEvents.length, inheritedEventCount: 0, snapshotEvents: () => parentEvents } }],
+        ['child', { status: childStatus, inbox: { hasPending: false },
+          session: { header: childHeader, seq: childEvents.length, inheritedEventCount: 0, snapshotEvents: () => childEvents } }],
+      ])
+      : name === 'sessionPersistence' ? makePersistence(childEvents) : undefined,
+  });
+
+  // Live idle parent + live ended child initialized by the parent relay -> settles.
+  expect(await remoteTurnOperation(makeLiveCtx(endedChildEvents), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'succeeded', hasActiveRun: false, canCancel: false, cancellableChildren: [] });
+  // Cold parent + cold ended child with the same relay activation -> settles.
+  const coldCtx = { get: (name: string) => name === 'sessionPersistence' ? makePersistence(endedChildEvents) : undefined };
+  expect(await remoteTurnOperation(coldCtx, { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'succeeded', hasActiveRun: false });
+  // Still-open child, running child, and foreign relays never settle prematurely.
+  expect(await remoteTurnOperation(makeLiveCtx(openChildEvents), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'running', hasActiveRun: true });
+  expect(await remoteTurnOperation(makeLiveCtx(endedChildEvents, 'running'), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'running', hasActiveRun: true });
+  expect(await remoteTurnOperation(makeLiveCtx(endedChildEvents.map((event, i) => i === 1
+    ? inbox(1, [relay('someone-else')]) : event)), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'running', hasActiveRun: true });
+
+  // A child that discovers workspace instructions mid-turn receives them as a
+  // next-step inbox admission. That native step context is not a competing
+  // activation, so the ended child still settles in both live and cold reads.
+  const instruction = {
+    id: 'instr',
+    role: 'user',
+    source: { kind: 'agent-instructions', form: 'instructions', changes: [] },
+  };
+  const childWithStepContext = [row(0, 'subagent/descriptor', { version: 3, mode: 'continuable', provider: 'spawn' }),
+    inbox(1, [relay()]), start(2, 1), inbox(3, [], 1),
+    row(4, 'agent/inbox/spliced', { target: 'next-step', start: 0, removedCount: 0, inserted: [instruction] }),
+    row(5, 'agent/inbox/spliced', { target: 'next-step', start: 0, removedCount: 1, inserted: [] }),
+    row(6, 'user/message', instruction), end(7, 1)];
+  expect(await remoteTurnOperation(makeLiveCtx(childWithStepContext), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'succeeded', hasActiveRun: false, canCancel: false, cancellableChildren: [] });
+  expect(await remoteTurnOperation({ get: (name: string) => name === 'sessionPersistence' ? makePersistence(childWithStepContext) : undefined },
+    { sessionId: 'parent', requestId: 'a' }, false)).toMatchObject({ status: 'succeeded', hasActiveRun: false });
+
+  // A competing inbox admission is still not step context and fails closed.
+  const competingChild = [row(0, 'subagent/descriptor', { version: 3, mode: 'continuable', provider: 'spawn' }),
+    inbox(1, [relay()]), start(2, 1),
+    row(3, 'agent/inbox/spliced', { target: 'next-step', start: 0, removedCount: 0,
+      inserted: [{ id: 'compete', role: 'user', source: { kind: 'user' }, content: [] }] }),
+    row(4, 'user/message', { id: 'compete', role: 'user', source: { kind: 'user' }, content: [] }), end(5, 1)];
+  expect(await remoteTurnOperation(makeLiveCtx(competingChild), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'running', hasActiveRun: true });
+});
+
+test('settles a failed parent turn to failed once its caller-delivery spawn child has ended', async () => {
+  // Mirrors the 2026-12-24 journal: both parent and lobster_verify child hit
+  // QUOTA/429 at the same time. The parent turn/end is error, not completed,
+  // and caller delivery writes no subagent-settled notice to the parent.
+  const failedEnd = (seq: number, turn: number) => row(seq, 'turn/end', { turn, reason: { kind: 'error' } });
+  const parentEvents = [inbox(0, [input('a')]), start(1, 1), inbox(2, [], 1),
+    row(3, 'subagent/catalog', { version: 3, mode: 'continuable', childId: 'child', name: 'agent-1', label: 'Verification' }),
+    row(4, 'tool/call', { callId: 'verify', name: 'lobster_verify' }),
+    row(5, 'tool/result', { callId: 'verify', message: { role: 'tool', toolCallId: 'verify' } }),
+    failedEnd(6, 1)];
+  const relay = { id: 'act', source: { kind: 'agent-message', form: 'relay', senderSessionId: 'parent' } };
+  const childHeader = { origin: 'subagent', parentSession: 'parent' };
+  const endedChildEvents = [row(0, 'subagent/descriptor', { version: 3, mode: 'continuable', provider: 'spawn' }),
+    inbox(1, [relay]), start(2, 1), inbox(3, [], 1), failedEnd(4, 1)];
+  const openChildEvents = endedChildEvents.slice(0, 4);
+
+  const makePersistence = (childEvents: object[]) => ({
+    open: async (id: string) => id === 'parent'
+      ? { header: {}, inheritedEventCount: 0, read: async () => ({ events: parentEvents }), close: async () => undefined }
+      : { header: childHeader, inheritedEventCount: 0, read: async () => ({ events: childEvents }), close: async () => undefined },
+  });
+  const makeLiveCtx = (childEvents: object[], childStatus = 'idle') => ({
+    get: (name: string) => name === 'agents'
+      ? new Map<string, unknown>([
+        ['parent', { status: 'idle', inbox: { hasPending: false },
+          session: { seq: parentEvents.length, inheritedEventCount: 0, snapshotEvents: () => parentEvents } }],
+        ['child', { status: childStatus, inbox: { hasPending: false },
+          session: { header: childHeader, seq: childEvents.length, inheritedEventCount: 0, snapshotEvents: () => childEvents } }],
+      ])
+      : name === 'sessionPersistence' ? makePersistence(childEvents) : undefined,
+  });
+
+  // Ended child: live and cold reads both settle to the original failed outcome.
+  expect(await remoteTurnOperation(makeLiveCtx(endedChildEvents), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'failed', hasActiveRun: false, canCancel: false, cancellableChildren: [] });
+  expect(await remoteTurnOperation({ get: (name: string) => name === 'sessionPersistence' ? makePersistence(endedChildEvents) : undefined },
+    { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'failed', hasActiveRun: false });
+  // Still-open or live-running child keeps the failed parent unsettled until it ends.
+  expect(await remoteTurnOperation(makeLiveCtx(openChildEvents), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'failed', hasActiveRun: true });
+  expect(await remoteTurnOperation(makeLiveCtx(endedChildEvents, 'running'), { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'failed', hasActiveRun: true });
+
+  // A failed parent without children remains a plain terminal failed turn.
+  expect(inspectRemoteTurn([inbox(0, [input('a')]), start(1, 1), inbox(2, [], 1), failedEnd(3, 1)], 0, 'a'))
+    .toMatchObject({ status: 'failed', hasActiveRun: false });
+
+  // An interrupted parent with the same kind of ended child settles to interrupted.
+  const interruptedEnd = (seq: number, turn: number) => row(seq, 'turn/end', { turn, reason: { kind: 'interrupted' } });
+  const interruptedParent = parentEvents.map((event, i) => i === 6 ? interruptedEnd(6, 1) : event);
+  const interruptedChild = endedChildEvents.map((event, i) => i === 4 ? interruptedEnd(4, 1) : event);
+  const interruptedPersistence = {
+    open: async (id: string) => id === 'parent'
+      ? { header: {}, inheritedEventCount: 0, read: async () => ({ events: interruptedParent }), close: async () => undefined }
+      : { header: childHeader, inheritedEventCount: 0, read: async () => ({ events: interruptedChild }), close: async () => undefined },
+  };
+  expect(await remoteTurnOperation({ get: (name: string) => name === 'sessionPersistence' ? interruptedPersistence : undefined },
+    { sessionId: 'parent', requestId: 'a' }, false))
+    .toMatchObject({ status: 'interrupted', hasActiveRun: false });
+});
+
 test('name-only activation requires a unique catalog entry from the current turn', () => {
   const base = [inbox(0, [input('request')]), start(1, 1), inbox(2, [], 1)];
   const activation = row(5, 'tool/result', { callId: 'spawn', meta: { kind: 'activation', name: 'worker' } });

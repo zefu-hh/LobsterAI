@@ -609,13 +609,17 @@ export function inspectRemoteTurn(events, inheritedCount, requestId, afterSeq, i
           parentTerminal = 'succeeded'; status = hasPendingChildren ? 'running' : 'succeeded';
           unknownReason = undefined; unknownForeignSources = undefined;
         } else if (reason === 'error' || reason === 'blocked') {
-          parentTerminal = null; status = 'failed';
+          // A failed parent can leave a just-started child active (for example a
+          // caller-delivery verifier whose own model call failed at the same
+          // time). Keep the terminal outcome pending until its children are
+          // durably ended, then settle to failed instead of staying reconciling.
+          parentTerminal = 'failed'; status = 'failed';
           unknownReason = undefined; unknownForeignSources = undefined;
         } else if (reason === 'aborted' && data.reason?.reason?.kind === 'user') {
           parentTerminal = CANCELLED; status = hasPendingChildren ? 'running' : CANCELLED;
           unknownReason = undefined; unknownForeignSources = undefined;
         } else if (reason === 'interrupted' || reason === 'aborted') {
-          parentTerminal = null; status = 'interrupted';
+          parentTerminal = 'interrupted'; status = 'interrupted';
           unknownReason = undefined; unknownForeignSources = undefined;
         } else {
           parentTerminal = null; status = UNKNOWN;
@@ -705,7 +709,7 @@ export function inspectRemoteTurn(events, inheritedCount, requestId, afterSeq, i
 }
 
 // A continued child can have the same session id and a different owner.
-function inspectChildJournal(events, header, parentId, { interaction, inheritedCount = 0, trackQueues = false, desktopStop = false } = {}) {
+function inspectChildJournal(events, header, parentId, { interaction, inheritedCount = 0, trackQueues = false, desktopStop = false, allowParentRelayForSettlement = false } = {}) {
   if (header?.origin !== 'subagent' || header.parentSession !== parentId) return null;
   let activation;
   let parentRelay;
@@ -760,16 +764,21 @@ function inspectChildJournal(events, header, parentId, { interaction, inheritedC
       && (event.data.callId ?? event.data.message?.toolCallId ?? event.data.message?.callId) === interaction.callId) pendingCall = false;
     const messages = event.type === 'agent/inbox/spliced' ? event.data.inserted : event.type === 'user/message' ? [event.data] : [];
     for (const message of messages) {
-      if (attestedContext(message, contextIds) || isVerifiedContinuation(message, continuationNotices)
-        || event.type === 'user/message' && isStepContext(message, contextIds)) continue;
+      // DSH may admit native step context (such as workspace instructions
+      // discovered mid-turn) through the child's next-step inbox. It is not a
+      // competing activation, unlike a user input admitted on that queue.
+      const nativeStepContext = isStepContext(message, contextIds) && (event.type === 'user/message'
+        || event.type === 'agent/inbox/spliced' && event.data.target === 'next-step');
+      if (attestedContext(message, contextIds) || isVerifiedContinuation(message, continuationNotices) || nativeStepContext) continue;
       if (message.source?.kind === 'subagent-settled' && children.has(message.source.senderSessionId)) {
         if (open && event.type === 'user/message') receivedSettlement = true;
         continue;
       }
       if (!message.id || message.source?.rpcId !== undefined || activation && activation !== message.id) return null;
-      // DSH also delivers a spawned child's initial task as a relay. Only a
-      // desktop stop may use it, with both its admission and parent attested.
-      if (desktopStop && spawned && message.source?.kind === 'agent-message'
+      // DSH also delivers a spawned child's initial task as a relay. Settlement
+      // may use it with both its admission and parent attested; cancellation
+      // authority still requires the original desktop stop.
+      if ((desktopStop || allowParentRelayForSettlement) && spawned && message.source?.kind === 'agent-message'
         && message.source.form === 'relay' && message.source.senderSessionId === parentId) {
         if (!activation && !started && event.type === 'agent/inbox/spliced' && event.data.target === 'next-turn') parentRelay = message.id;
         if (parentRelay !== message.id || continuation) return null;
@@ -798,7 +807,7 @@ async function allChildrenEnded(ctx, parentId, childIds, desktopStop = false, de
   for (const id of childIds) {
     const live = agents?.get(id);
     if (live) {
-      const state = originalChild(live, parentId, { desktopStop });
+      const state = originalChild(live, parentId, { desktopStop, allowParentRelayForSettlement: true });
       if (!state?.ended) return false;
       if (state.children.size && !await allChildrenEnded(ctx, id, [...state.children], desktopStop, depth + 1)) return false;
       continue;
@@ -810,7 +819,7 @@ async function allChildrenEnded(ctx, parentId, childIds, desktopStop = false, de
     try {
       if (handle.header?.origin !== 'subagent' || handle.header.parentSession !== parentId) return false;
       const { events } = await handle.read(0);
-      state = inspectChildJournal(events, handle.header, parentId, { inheritedCount: handle.inheritedEventCount, trackQueues: true, desktopStop });
+      state = inspectChildJournal(events, handle.header, parentId, { inheritedCount: handle.inheritedEventCount, trackQueues: true, desktopStop, allowParentRelayForSettlement: true });
     } finally {
       await handle.close();
     }
@@ -1118,8 +1127,7 @@ async function readRemoteTurn(ctx, payload, cancel, desktopStop) {
       return stripInternal(inspect());
     }
     const settleEndedChildrenLive = async (current) => {
-      if (!payload.interaction && current.status === 'running'
-        && current._parentTerminal && current._pendingChildren?.length
+      if (!payload.interaction && current._parentTerminal && current._pendingChildren?.length
         && agent.status !== 'running' && !agent.inbox?.hasPending) {
         const seqBefore = agent.session.seq;
         if (await allChildrenEnded(ctx, sessionId, current._pendingChildren, desktopStop)) {
@@ -1181,8 +1189,7 @@ async function readRemoteTurn(ctx, payload, cancel, desktopStop) {
         evidence = repaired;
       }
     }
-    if (!payload.interaction && evidence.status === 'running'
-      && evidence._parentTerminal && evidence._pendingChildren?.length
+    if (!payload.interaction && evidence._parentTerminal && evidence._pendingChildren?.length
       && await allChildrenEnded(ctx, sessionId, evidence._pendingChildren, desktopStop)
       && !ctx.get('agents')?.get(sessionId)) {
       evidence = { ...evidence, status: evidence._parentTerminal, hasActiveRun: false, canCancel: false, cancellableChildren: [] };
